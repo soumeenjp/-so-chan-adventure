@@ -4,15 +4,84 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+  <meta name="theme-color" content="#263c35">
+
   <title>そうちゃんの冒険</title>
+
   <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
+
   <div id="game">
-    <div id="loading">ゲームを読み込み中...</div>
+
+    <!-- 読み込み画面 -->
+    <div id="loading">
+      ゲームを読み込み中...
+    </div>
+
+    <!-- タイトル画面 -->
+    <div id="title-screen">
+
+      <div class="title-content">
+
+        <p class="title-subtitle">
+          CAT ADVENTURE
+        </p>
+
+        <h1>
+          そうちゃんの冒険
+        </h1>
+
+        <p class="title-description">
+          のんびり気ままな街の旅
+        </p>
+
+        <div class="title-buttons">
+
+          <button id="new-game">
+            NEW GAME
+          </button>
+
+          <button id="continue-game">
+            CONTINUE
+          </button>
+
+          <button id="settings-button">
+            SETTINGS
+          </button>
+
+        </div>
+
+        <p class="title-footer">
+          © SO-CHAN ADVENTURE
+        </p>
+
+      </div>
+
+    </div>
+
+    <!-- 設定画面 -->
+    <div id="settings-screen" class="hidden">
+
+      <div class="settings-panel">
+
+        <h2>SETTINGS</h2>
+
+        <p>設定画面</p>
+
+        <button id="back-title">
+          BACK
+        </button>
+
+      </div>
+
+    </div>
+
   </div>
 
   <script type="module" src="script.js"></script>
+
 </body>
 </html>
-
