@@ -24,7 +24,42 @@ canvas {
   display: block;
   width: 100%;
   height: 100%;
+
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  pointer-events: none;
 }
+
+#title-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  pointer-events: auto;
+
+  background:
+    linear-gradient(
+      rgba(20, 35, 31, 0.35),
+      rgba(20, 35, 31, 0.75)
+    );
+
+  color: white;
+}
+
+.title-buttons button,
+.settings-panel button {
+  position: relative;
+  z-index: 6;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
 
 #loading {
   position: absolute;
