@@ -38,16 +38,6 @@ ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
 scene.add(ground);
 
-// ===== テスト用の建物 =====
-const building = new THREE.Mesh(
-  new THREE.BoxGeometry(4, 3, 4),
-  new THREE.MeshStandardMaterial({ color: 0xd5b99a })
-);
-building.position.set(0, 1.5, 0);
-building.castShadow = true;
-building.receiveShadow = true;
-scene.add(building);
-
 // ===== そうちゃんの読み込み =====
 const loader = new GLTFLoader();
 let soChan = null;
