@@ -201,3 +201,21 @@ canvas {
 .hidden {
   display: none !important;
 }
+
+/* 読み込み表示がボタンのクリックを邪魔しないようにする */
+#loading {
+  top: auto;
+  bottom: 16px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* スマホを横向きにしてもタイトル画面が切れないようにする */
+#title-screen {
+  overflow-y: auto;
+}
+
+.title-content {
+  margin: auto;
+  padding: 16px 0;
+}
