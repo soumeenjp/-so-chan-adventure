@@ -1,6 +1,8 @@
 
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
+
 // ==============================
 // 3Dゲームの基本設定
 // ==============================
@@ -19,7 +21,7 @@ const camera = new THREE.PerspectiveCamera(
 );
 
 camera.position.set(8, 8, 10);
-camera.lookAt(0, 0, 0);
+camera.lookAt(-2, 0, 0);
 
 // レンダラー
 const renderer = new THREE.WebGLRenderer({
@@ -32,6 +34,8 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
 game.appendChild(renderer.domElement);
 
 // ==============================
@@ -39,7 +43,10 @@ game.appendChild(renderer.domElement);
 // ==============================
 
 const sunlight = new THREE.DirectionalLight(0xffffff, 2);
+
 sunlight.position.set(5, 10, 5);
+sunlight.castShadow = true;
+
 scene.add(sunlight);
 
 scene.add(new THREE.AmbientLight(0xffffff, 1));
@@ -61,6 +68,7 @@ const ground = new THREE.Mesh(
 
 ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
+
 scene.add(ground);
 
 // ==============================
@@ -76,7 +84,92 @@ const building = new THREE.Mesh(
 
 building.position.set(0, 1.5, 0);
 building.castShadow = true;
+building.receiveShadow = true;
+
 scene.add(building);
+
+// ==============================
+// そうちゃんの読み込み
+// ==============================
+
+const loader = new GLTFLoader();
+
+let soChan = null;
+let mixer = null;
+
+const clock = new THREE.Clock();
+
+loader.load(
+  './models/so_chan.glb',
+
+  (gltf) => {
+
+    soChan = gltf.scene;
+
+    // 大きさ
+    soChan.scale.set(0.7, 0.7, 0.7);
+
+    // 配置
+    soChan.position.set(-4, 0, 0);
+
+    // 影の設定
+    soChan.traverse((object) => {
+      if (object.isMesh) {
+        object.castShadow = true;
+        object.receiveShadow = true;
+      }
+    });
+
+    // 地面に接地させる
+    const box = new THREE.Box3().setFromObject(soChan);
+
+    soChan.position.y -= box.min.y;
+
+    // シーンに追加
+    scene.add(soChan);
+
+    // ==========================
+    // アニメーション
+    // ==========================
+
+    if (gltf.animations.length > 0) {
+
+      mixer = new THREE.AnimationMixer(soChan);
+
+      // Idleを優先して再生
+      const idleClip = gltf.animations.find(
+        (clip) => clip.name.toLowerCase().includes('idle')
+      );
+
+      const animationClip = idleClip || gltf.animations[0];
+
+      const action = mixer.clipAction(animationClip);
+
+      action.play();
+
+      console.log('アニメーション再生:', animationClip.name);
+
+    } else {
+
+      console.log('アニメーションは見つかりませんでした。');
+
+    }
+
+    console.log('そうちゃんの読み込み成功！');
+
+    document.getElementById('loading').style.display = 'none';
+  },
+
+  undefined,
+
+  (error) => {
+
+    console.error('そうちゃんの読み込みに失敗しました:', error);
+
+    document.getElementById('loading').style.display = 'none';
+
+  }
+);
 
 // ==============================
 // タイトル画面の操作
@@ -118,7 +211,15 @@ backButton.addEventListener('click', () => {
 // ==============================
 
 function animate() {
+
   requestAnimationFrame(animate);
+
+  const delta = clock.getDelta();
+
+  if (mixer) {
+    mixer.update(delta);
+  }
+
   renderer.render(scene, camera);
 }
 
@@ -129,17 +230,19 @@ animate();
 // ==============================
 
 window.addEventListener('resize', () => {
+
   camera.aspect = window.innerWidth / window.innerHeight;
+
   camera.updateProjectionMatrix();
 
   renderer.setSize(
     window.innerWidth,
     window.innerHeight
   );
+
 });
 
 // ==============================
 // 読み込み完了
 // ==============================
 
-document.getElementById('loading').style.display = 'none';
