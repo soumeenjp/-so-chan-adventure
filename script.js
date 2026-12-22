@@ -5,6 +5,10 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 const MOVE_SPEED = 2.0;                                  // 移動の速さ
 const CAMERA_OFFSET = new THREE.Vector3(0, 2.8, 4.5);    // そうちゃんから見たカメラ位置
 const LIMIT = 45;                                        // 移動できる範囲
+const JUMP_SPEED = 4.2;                                  // ジャンプの勢い
+const GRAVITY = 12;                                      // 落ちる強さ
+const ZOOM_MIN = 0.5;                                    // 一番近い（拡大）
+const ZOOM_MAX = 2.2;                                    // 一番遠い（縮小）
 
 // ===== 基本設定 =====
 const game = document.getElementById('game');
@@ -79,6 +83,7 @@ new GLTFLoader().load(
     // 地面に接地させる
     const box = new THREE.Box3().setFromObject(soChan);
     soChan.position.y -= box.min.y;
+    groundY = soChan.position.y;
     scene.add(soChan);
 
     mixer = new THREE.AnimationMixer(soChan);
@@ -158,12 +163,104 @@ const keys = {};
 window.addEventListener('keydown', (event) => {
   keys[event.code] = true;
   if (event.code.startsWith('Arrow')) event.preventDefault();
+  if (!playing) return;
+  if (event.code === 'Space') {
+    event.preventDefault();
+    if (!event.repeat) jump();
+  }
+  if (event.key === '+' || event.key === ';') setZoom(zoom - 0.1);
+  if (event.key === '-') setZoom(zoom + 0.1);
 });
 window.addEventListener('keyup', (event) => { keys[event.code] = false; });
 window.addEventListener('blur', () => {
   for (const code in keys) keys[code] = false;
   releaseStick();
 });
+
+// ===== ジャンプ =====
+let groundY = 0;       // 地面に立っているときの高さ
+let jumpHeight = 0;
+let jumpVelocity = 0;
+
+function jump() {
+  if (!soChan || !playing || jumpHeight > 0) return;   // 空中では跳べない
+  jumpVelocity = JUMP_SPEED;
+}
+
+function updateJump(delta) {
+  if (!soChan) return;
+  jumpVelocity -= GRAVITY * delta;
+  jumpHeight += jumpVelocity * delta;
+  if (jumpHeight <= 0) {
+    jumpHeight = 0;
+    jumpVelocity = 0;
+  }
+  soChan.position.y = groundY + jumpHeight;
+}
+
+// ===== 拡大縮小 =====
+let zoom = 1;          // 小さいほど近い
+
+function setZoom(value) {
+  zoom = THREE.MathUtils.clamp(value, ZOOM_MIN, ZOOM_MAX);
+}
+
+// ===== 画面のボタン =====
+function createButton(label, style, onPress) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = label;
+  button.style.cssText = `
+    position:absolute; z-index:4; display:none; border-radius:50%;
+    background:rgba(255,255,255,0.35); border:2px solid rgba(255,255,255,0.8);
+    color:#223; font-weight:bold; touch-action:none;
+    user-select:none; -webkit-user-select:none; ${style}`;
+  button.addEventListener('pointerdown', (event) => {
+    event.preventDefault();
+    onPress();
+  });
+  game.appendChild(button);
+  return button;
+}
+
+const controls = [
+  createButton('JUMP', `right:24px; bottom:calc(40px + env(safe-area-inset-bottom, 0px));
+    width:90px; height:90px; font-size:16px;`, jump),
+  createButton('＋', 'right:16px; top:16px; width:48px; height:48px; font-size:24px;',
+    () => setZoom(zoom - 0.2)),
+  createButton('－', 'right:16px; top:74px; width:48px; height:48px; font-size:24px;',
+    () => setZoom(zoom + 0.2)),
+];
+
+// マウスのホイール
+window.addEventListener('wheel', (event) => {
+  if (playing) setZoom(zoom + Math.sign(event.deltaY) * 0.1);
+}, { passive: true });
+
+// 2本指のピンチ（スティックやボタン以外の場所で）
+const fingers = new Map();
+let pinchDistance = 0;
+
+game.addEventListener('pointerdown', (event) => {
+  if (!playing || event.target !== game) return;
+  fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  pinchDistance = 0;
+});
+window.addEventListener('pointermove', (event) => {
+  if (!fingers.has(event.pointerId)) return;
+  fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  if (fingers.size !== 2) return;
+  const [a, b] = [...fingers.values()];
+  const distance = Math.hypot(a.x - b.x, a.y - b.y);
+  if (pinchDistance > 0 && distance > 0) setZoom(zoom * pinchDistance / distance);
+  pinchDistance = distance;
+});
+for (const type of ['pointerup', 'pointercancel']) {
+  window.addEventListener(type, (event) => {
+    fingers.delete(event.pointerId);
+    pinchDistance = 0;
+  });
+}
 
 // ===== タイトル画面の操作 =====
 let playing = false;
@@ -172,7 +269,12 @@ document.getElementById('new-game').addEventListener('click', () => {
   titleScreen.classList.add('hidden');
   settingsScreen.classList.add('hidden');
   stick.style.display = 'block';
+  for (const button of controls) button.style.display = 'block';
+  game.style.touchAction = 'none';     // ブラウザ側の拡大を止める
   playing = true;
+  jumpHeight = 0;
+  jumpVelocity = 0;
+  zoom = 1;
   if (soChan) {
     soChan.position.x = 0;
     soChan.position.z = 0;
@@ -229,19 +331,25 @@ function updatePlayer(delta) {
 }
 
 // ===== カメラ追従 =====
-const cameraGoal = new THREE.Vector3();
+const focus = new THREE.Vector3();    // カメラが追いかける地面の位置
+const focusGoal = new THREE.Vector3();
+let smoothZoom = 1;
 
 function updateCamera(delta) {
   if (!soChan) return;
-  cameraGoal.copy(soChan.position).add(CAMERA_OFFSET);
-  camera.position.lerp(cameraGoal, 1 - Math.exp(-5 * delta));
-  camera.lookAt(
-    camera.position.x - CAMERA_OFFSET.x,
-    0.7,
-    camera.position.z - CAMERA_OFFSET.z
-  );
-  sunlight.position.copy(soChan.position).add(SUN_OFFSET);
-  sunlight.target.position.copy(soChan.position);
+  const ease = 1 - Math.exp(-5 * delta);
+  focusGoal.set(soChan.position.x, 0, soChan.position.z);   // 高さは追わない
+  focus.lerp(focusGoal, ease);
+  smoothZoom += (zoom - smoothZoom) * ease;
+
+  camera.position.copy(CAMERA_OFFSET).sub(new THREE.Vector3(0, 0.7, 0))
+    .multiplyScalar(smoothZoom);
+  camera.position.add(focus);
+  camera.position.y += 0.7;
+  camera.lookAt(focus.x, 0.7, focus.z);
+
+  sunlight.position.copy(focus).add(SUN_OFFSET);
+  sunlight.target.position.copy(focus);
 }
 
 // ===== 毎フレームの処理 =====
@@ -251,6 +359,7 @@ function animate() {
   requestAnimationFrame(animate);
   const delta = Math.min(clock.getDelta(), 0.05);
   updatePlayer(delta);
+  updateJump(delta);
   updateCamera(delta);
   if (mixer) mixer.update(delta);
   renderer.render(scene, camera);
