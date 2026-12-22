@@ -1,32 +1,37 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
+// ===== 調整用 =====
+const MOVE_SPEED = 2.0;                                  // 移動の速さ
+const CAMERA_OFFSET = new THREE.Vector3(0, 2.8, 4.5);    // そうちゃんから見たカメラ位置
+const LIMIT = 45;                                        // 移動できる範囲
+
 // ===== 基本設定 =====
 const game = document.getElementById('game');
 const loading = document.getElementById('loading');
+const titleScreen = document.getElementById('title-screen');
+const settingsScreen = document.getElementById('settings-screen');
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9fc8df);
 
-const camera = new THREE.PerspectiveCamera(
-  60, window.innerWidth / window.innerHeight, 0.1, 1000
-);
-camera.position.set(8, 8, 10);
-camera.lookAt(-2, 0, 0);
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+camera.position.copy(CAMERA_OFFSET);
+camera.lookAt(0, 0.7, 0);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.outputColorSpace = THREE.SRGBColorSpace;
 game.appendChild(renderer.domElement);
 
-// ===== ライト =====
+// ===== ライト（影はそうちゃんについていく） =====
+const SUN_OFFSET = new THREE.Vector3(3, 7, 4);
 const sunlight = new THREE.DirectionalLight(0xffffff, 2);
-sunlight.position.set(5, 10, 5);
+sunlight.position.copy(SUN_OFFSET);
 sunlight.castShadow = true;
-scene.add(sunlight);
+scene.add(sunlight, sunlight.target);
 scene.add(new THREE.AmbientLight(0xffffff, 1));
 
 // ===== 地面 =====
@@ -38,23 +43,36 @@ ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
 scene.add(ground);
 
+// 動いていることが分かるように、うすいマス目を表示
+const grid = new THREE.GridHelper(100, 50, 0x5a7c4e, 0x5a7c4e);
+grid.position.y = 0.005;
+scene.add(grid);
+
 // ===== そうちゃんの読み込み =====
-const loader = new GLTFLoader();
 let soChan = null;
 let mixer = null;
-const clock = new THREE.Clock();
+const actions = {};
+let currentAction = null;
 
-loader.load(
+function playAction(name) {
+  const next = actions[name];
+  if (!next || next === currentAction) return;
+  next.reset().fadeIn(0.2).play();
+  if (currentAction) currentAction.fadeOut(0.2);
+  currentAction = next;
+}
+
+new GLTFLoader().load(
   './models/so_chan.glb',
   (gltf) => {
     soChan = gltf.scene;
-    soChan.scale.set(0.7, 0.7, 0.7);
-    soChan.position.set(-4, 0, 0);
+    soChan.scale.setScalar(0.7);
 
     soChan.traverse((object) => {
       if (object.isMesh) {
         object.castShadow = true;
         object.receiveShadow = true;
+        object.frustumCulled = false;
       }
     });
 
@@ -63,20 +81,11 @@ loader.load(
     soChan.position.y -= box.min.y;
     scene.add(soChan);
 
-    // アニメーション（Idleを優先）
-    if (gltf.animations.length > 0) {
-      mixer = new THREE.AnimationMixer(soChan);
-      const idleClip = gltf.animations.find(
-        (clip) => clip.name.toLowerCase().includes('idle')
-      );
-      const animationClip = idleClip || gltf.animations[0];
-      mixer.clipAction(animationClip).play();
-      console.log('アニメーション再生:', animationClip.name);
-    } else {
-      console.log('アニメーションは見つかりませんでした。');
+    mixer = new THREE.AnimationMixer(soChan);
+    for (const clip of gltf.animations) {
+      actions[clip.name.toLowerCase()] = mixer.clipAction(clip);
     }
-
-    console.log('そうちゃんの読み込み成功！');
+    playAction('idle');
     loading.style.display = 'none';
   },
   undefined,
@@ -86,13 +95,89 @@ loader.load(
   }
 );
 
+// ===== 仮想スティック =====
+const STICK_RADIUS = 45;
+
+const stick = document.createElement('div');
+stick.style.cssText = `
+  position:absolute; left:24px; bottom:calc(24px + env(safe-area-inset-bottom, 0px));
+  width:130px; height:130px; border-radius:50%; z-index:4; display:none;
+  background:rgba(255,255,255,0.25); border:2px solid rgba(255,255,255,0.7);
+  touch-action:none; user-select:none; -webkit-user-select:none;`;
+
+const knob = document.createElement('div');
+knob.style.cssText = `
+  position:absolute; left:50%; top:50%; width:56px; height:56px; margin:-28px 0 0 -28px;
+  border-radius:50%; background:rgba(255,255,255,0.85); pointer-events:none;`;
+
+stick.appendChild(knob);
+game.appendChild(stick);
+
+const stickInput = { x: 0, y: 0 };
+let stickPointer = null;
+
+function moveStick(event) {
+  const rect = stick.getBoundingClientRect();
+  let x = event.clientX - (rect.left + rect.width / 2);
+  let y = event.clientY - (rect.top + rect.height / 2);
+  const length = Math.hypot(x, y);
+  if (length > STICK_RADIUS) {
+    x *= STICK_RADIUS / length;
+    y *= STICK_RADIUS / length;
+  }
+  knob.style.transform = `translate(${x}px, ${y}px)`;
+  stickInput.x = x / STICK_RADIUS;
+  stickInput.y = y / STICK_RADIUS;
+}
+
+function releaseStick() {
+  stickPointer = null;
+  stickInput.x = 0;
+  stickInput.y = 0;
+  knob.style.transform = 'translate(0px, 0px)';
+}
+
+stick.addEventListener('pointerdown', (event) => {
+  if (stickPointer !== null) return;
+  event.preventDefault();
+  stickPointer = event.pointerId;
+  stick.setPointerCapture(event.pointerId);
+  moveStick(event);
+});
+stick.addEventListener('pointermove', (event) => {
+  if (event.pointerId === stickPointer) moveStick(event);
+});
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+  stick.addEventListener(type, (event) => {
+    if (event.pointerId === stickPointer) releaseStick();
+  });
+}
+
+// ===== キーボード（矢印キー / WASD） =====
+const keys = {};
+window.addEventListener('keydown', (event) => {
+  keys[event.code] = true;
+  if (event.code.startsWith('Arrow')) event.preventDefault();
+});
+window.addEventListener('keyup', (event) => { keys[event.code] = false; });
+window.addEventListener('blur', () => {
+  for (const code in keys) keys[code] = false;
+  releaseStick();
+});
+
 // ===== タイトル画面の操作 =====
-const titleScreen = document.getElementById('title-screen');
-const settingsScreen = document.getElementById('settings-screen');
+let playing = false;
 
 document.getElementById('new-game').addEventListener('click', () => {
   titleScreen.classList.add('hidden');
   settingsScreen.classList.add('hidden');
+  stick.style.display = 'block';
+  playing = true;
+  if (soChan) {
+    soChan.position.x = 0;
+    soChan.position.z = 0;
+    soChan.rotation.y = 0;
+  }
 });
 
 document.getElementById('continue-game').addEventListener('click', () => {
@@ -109,10 +194,64 @@ document.getElementById('back-title').addEventListener('click', () => {
   titleScreen.classList.remove('hidden');
 });
 
+// ===== 移動 =====
+function updatePlayer(delta) {
+  if (!soChan || !playing) return;
+
+  let x = stickInput.x;
+  let z = stickInput.y;
+  if (keys.ArrowLeft || keys.KeyA) x -= 1;
+  if (keys.ArrowRight || keys.KeyD) x += 1;
+  if (keys.ArrowUp || keys.KeyW) z -= 1;
+  if (keys.ArrowDown || keys.KeyS) z += 1;
+
+  let power = Math.hypot(x, z);
+  if (power < 0.15) {           // スティックの小さな揺れは無視
+    playAction('idle');
+    return;
+  }
+  if (power > 1) {              // ななめ移動が速くならないようにする
+    x /= power;
+    z /= power;
+    power = 1;
+  }
+
+  soChan.position.x = THREE.MathUtils.clamp(soChan.position.x + x * MOVE_SPEED * delta, -LIMIT, LIMIT);
+  soChan.position.z = THREE.MathUtils.clamp(soChan.position.z + z * MOVE_SPEED * delta, -LIMIT, LIMIT);
+
+  // 進む方向へなめらかに向きを変える
+  const difference = Math.atan2(x, z) - soChan.rotation.y;
+  const shortest = Math.atan2(Math.sin(difference), Math.cos(difference));
+  soChan.rotation.y += shortest * Math.min(1, delta * 10);
+
+  playAction('walk');
+  if (actions.walk) actions.walk.timeScale = 0.6 + power * 1.4;
+}
+
+// ===== カメラ追従 =====
+const cameraGoal = new THREE.Vector3();
+
+function updateCamera(delta) {
+  if (!soChan) return;
+  cameraGoal.copy(soChan.position).add(CAMERA_OFFSET);
+  camera.position.lerp(cameraGoal, 1 - Math.exp(-5 * delta));
+  camera.lookAt(
+    camera.position.x - CAMERA_OFFSET.x,
+    0.7,
+    camera.position.z - CAMERA_OFFSET.z
+  );
+  sunlight.position.copy(soChan.position).add(SUN_OFFSET);
+  sunlight.target.position.copy(soChan.position);
+}
+
 // ===== 毎フレームの処理 =====
+const clock = new THREE.Clock();
+
 function animate() {
   requestAnimationFrame(animate);
-  const delta = clock.getDelta();
+  const delta = Math.min(clock.getDelta(), 0.05);
+  updatePlayer(delta);
+  updateCamera(delta);
   if (mixer) mixer.update(delta);
   renderer.render(scene, camera);
 }
