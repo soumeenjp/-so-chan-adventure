@@ -1,7 +1,9 @@
 // 交差点と公園のマップ。画像の上方向が -Z、右方向が +X です。
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const colliders = [];        // 通れない範囲
+const surfaces = [];         // 乗れる場所
 const materials = {};
 const mat = (color) => materials[color] ||= new THREE.MeshStandardMaterial({ color, roughness: 0.9 });
 
@@ -26,6 +28,11 @@ function flat(scene, w, d, color, x, z, y) {
 // crawl: true は「くぐる」ときだけ通れる
 function block(x, z, w, d, crawl = false) {
   colliders.push({ x1: x - w / 2, x2: x + w / 2, z1: z - d / 2, z2: z + d / 2, crawl });
+}
+
+// 乗れる面。y は高さ。y2 を指定すると x1 側から x2 側へ傾く坂になる
+function surface(x, z, w, d, y, y2 = y, slide = false) {
+  surfaces.push({ x1: x - w / 2, x2: x + w / 2, z1: z - d / 2, z2: z + d / 2, y, y2, slide });
 }
 
 // ===== 道路 =====
@@ -70,7 +77,7 @@ function bench(scene, x, z) {
   box(scene, 2.4, 0.15, 0.8, WOOD, x, 0.65, z);
   box(scene, 2.4, 0.5, 0.12, WOOD, x, 1.1, z - 0.4);
   for (const s of [-1, 1]) box(scene, 0.15, 0.65, 0.7, 0x333338, x + s, 0.32, z);
-  block(x, z, 2.4, 0.8);
+  surface(x, z, 2.4, 0.8, 0.73);
 }
 
 function lamp(scene, x, z) {
@@ -90,7 +97,7 @@ function gazebo(scene, x, z) {                              // 東屋
   roof.rotation.y = Math.PI / 4;
   box(scene, 2, 0.15, 1.2, 0x6e4630, x, 0.9, z);           // テーブル
   pole(scene, 0.15, 0.85, 0x5b3a28, x, z);
-  block(x, z, 2, 1.2);
+  surface(x, z, 2, 1.2, 0.98);
 }
 
 function slide(scene, x, z) {                               // すべり台
@@ -102,7 +109,9 @@ function slide(scene, x, z) {                               // すべり台
   const chute = box(scene, 3.6, 0.15, 0.9, RED, x - 2.5, 1.1, z);
   chute.rotation.z = Math.atan2(1.8, 3);
   for (let i = 1; i <= 5; i++) box(scene, 0.12, 0.08, 1.2, BLUE, x + 1.1 + (5 - i) * 0.22, i * 0.33, z);
-  block(x - 0.9, z, 6.2, 2.2);
+  surface(x, z, 2.1, 2.1, 2.09);                              // 上の台
+  surface(x - 2.5, z, 3.1, 0.9, 0.2, 2.09, true);             // すべる面
+  for (let i = 1; i <= 5; i++) surface(x + 1.12 + (5 - i) * 0.22, z, 0.24, 1.2, i * 0.33 + 0.04);
 }
 
 // まっすぐなフェンス（x1,z1 から x2,z2 まで）
@@ -149,15 +158,81 @@ function park(scene) {
 export function buildMap(scene) {
   roads(scene);
   park(scene);
+  loadMart(scene);
+}
+
+// ===== そうちゃんマート =====
+const MART = { x: 14, z: -12 };
+let mart = null;
+let doorOpen = 0;
+
+function loadMart(scene) {
+  new GLTFLoader().load('./models/mart.glb', (gltf) => {
+    mart = gltf.scene;
+    mart.position.set(MART.x, 0.02, MART.z);
+    mart.traverse((o) => {
+      if (!o.isMesh) return;
+      o.castShadow = !o.material.transparent;
+      o.receiveShadow = true;
+    });
+    scene.add(mart);
+
+    const X = MART.x, Z = MART.z;
+    block(X, Z - 5, 14.2, 0.2);                       // 奥の壁
+    for (const s of [-1, 1]) {
+      block(X + s * 7, Z, 0.2, 10);                   // 横の壁
+      block(X + s * 4.25, Z + 5, 5.5, 0.2);           // 正面のガラス
+    }
+    block(X, Z + 5, 3, 0.2);                          // ドア（閉まっている間）
+    colliders[colliders.length - 1].door = true;
+    for (const x of [-1.8, 1.2, 4.2]) block(X + x, Z - 0.5, 0.9, 4);
+    block(X, Z - 4.55, 12, 0.7);                      // 冷蔵庫
+    surface(X - 4.8, Z + 2.6, 2.7, 1.1, 1.0);         // レジ台
+  }, undefined, (error) => console.error('mart.glb を読み込めません:', error));
+}
+
+// 毎フレーム: 自動ドアと屋根
+export function updateMap(delta, position) {
+  if (!mart) return;
+  const dx = position.x - MART.x;
+  const dz = position.z - MART.z;
+  const near = Math.abs(dx) < 2.5 && Math.abs(dz - 5) < 2.8;
+  doorOpen = THREE.MathUtils.clamp(doorOpen + (near ? 2 : -1.5) * delta, 0, 1);
+  const left = mart.getObjectByName('DoorL');
+  const right = mart.getObjectByName('DoorR');
+  if (left) left.position.x = -1.4 * doorOpen;
+  if (right) right.position.x = 1.4 * doorOpen;
+  const roof = mart.getObjectByName('Roof');
+  if (roof) roof.visible = !(Math.abs(dx) < 7 && Math.abs(dz) < 5.5);
 }
 
 const RADIUS = 0.45;   // そうちゃんの当たり判定の大きさ
 
-const inside = (c, x, z) =>
-  x > c.x1 - RADIUS && x < c.x2 + RADIUS && z > c.z1 - RADIUS && z < c.z2 + RADIUS;
+const STEP = 0.5;      // この高さまでは歩いて上がれる
+
+const inside = (c, x, z, r = RADIUS) =>
+  x > c.x1 - r && x < c.x2 + r && z > c.z1 - r && z < c.z2 + r;
+const heightOf = (s, x) =>
+  s.y + (s.y2 - s.y) * THREE.MathUtils.clamp((x - s.x1) / (s.x2 - s.x1), 0, 1);
+
+// 足の高さ y のときに、(x, z) で立てる面
+export function floorAt(x, z, y) {
+  let best = { height: 0, slide: false };
+  for (const s of surfaces) {
+    if (!inside(s, x, z, 0.1)) continue;
+    const height = heightOf(s, x);
+    if (height <= y + STEP && height > best.height) best = { height, slide: s.slide };
+  }
+  return best;
+}
 
 // (fromX, fromZ) から (x, z) へ進めないなら true
-export function isBlocked(fromX, fromZ, x, z, crawling) {
-  return colliders.some((c) =>
-    !(c.crawl && crawling) && inside(c, x, z) && !inside(c, fromX, fromZ));
+export function isBlocked(fromX, fromZ, x, z, y, crawling) {
+  const wall = colliders.some((c) =>
+    !(c.crawl && crawling) && !(c.door && doorOpen > 0.7) &&
+    inside(c, x, z) && !inside(c, fromX, fromZ));
+  // 高すぎる台の横からは入れない
+  const tooHigh = surfaces.some((s) =>
+    inside(s, x, z, 0.1) && !inside(s, fromX, fromZ, 0.1) && heightOf(s, x) > y + STEP);
+  return wall || tooHigh;
 }
