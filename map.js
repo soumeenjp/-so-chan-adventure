@@ -167,7 +167,7 @@ let mart = null;
 let doorOpen = 0;
 
 function loadMart(scene) {
-  new GLTFLoader().load('./models/mart.glb', (gltf) => {
+  new GLTFLoader().load('./models/so_chanmart.glb', (gltf) => {
     mart = gltf.scene;
     mart.position.set(MART.x, 0.02, MART.z);
     mart.traverse((o) => {
