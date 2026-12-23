@@ -63,11 +63,15 @@ function playAction(name) {
   if (!next || next === currentAction) return;
   next.reset().fadeIn(0.2).play();
   if (currentAction) currentAction.fadeOut(0.2);
+  if (['jump', 'curl', 'scratch'].includes(name)) {   // 1回だけ再生
+    next.setLoop(THREE.LoopOnce, 1);
+    next.clampWhenFinished = true;
+  }
   currentAction = next;
 }
 
 new GLTFLoader().load(
-  './models/so_chan.glb',
+  './models/so_chan2.glb',
   (gltf) => {
     soChan = gltf.scene;
     soChan.scale.setScalar(0.7);
@@ -170,6 +174,11 @@ window.addEventListener('keydown', (event) => {
   }
   if (event.key === '+' || event.key === ';') setZoom(zoom - 0.1);
   if (event.key === '-') setZoom(zoom + 0.1);
+  if (!event.repeat) {
+    if (event.code === 'KeyR') togglePose('curl');
+    if (event.code === 'KeyF') togglePose('scratch');
+    if (event.code === 'KeyC') togglePose('crawl');
+  }
 });
 window.addEventListener('keyup', (event) => { keys[event.code] = false; });
 window.addEventListener('blur', () => {
@@ -184,6 +193,7 @@ let jumpVelocity = 0;
 
 function jump() {
   if (!soChan || !playing || jumpHeight > 0) return;   // 空中では跳べない
+  pose = null;
   jumpVelocity = JUMP_SPEED;
 }
 
@@ -262,6 +272,20 @@ for (const type of ['pointerup', 'pointercancel']) {
   });
 }
 
+// ===== しぐさ =====
+let pose = null;   // 'curl' / 'scratch' / 'crawl'
+
+function togglePose(name) {
+  if (!playing || jumpHeight > 0) return;
+  pose = pose === name ? null : name;
+}
+
+[['丸まる', 'curl'], ['耳かき', 'scratch'], ['くぐる', 'crawl']].forEach(([label, name], i) => {
+  controls.push(createButton(label,
+    `left:16px; top:${16 + i * 58}px; width:90px; height:48px; border-radius:12px; font-size:15px;`,
+    () => togglePose(name)));
+});
+
 // ===== タイトル画面の操作 =====
 let playing = false;
 
@@ -272,6 +296,7 @@ document.getElementById('new-game').addEventListener('click', () => {
   for (const button of controls) button.style.display = 'block';
   game.style.touchAction = 'none';     // ブラウザ側の拡大を止める
   playing = true;
+  pose = null;
   jumpHeight = 0;
   jumpVelocity = 0;
   zoom = 1;
@@ -308,26 +333,36 @@ function updatePlayer(delta) {
   if (keys.ArrowDown || keys.KeyS) z += 1;
 
   let power = Math.hypot(x, z);
-  if (power < 0.15) {           // スティックの小さな揺れは無視
+  const moving = power >= 0.15;       // スティックの小さな揺れは無視
+  const airborne = jumpHeight > 0 || jumpVelocity > 0;
+
+  if (moving) {
+    if (power > 1) { x /= power; z /= power; power = 1; }
+    if (pose !== 'crawl') pose = null;    // 動いたら丸まる・耳かきは終了
+    const speed = MOVE_SPEED * (pose === 'crawl' ? 0.4 : 1);
+    soChan.position.x = THREE.MathUtils.clamp(soChan.position.x + x * speed * delta, -LIMIT, LIMIT);
+    soChan.position.z = THREE.MathUtils.clamp(soChan.position.z + z * speed * delta, -LIMIT, LIMIT);
+    const difference = Math.atan2(x, z) - soChan.rotation.y;
+    soChan.rotation.y += Math.atan2(Math.sin(difference), Math.cos(difference)) * Math.min(1, delta * 10);
+  }
+
+  if (airborne) {
+    playAction('jump');
+  } else if (pose === 'crawl') {
+    playAction('crawl');
+    if (actions.crawl) actions.crawl.timeScale = moving ? 0.6 + power : 0;
+  } else if (pose === 'curl') {
+    const curlDone = currentAction === actions.curl && actions.curl && !actions.curl.isRunning();
+    if (currentAction !== actions.sleep) playAction(curlDone ? 'sleep' : 'curl');
+  } else if (pose === 'scratch') {
+    playAction('scratch');
+    if (actions.scratch && !actions.scratch.isRunning()) pose = null;
+  } else if (moving) {
+    playAction('walk');
+    if (actions.walk) actions.walk.timeScale = 0.6 + power * 1.4;
+  } else {
     playAction('idle');
-    return;
   }
-  if (power > 1) {              // ななめ移動が速くならないようにする
-    x /= power;
-    z /= power;
-    power = 1;
-  }
-
-  soChan.position.x = THREE.MathUtils.clamp(soChan.position.x + x * MOVE_SPEED * delta, -LIMIT, LIMIT);
-  soChan.position.z = THREE.MathUtils.clamp(soChan.position.z + z * MOVE_SPEED * delta, -LIMIT, LIMIT);
-
-  // 進む方向へなめらかに向きを変える
-  const difference = Math.atan2(x, z) - soChan.rotation.y;
-  const shortest = Math.atan2(Math.sin(difference), Math.cos(difference));
-  soChan.rotation.y += shortest * Math.min(1, delta * 10);
-
-  playAction('walk');
-  if (actions.walk) actions.walk.timeScale = 0.6 + power * 1.4;
 }
 
 // ===== カメラ追従 =====
