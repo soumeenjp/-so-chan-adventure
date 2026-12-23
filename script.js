@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { buildMap, isBlocked } from './map.js';
+import { buildMap, isBlocked, floorAt, updateMap } from './map.js';
 
 // ===== 調整用 =====
 const MOVE_SPEED = 3.0;                                  // 移動の速さ
 const CAMERA_OFFSET = new THREE.Vector3(0, 2.8, 4.5);    // そうちゃんから見たカメラ位置
 const LIMIT = 45;                                        // 移動できる範囲
-const JUMP_SPEED = 4.2;                                  // ジャンプの勢い
+const JUMP_SPEED = 5.2;                                  // ジャンプの勢い
 const GRAVITY = 12;                                      // 落ちる強さ
 const ZOOM_MIN = 0.5;                                    // 一番近い（拡大）
 const ZOOM_MAX = 2.2;                                    // 一番遠い（縮小）
@@ -185,26 +185,41 @@ window.addEventListener('blur', () => {
   releaseStick();
 });
 
-// ===== ジャンプ =====
-let groundY = 0;       // 地面に立っているときの高さ
-let jumpHeight = 0;
+// ===== ジャンプと高さ =====
+let groundY = 0;       // モデルの足元を合わせるための値
+let height = 0;        // 足の高さ
 let jumpVelocity = 0;
+let grounded = true;
 
 function jump() {
-  if (!soChan || !playing || jumpHeight > 0) return;   // 空中では跳べない
+  if (!soChan || !playing || !grounded) return;   // 空中では跳べない
   pose = null;
+  grounded = false;
   jumpVelocity = JUMP_SPEED;
 }
 
 function updateJump(delta) {
   if (!soChan) return;
-  jumpVelocity -= GRAVITY * delta;
-  jumpHeight += jumpVelocity * delta;
-  if (jumpHeight <= 0) {
-    jumpHeight = 0;
+  const p = soChan.position;
+  const floor = floorAt(p.x, p.z, height);
+  // 坂や段を下りるときは、地面に沿わせる
+  if (grounded && height - floor.height < 0.4) {
+    height = floor.height;
     jumpVelocity = 0;
+  } else {
+    jumpVelocity -= GRAVITY * delta;
+    height += jumpVelocity * delta;
+    grounded = jumpVelocity <= 0 && height <= floor.height;
+    if (grounded) { height = floor.height; jumpVelocity = 0; }
   }
-  soChan.position.y = groundY + jumpHeight;
+  p.y = groundY + height;
+}
+
+// すべり台: 何も操作していないと下へすべる
+function updateSlide(delta, moving) {
+  const p = soChan.position;
+  if (moving || !grounded || !floorAt(p.x, p.z, height).slide) return;
+  p.x -= 2.5 * delta;
 }
 
 // ===== 拡大縮小 =====
@@ -297,7 +312,7 @@ for (const type of ['pointerup', 'pointercancel']) {
 let pose = null;   // 'curl' / 'scratch' / 'crawl'
 
 function togglePose(name) {
-  if (!playing || jumpHeight > 0) return;
+  if (!playing || !grounded) return;
   pose = pose === name ? null : name;
 }
 
@@ -318,7 +333,8 @@ document.getElementById('new-game').addEventListener('click', () => {
   game.style.touchAction = 'none';     // ブラウザ側の拡大を止める
   playing = true;
   pose = null;
-  jumpHeight = 0;
+  height = 0;
+  grounded = true;
   jumpVelocity = 0;
   zoom = 1;
   yaw = 0;
@@ -358,7 +374,7 @@ function updatePlayer(delta) {
 
   let power = Math.hypot(x, z);
   const moving = power >= 0.15;       // スティックの小さな揺れは無視
-  const airborne = jumpHeight > 0 || jumpVelocity > 0;
+  const airborne = !grounded;
 
   if (moving) {
     if (power > 1) { x /= power; z /= power; power = 1; }
@@ -372,12 +388,14 @@ function updatePlayer(delta) {
     const crawling = pose === 'crawl';
     const p = soChan.position;
     const nextX = THREE.MathUtils.clamp(p.x + x * speed * delta, -LIMIT, LIMIT);
-    if (!isBlocked(p.x, p.z, nextX, p.z, crawling)) p.x = nextX;
+    if (!isBlocked(p.x, p.z, nextX, p.z, height, crawling)) p.x = nextX;
     const nextZ = THREE.MathUtils.clamp(p.z + z * speed * delta, -LIMIT, LIMIT);
-    if (!isBlocked(p.x, p.z, p.x, nextZ, crawling)) p.z = nextZ;
+    if (!isBlocked(p.x, p.z, p.x, nextZ, height, crawling)) p.z = nextZ;
     const difference = Math.atan2(x, z) - soChan.rotation.y;
     soChan.rotation.y += Math.atan2(Math.sin(difference), Math.cos(difference)) * Math.min(1, delta * 10);
   }
+
+  updateSlide(delta, moving);
 
   if (airborne) {
     playAction('jump');
@@ -406,7 +424,7 @@ let smoothZoom = 1;
 function updateCamera(delta) {
   if (!soChan) return;
   const ease = 1 - Math.exp(-5 * delta);
-  focusGoal.set(soChan.position.x, 0, soChan.position.z);   // 高さは追わない
+  focusGoal.set(soChan.position.x, grounded ? height : focus.y, soChan.position.z);   // 跳んでいる間は高さを追わない
   focus.lerp(focusGoal, ease);
   smoothZoom += (zoom - smoothZoom) * ease;
 
@@ -417,10 +435,10 @@ function updateCamera(delta) {
   const distance = DISTANCE * smoothZoom;
   camera.position.set(
     focus.x + Math.sin(yaw) * Math.cos(pitch) * distance,
-    0.7 + Math.sin(pitch) * distance,
+    focus.y + 0.7 + Math.sin(pitch) * distance,
     focus.z + Math.cos(yaw) * Math.cos(pitch) * distance
   );
-  camera.lookAt(focus.x, 0.7, focus.z);
+  camera.lookAt(focus.x, focus.y + 0.7, focus.z);
 
   sunlight.position.copy(focus).add(SUN_OFFSET);
   sunlight.target.position.copy(focus);
@@ -434,6 +452,7 @@ function animate() {
   const delta = Math.min(clock.getDelta(), 0.05);
   updatePlayer(delta);
   updateJump(delta);
+  if (soChan) updateMap(delta, soChan.position);
   updateCamera(delta);
   if (mixer) mixer.update(delta);
   renderer.render(scene, camera);
