@@ -3,7 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { buildMap, isBlocked } from './map.js';
 
 // ===== 調整用 =====
-const MOVE_SPEED = 2.0;                                  // 移動の速さ
+const MOVE_SPEED = 3.0;                                  // 移動の速さ
 const CAMERA_OFFSET = new THREE.Vector3(0, 2.8, 4.5);    // そうちゃんから見たカメラ位置
 const LIMIT = 45;                                        // 移動できる範囲
 const JUMP_SPEED = 4.2;                                  // ジャンプの勢い
