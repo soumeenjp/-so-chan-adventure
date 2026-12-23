@@ -175,6 +175,7 @@ window.addEventListener('keydown', (event) => {
   if (event.key === '+' || event.key === ';') setZoom(zoom - 0.1);
   if (event.key === '-') setZoom(zoom + 0.1);
   if (!event.repeat) {
+    if (event.code === 'KeyV') resetView();
     if (event.code === 'KeyR') togglePose('curl');
     if (event.code === 'KeyF') togglePose('scratch');
     if (event.code === 'KeyC') togglePose('crawl');
@@ -215,6 +216,22 @@ function setZoom(value) {
   zoom = THREE.MathUtils.clamp(value, ZOOM_MIN, ZOOM_MAX);
 }
 
+// ===== 視点 =====
+const START_PITCH = 0.44;                  // 見下ろす角度（ラジアン）
+const DISTANCE = 4.97;                     // 基本の距離
+let yaw = 0;                               // 左右の向き
+let pitch = START_PITCH;
+
+function rotateView(dx, dy) {
+  yaw -= dx;
+  pitch = THREE.MathUtils.clamp(pitch + dy, 0.05, 1.3);   // 地面の下や真上には行かない
+}
+
+function resetView() {
+  yaw = soChan ? soChan.rotation.y + Math.PI : 0;          // そうちゃんの真後ろから
+  pitch = START_PITCH;
+}
+
 // ===== 画面のボタン =====
 function createButton(label, style, onPress) {
   const button = document.createElement('button');
@@ -240,6 +257,8 @@ const controls = [
     () => setZoom(zoom - 0.2)),
   createButton('－', 'right:16px; top:74px; width:48px; height:48px; font-size:24px;',
     () => setZoom(zoom + 0.2)),
+  createButton('視点\nリセット', 'right:16px; top:132px; width:48px; height:48px; font-size:10px; white-space:pre;',
+    resetView),
 ];
 
 // マウスのホイール
@@ -247,7 +266,7 @@ window.addEventListener('wheel', (event) => {
   if (playing) setZoom(zoom + Math.sign(event.deltaY) * 0.1);
 }, { passive: true });
 
-// 2本指のピンチ（スティックやボタン以外の場所で）
+// 1本指（マウス）のドラッグで視点を回す。2本指はピンチで拡大縮小
 const fingers = new Map();
 let pinchDistance = 0;
 
@@ -258,6 +277,10 @@ game.addEventListener('pointerdown', (event) => {
 });
 window.addEventListener('pointermove', (event) => {
   if (!fingers.has(event.pointerId)) return;
+  const before = fingers.get(event.pointerId);
+  if (fingers.size === 1) {
+    rotateView((event.clientX - before.x) * 0.006, (event.clientY - before.y) * 0.004);
+  }
   fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
   if (fingers.size !== 2) return;
   const [a, b] = [...fingers.values()];
@@ -300,6 +323,9 @@ document.getElementById('new-game').addEventListener('click', () => {
   jumpHeight = 0;
   jumpVelocity = 0;
   zoom = 1;
+  yaw = 0;
+  pitch = START_PITCH;
+  fingers.clear();
   if (soChan) {
     soChan.position.x = 0;
     soChan.position.z = 0;
@@ -338,6 +364,10 @@ function updatePlayer(delta) {
 
   if (moving) {
     if (power > 1) { x /= power; z /= power; power = 1; }
+    // 画面の向きに合わせて移動方向を回す
+    const sin = Math.sin(yaw);
+    const cos = Math.cos(yaw);
+    [x, z] = [x * cos + z * sin, -x * sin + z * cos];
     if (pose !== 'crawl') pose = null;    // 動いたら丸まる・耳かきは終了
     const speed = MOVE_SPEED * (pose === 'crawl' ? 0.4 : 1);
     soChan.position.x = THREE.MathUtils.clamp(soChan.position.x + x * speed * delta, -LIMIT, LIMIT);
@@ -377,10 +407,16 @@ function updateCamera(delta) {
   focus.lerp(focusGoal, ease);
   smoothZoom += (zoom - smoothZoom) * ease;
 
-  camera.position.copy(CAMERA_OFFSET).sub(new THREE.Vector3(0, 0.7, 0))
-    .multiplyScalar(smoothZoom);
-  camera.position.add(focus);
-  camera.position.y += 0.7;
+  if (playing) {
+    if (keys.KeyQ) yaw += 1.8 * delta;
+    if (keys.KeyE) yaw -= 1.8 * delta;
+  }
+  const distance = DISTANCE * smoothZoom;
+  camera.position.set(
+    focus.x + Math.sin(yaw) * Math.cos(pitch) * distance,
+    0.7 + Math.sin(pitch) * distance,
+    focus.z + Math.cos(yaw) * Math.cos(pitch) * distance
+  );
   camera.lookAt(focus.x, 0.7, focus.z);
 
   sunlight.position.copy(focus).add(SUN_OFFSET);
