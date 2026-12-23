@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 // ===== 調整用 =====
-const MOVE_SPEED = 2.0;                                  // 移動の速さ
+const MOVE_SPEED = 1.0;                                  // 移動の速さ
 const CAMERA_OFFSET = new THREE.Vector3(0, 2.8, 4.5);    // そうちゃんから見たカメラ位置
 const LIMIT = 45;                                        // 移動できる範囲
 const JUMP_SPEED = 4.2;                                  // ジャンプの勢い
@@ -71,7 +71,7 @@ function playAction(name) {
 }
 
 new GLTFLoader().load(
-  './models/so_chan2.glb',
+  './models/so_chan3.glb',
   (gltf) => {
     soChan = gltf.scene;
     soChan.scale.setScalar(0.7);
@@ -350,7 +350,7 @@ function updatePlayer(delta) {
     playAction('jump');
   } else if (pose === 'crawl') {
     playAction('crawl');
-    if (actions.crawl) actions.crawl.timeScale = moving ? 0.6 + power : 0;
+    if (actions.crawl) actions.crawl.timeScale = moving ? power * MOVE_SPEED * 0.4 / 0.27 : 0;
   } else if (pose === 'curl') {
     const curlDone = currentAction === actions.curl && actions.curl && !actions.curl.isRunning();
     if (currentAction !== actions.sleep) playAction(curlDone ? 'sleep' : 'curl');
@@ -359,7 +359,7 @@ function updatePlayer(delta) {
     if (actions.scratch && !actions.scratch.isRunning()) pose = null;
   } else if (moving) {
     playAction('walk');
-    if (actions.walk) actions.walk.timeScale = 0.6 + power * 1.4;
+    if (actions.walk) actions.walk.timeScale = power * MOVE_SPEED / 0.59;   // 足の運びを移動速度に合わせる
   } else {
     playAction('idle');
   }
