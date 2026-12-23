@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { buildMap, isBlocked } from './map.js';
 
 // ===== 調整用 =====
 const MOVE_SPEED = 1.0;                                  // 移動の速さ
@@ -31,26 +32,23 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 game.appendChild(renderer.domElement);
 
 // ===== ライト（影はそうちゃんについていく） =====
-const SUN_OFFSET = new THREE.Vector3(3, 7, 4);
+const SUN_OFFSET = new THREE.Vector3(-12, 10, 6);
 const sunlight = new THREE.DirectionalLight(0xffffff, 2);
 sunlight.position.copy(SUN_OFFSET);
 sunlight.castShadow = true;
 scene.add(sunlight, sunlight.target);
 scene.add(new THREE.AmbientLight(0xffffff, 1));
 
-// ===== 地面 =====
-const ground = new THREE.Mesh(
-  new THREE.PlaneGeometry(100, 100),
-  new THREE.MeshStandardMaterial({ color: 0x668b59 })
-);
-ground.rotation.x = -Math.PI / 2;
-ground.receiveShadow = true;
-scene.add(ground);
+// ===== マップ（map.js） =====
+buildMap(scene);
 
-// 動いていることが分かるように、うすいマス目を表示
-const grid = new THREE.GridHelper(100, 50, 0x5a7c4e, 0x5a7c4e);
-grid.position.y = 0.005;
-scene.add(grid);
+// 夕方の色と、広い範囲の影
+scene.background.set(0xf0bd91);
+sunlight.color.set(0xffc58a);
+sunlight.shadow.mapSize.set(2048, 2048);
+Object.assign(sunlight.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, far: 60 });
+sunlight.shadow.camera.updateProjectionMatrix();
+sunlight.shadow.bias = -0.0005;
 
 // ===== そうちゃんの読み込み =====
 let soChan = null;
@@ -370,8 +368,13 @@ function updatePlayer(delta) {
     [x, z] = [x * cos + z * sin, -x * sin + z * cos];
     if (pose !== 'crawl') pose = null;    // 動いたら丸まる・耳かきは終了
     const speed = MOVE_SPEED * (pose === 'crawl' ? 0.4 : 1);
-    soChan.position.x = THREE.MathUtils.clamp(soChan.position.x + x * speed * delta, -LIMIT, LIMIT);
-    soChan.position.z = THREE.MathUtils.clamp(soChan.position.z + z * speed * delta, -LIMIT, LIMIT);
+    // 左右と前後を別々に調べると、壁に沿ってすべるように動ける
+    const crawling = pose === 'crawl';
+    const p = soChan.position;
+    const nextX = THREE.MathUtils.clamp(p.x + x * speed * delta, -LIMIT, LIMIT);
+    if (!isBlocked(p.x, p.z, nextX, p.z, crawling)) p.x = nextX;
+    const nextZ = THREE.MathUtils.clamp(p.z + z * speed * delta, -LIMIT, LIMIT);
+    if (!isBlocked(p.x, p.z, p.x, nextZ, crawling)) p.z = nextZ;
     const difference = Math.atan2(x, z) - soChan.rotation.y;
     soChan.rotation.y += Math.atan2(Math.sin(difference), Math.cos(difference)) * Math.min(1, delta * 10);
   }
