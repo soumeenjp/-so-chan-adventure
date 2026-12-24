@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { buildMap, isBlocked, floorAt, updateMap, cameraBlockers } from './map.js';
+import { buildMap, isBlocked, floorAt, updateMap, cameraBlockers, block, surface, SWING } from './map.js';
 import { START } from './house.js';
 import { createPC } from './pc.js';
+import { createSewer } from './sewer.js';
+import { createSwing } from './swing.js';
 
 // ===== 調整用 =====
 const CAT_SCALE = 0.22;                                  // そうちゃんの大きさ（現実の猫くらい）
@@ -59,8 +61,47 @@ sunlight.shadow.normalBias = 0.01;
 // ===== パソコン・ゲーム機 =====
 const pc = createPC(game, () => {
   releaseStick();
-  dashHeld = false;
   for (const code in keys) keys[code] = false;
+});
+
+// ===== 地下アスレチック =====
+const sewer = createSewer({
+  scene, game, block, surface,
+  teleport: (point) => spawn(point),
+  onClear: () => pc.addKoka(1),
+  onExit: () => {},
+});
+
+// ===== ブランコのミニゲーム =====
+let zoomBefore = 1;
+const swing = createSwing({
+  game,
+  onReward: (coins) => pc.addCoins(coins),
+  ride: (seat, first) => {
+    if (!soChan) return;
+    if (first) {
+      releaseStick();
+      pose = null;
+      playAction('idle');
+      soChan.rotation.order = 'YXZ';
+      zoomBefore = zoom;
+      zoom = 1.7;                      // 横から少し引いて見る
+      yaw = -Math.PI / 2;
+      pitch = 0.2;
+    }
+    const z = SWING.z + seat.offset;
+    height = seat.area.y;
+    grounded = true;
+    jumpVelocity = 0;
+    soChan.position.set(seat.x, groundY + height, z);
+    soChan.rotation.set(seat.angle, 0, 0);
+  },
+  getOff: (seat) => {
+    zoom = zoomBefore;
+    height = 0;
+    soChan.position.set(seat.x, groundY, SWING.z + 1.4);
+    soChan.rotation.set(0, 0, 0);
+  },
 });
 
 // ===== そうちゃんの読み込み =====
@@ -180,7 +221,7 @@ const keys = {};
 window.addEventListener('keydown', (event) => {
   keys[event.code] = true;
   if (event.code.startsWith('Arrow')) event.preventDefault();
-  if (!playing || pc.isOpen()) return;
+  if (!playing || pc.isOpen() || swing.isActive()) return;
   if (event.code === 'Space') {
     event.preventDefault();
     if (!event.repeat) jump();
@@ -289,15 +330,15 @@ const controls = [
     resetView),
 ];
 
-// ダッシュ（押している間だけ）
-let dashHeld = false;
-const dashButton = createButton('DASH', `right:130px; bottom:calc(24px + env(safe-area-inset-bottom, 0px));
-  width:74px; height:74px; font-size:15px;`, () => { dashHeld = true; });
-dashButton.addEventListener('pointerdown', (event) => dashButton.setPointerCapture(event.pointerId));
-for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-  dashButton.addEventListener(type, () => { dashHeld = false; });
+// ダッシュ（押すたびにオン・オフ）
+let dashOn = false;
+function setDash(value) {
+  dashOn = value;
+  dashButton.style.background = dashOn ? '#f2a93b' : 'rgba(255,255,255,0.35)';
+  dashButton.textContent = dashOn ? 'DASH ON' : 'DASH';
 }
-window.addEventListener('blur', () => { dashHeld = false; });
+const dashButton = createButton('DASH', `right:130px; bottom:calc(24px + env(safe-area-inset-bottom, 0px));
+  width:74px; height:74px; font-size:14px;`, () => setDash(!dashOn));
 controls.push(dashButton);
 
 // マウスのホイール
@@ -342,24 +383,24 @@ function togglePose(name) {
   pose = pose === name ? null : name;
 }
 
-[['丸まる', 'curl'], ['耳かき', 'scratch'], ['くぐる', 'crawl']].forEach(([label, name], i) => {
+[['丸まる', 'curl'], ['耳かき', 'scratch'], ['しゃがむ', 'crawl']].forEach(([label, name], i) => {
   controls.push(createButton(label,
     `left:16px; top:${16 + i * 58}px; width:90px; height:48px; border-radius:12px; font-size:15px;`,
     () => togglePose(name)));
 });
 
 // ===== スタート位置 =====
-function spawn() {
-  height = START.y;
+function spawn(point = START) {
+  height = point.y;
   jumpVelocity = 0;
   grounded = true;
   pose = null;
-  yaw = START.angle + Math.PI;                    // そうちゃんの後ろから見る
+  yaw = point.angle + Math.PI;                    // そうちゃんの後ろから見る
   pitch = START_PITCH;
-  focus.set(START.x, START.y, START.z);
+  focus.set(point.x, point.y, point.z);
   if (!soChan) return;
-  soChan.position.set(START.x, groundY + START.y, START.z);
-  soChan.rotation.y = START.angle;
+  soChan.position.set(point.x, groundY + point.y, point.z);
+  soChan.rotation.y = point.angle;
 }
 
 // ===== タイトル画面の操作 =====
@@ -377,6 +418,7 @@ document.getElementById('new-game').addEventListener('click', () => {
   grounded = true;
   jumpVelocity = 0;
   zoom = 1;
+  sewer.reset();
   yaw = 0;
   pitch = START_PITCH;
   fingers.clear();
@@ -399,7 +441,7 @@ document.getElementById('back-title').addEventListener('click', () => {
 
 // ===== 移動 =====
 function updatePlayer(delta) {
-  if (!soChan || !playing || pc.isOpen()) return;
+  if (!soChan || !playing || pc.isOpen() || swing.isActive()) return;
 
   let x = stickInput.x;
   let z = stickInput.y;
@@ -421,7 +463,7 @@ function updatePlayer(delta) {
     const cos = Math.cos(yaw);
     [x, z] = [x * cos + z * sin, -x * sin + z * cos];
     if (pose !== 'crawl') pose = null;    // 動いたら丸まる・耳かきは終了
-    const dashing = dashHeld || keys.ShiftLeft || keys.ShiftRight;
+    const dashing = dashOn || keys.ShiftLeft || keys.ShiftRight;
     const speed = power * (pose === 'crawl' ? 0.22 : dashing ? DASH_SPEED : MOVE_SPEED);
     moveSpeed = speed;
     // 左右と前後を別々に調べると、壁に沿ってすべるように動ける
@@ -429,7 +471,7 @@ function updatePlayer(delta) {
     const p = soChan.position;
     const nextX = THREE.MathUtils.clamp(p.x + (x / power) * speed * delta, -LIMIT, LIMIT);
     if (!isBlocked(p.x, p.z, nextX, p.z, height, crawling)) p.x = nextX;
-    const nextZ = THREE.MathUtils.clamp(p.z + (z / power) * speed * delta, -LIMIT, LIMIT);
+    const nextZ = THREE.MathUtils.clamp(p.z + (z / power) * speed * delta, -LIMIT, 135);   // 135 は地下の分
     if (!isBlocked(p.x, p.z, p.x, nextZ, height, crawling)) p.z = nextZ;
     const difference = Math.atan2(x, z) - soChan.rotation.y;
     soChan.rotation.y += Math.atan2(Math.sin(difference), Math.cos(difference)) * Math.min(1, delta * 10);
@@ -513,7 +555,9 @@ function animate() {
   updateJump(delta);
   if (soChan) {
     updateMap(delta, soChan.position);
-    pc.update(soChan.position, height, playing);
+    swing.update(delta, soChan.position, height, playing && !pc.isOpen());
+    pc.update(soChan.position, height, playing && !swing.isActive());
+    sewer.update(delta, soChan.position, height, playing && !pc.isOpen() && !swing.isActive());
   }
   updateCamera(delta);
   if (mixer) mixer.update(delta);
