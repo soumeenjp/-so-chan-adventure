@@ -29,12 +29,12 @@ function flat(scene, w, d, color, x, z, y) {
   mesh.rotation.x = -Math.PI / 2;
 }
 // crawl: true は「くぐる」ときだけ通れる
-function block(x, z, w, d, crawl = false, y1 = -1, y2 = 100) {
+export function block(x, z, w, d, crawl = false, y1 = -1, y2 = 100) {
   colliders.push({ x1: x - w / 2, x2: x + w / 2, z1: z - d / 2, z2: z + d / 2, crawl, y1, y2 });
 }
 
 // 乗れる面。y は高さ。y2 を指定すると x1 側から x2 側へ傾く坂になる
-function surface(x, z, w, d, y, y2 = y, slide = false, base = 0) {
+export function surface(x, z, w, d, y, y2 = y, slide = false, base = 0) {
   const s = { x1: x - w / 2, x2: x + w / 2, z1: z - d / 2, z2: z + d / 2, y, y2, slide, base };
   surfaces.push(s);
   return s;
@@ -213,8 +213,8 @@ function parking(scene) {
 }
 
 // ===== ブランコ（座面に飛び乗るとゆれる） =====
-const SWING = { x: 13.5, z: 13.5, top: 2.2, length: 1.75 };
-const seats = [];
+export const SWING = { x: 13.5, z: 13.5, top: 2.2, length: 1.75 };
+export const seats = [];
 function swings(scene) {
   const { x, z, top, length } = SWING;
   for (const sx of [-1.6, 1.6]) {
@@ -239,11 +239,12 @@ function updateSwings(delta, position) {
   for (const s of seats) {
     const riding = Math.abs(position.x - s.x) < 0.42 &&
       Math.abs(position.z - (SWING.z + s.offset)) < 0.3 && Math.abs(position.y - s.area.y) < 0.12;
-    s.power = THREE.MathUtils.clamp(s.power + (riding ? 0.12 : -0.15) * delta, 0, 0.4);
+    if (s.locked) s.power += (s.target - s.power) * Math.min(1, delta * 2);   // ミニゲーム中
+    else s.power = Math.max(0, s.power + (riding ? (s.power < 0.4 ? 0.12 : -0.15) : -0.15) * delta);
     s.time += delta * 2.4;
     s.angle = Math.sin(s.time) * s.power;
     const offset = -Math.sin(s.angle) * SWING.length;
-    if (riding) position.z += offset - s.offset;            // いっしょに動く
+    if (riding && !s.locked) position.z += offset - s.offset;            // いっしょに動く
     s.offset = offset;
     s.pivot.rotation.x = s.angle;
     s.area.z1 = SWING.z + offset - 0.175;
