@@ -3,8 +3,11 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { buildMap, isBlocked, floorAt, updateMap } from './map.js';
 
 // ===== 調整用 =====
-const MOVE_SPEED = 2.0;                                  // 移動の速さ
-const CAMERA_OFFSET = new THREE.Vector3(0, 2.8, 4.5);    // そうちゃんから見たカメラ位置
+const CAT_SCALE = 0.22;                                  // そうちゃんの大きさ（現実の猫くらい）
+const MOVE_SPEED = 0.6;                                  // 歩く速さ
+const DASH_SPEED = 2.4;                                  // ダッシュの速さ
+const LOOK_HEIGHT = 0.22;                                // カメラが見る高さ                                  // 移動の速さ
+const CAMERA_OFFSET = new THREE.Vector3(0, 0.9, 1.7);    // そうちゃんから見たカメラ位置
 const LIMIT = 45;                                        // 移動できる範囲
 const JUMP_SPEED = 5.2;                                  // ジャンプの勢い
 const GRAVITY = 12;                                      // 落ちる強さ
@@ -20,9 +23,9 @@ const settingsScreen = document.getElementById('settings-screen');
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9fc8df);
 
-const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.05, 1000);
 camera.position.copy(CAMERA_OFFSET);
-camera.lookAt(0, 0.7, 0);
+camera.lookAt(0, LOOK_HEIGHT, 0);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
@@ -46,9 +49,10 @@ buildMap(scene);
 scene.background.set(0xf0bd91);
 sunlight.color.set(0xffc58a);
 sunlight.shadow.mapSize.set(2048, 2048);
-Object.assign(sunlight.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, far: 60 });
+Object.assign(sunlight.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, far: 60 });
 sunlight.shadow.camera.updateProjectionMatrix();
-sunlight.shadow.bias = -0.0005;
+sunlight.shadow.bias = -0.0003;
+sunlight.shadow.normalBias = 0.01;
 
 // ===== そうちゃんの読み込み =====
 let soChan = null;
@@ -69,10 +73,10 @@ function playAction(name) {
 }
 
 new GLTFLoader().load(
-  './models/so_chan3.glb',
+  './models/so_chan4.glb',
   (gltf) => {
     soChan = gltf.scene;
-    soChan.scale.setScalar(0.7);
+    soChan.scale.setScalar(CAT_SCALE);
 
     soChan.traverse((object) => {
       if (object.isMesh) {
@@ -230,8 +234,8 @@ function setZoom(value) {
 }
 
 // ===== 視点 =====
-const START_PITCH = 0.44;                  // 見下ろす角度（ラジアン）
-const DISTANCE = 4.97;                     // 基本の距離
+const START_PITCH = 0.38;                  // 見下ろす角度（ラジアン）
+const DISTANCE = 1.9;                     // 基本の距離
 let yaw = 0;                               // 左右の向き
 let pitch = START_PITCH;
 
@@ -273,6 +277,17 @@ const controls = [
   createButton('視点\nリセット', 'right:16px; top:132px; width:48px; height:48px; font-size:10px; white-space:pre;',
     resetView),
 ];
+
+// ダッシュ（押している間だけ）
+let dashHeld = false;
+const dashButton = createButton('DASH', `right:130px; bottom:calc(24px + env(safe-area-inset-bottom, 0px));
+  width:74px; height:74px; font-size:15px;`, () => { dashHeld = true; });
+dashButton.addEventListener('pointerdown', (event) => dashButton.setPointerCapture(event.pointerId));
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+  dashButton.addEventListener(type, () => { dashHeld = false; });
+}
+window.addEventListener('blur', () => { dashHeld = false; });
+controls.push(dashButton);
 
 // マウスのホイール
 window.addEventListener('wheel', (event) => {
@@ -376,6 +391,8 @@ function updatePlayer(delta) {
   const moving = power >= 0.15;       // スティックの小さな揺れは無視
   const airborne = !grounded;
 
+  let moveSpeed = 0;
+
   if (moving) {
     if (power > 1) { x /= power; z /= power; power = 1; }
     // 画面の向きに合わせて移動方向を回す
@@ -383,13 +400,15 @@ function updatePlayer(delta) {
     const cos = Math.cos(yaw);
     [x, z] = [x * cos + z * sin, -x * sin + z * cos];
     if (pose !== 'crawl') pose = null;    // 動いたら丸まる・耳かきは終了
-    const speed = MOVE_SPEED * (pose === 'crawl' ? 0.4 : 1);
+    const dashing = dashHeld || keys.ShiftLeft || keys.ShiftRight;
+    const speed = power * (pose === 'crawl' ? 0.22 : dashing ? DASH_SPEED : MOVE_SPEED);
+    moveSpeed = speed;
     // 左右と前後を別々に調べると、壁に沿ってすべるように動ける
     const crawling = pose === 'crawl';
     const p = soChan.position;
-    const nextX = THREE.MathUtils.clamp(p.x + x * speed * delta, -LIMIT, LIMIT);
+    const nextX = THREE.MathUtils.clamp(p.x + (x / power) * speed * delta, -LIMIT, LIMIT);
     if (!isBlocked(p.x, p.z, nextX, p.z, height, crawling)) p.x = nextX;
-    const nextZ = THREE.MathUtils.clamp(p.z + z * speed * delta, -LIMIT, LIMIT);
+    const nextZ = THREE.MathUtils.clamp(p.z + (z / power) * speed * delta, -LIMIT, LIMIT);
     if (!isBlocked(p.x, p.z, p.x, nextZ, height, crawling)) p.z = nextZ;
     const difference = Math.atan2(x, z) - soChan.rotation.y;
     soChan.rotation.y += Math.atan2(Math.sin(difference), Math.cos(difference)) * Math.min(1, delta * 10);
@@ -401,7 +420,7 @@ function updatePlayer(delta) {
     playAction('jump');
   } else if (pose === 'crawl') {
     playAction('crawl');
-    if (actions.crawl) actions.crawl.timeScale = moving ? power * MOVE_SPEED * 0.4 / 0.27 : 0;
+    if (actions.crawl) actions.crawl.timeScale = moveSpeed / 0.11;
   } else if (pose === 'curl') {
     const curlDone = currentAction === actions.curl && actions.curl && !actions.curl.isRunning();
     if (currentAction !== actions.sleep) playAction(curlDone ? 'sleep' : 'curl');
@@ -409,8 +428,14 @@ function updatePlayer(delta) {
     playAction('scratch');
     if (actions.scratch && !actions.scratch.isRunning()) pose = null;
   } else if (moving) {
-    playAction('walk');
-    if (actions.walk) actions.walk.timeScale = power * MOVE_SPEED / 0.59;   // 足の運びを移動速度に合わせる
+    // 速さに合わせて歩きと走りを切り替え、足の運びも合わせる
+    if (moveSpeed > 1.0 && actions.run) {
+      playAction('run');
+      actions.run.timeScale = moveSpeed / 1.2;
+    } else {
+      playAction('walk');
+      if (actions.walk) actions.walk.timeScale = moveSpeed / 0.28;
+    }
   } else {
     playAction('idle');
   }
@@ -435,10 +460,10 @@ function updateCamera(delta) {
   const distance = DISTANCE * smoothZoom;
   camera.position.set(
     focus.x + Math.sin(yaw) * Math.cos(pitch) * distance,
-    focus.y + 0.7 + Math.sin(pitch) * distance,
+    focus.y + LOOK_HEIGHT + Math.sin(pitch) * distance,
     focus.z + Math.cos(yaw) * Math.cos(pitch) * distance
   );
-  camera.lookAt(focus.x, focus.y + 0.7, focus.z);
+  camera.lookAt(focus.x, focus.y + LOOK_HEIGHT, focus.z);
 
   sunlight.position.copy(focus).add(SUN_OFFSET);
   sunlight.target.position.copy(focus);
