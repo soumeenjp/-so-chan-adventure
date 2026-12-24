@@ -219,3 +219,100 @@ canvas {
   margin: auto;
   padding: 16px 0;
 }
+
+/* =========================
+   ゲーム全体のフォント
+========================= */
+
+#game,
+#game * {
+  font-family:
+    "Noto Sans JP",
+    "Hiragino Kaku Gothic ProN",
+    "Yu Gothic",
+    "Meiryo",
+    sans-serif;
+}
+
+/* =========================
+   共通ボタンデザイン
+========================= */
+
+#game button:not(.title-buttons button):not(.settings-panel button) {
+  background: #f0e6d2 !important;
+  color: #28342e !important;
+
+  border: 1px solid #d4b993 !important;
+  border-radius: 12px !important;
+
+  padding: 13px 20px !important;
+
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  letter-spacing: 1px;
+
+  box-shadow: 0 4px 0 rgba(0,0,0,0.18);
+
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+/* ボタンを押したとき */
+
+#game button:active {
+  transform: translateY(3px) !important;
+  box-shadow: 0 1px 0 rgba(0,0,0,0.15);
+}
+
+/* 無効ボタン */
+
+#game button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* =========================
+   タイトル文字
+========================= */
+
+.title-content h1 {
+  font-weight: 800;
+  letter-spacing: 5px;
+  color: #fff8e9;
+}
+
+.title-subtitle {
+  font-weight: 600;
+  letter-spacing: 7px;
+}
+
+.title-description {
+  line-height: 1.9;
+}
+
+/* =========================
+   設定画面
+========================= */
+
+.settings-panel h2 {
+  color: #e9cda6;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.settings-panel p {
+  line-height: 1.8;
+}
+
+/* =========================
+   ゲーム内の文字
+========================= */
+
+#game button,
+#game div {
+  -webkit-tap-highlight-color: transparent;
+}
+
+#game button {
+  user-select: none;
+}
