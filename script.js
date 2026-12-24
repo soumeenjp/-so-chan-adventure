@@ -246,9 +246,12 @@ let groundY = 0;       // モデルの足元を合わせるための値
 let height = 0;        // 足の高さ
 let jumpVelocity = 0;
 let grounded = true;
+let airTime = 0;       // 足場を離れてからの時間
 
 function jump() {
-  if (!soChan || !playing || !grounded) return;   // 空中では跳べない
+  // 足場の端から出た直後（0.18秒以内）なら、まだ跳べる
+  if (!soChan || !playing || !(grounded || (airTime < 0.18 && jumpVelocity <= 0))) return;
+  airTime = 1;
   pose = null;
   grounded = false;
   jumpVelocity = JUMP_SPEED;
@@ -268,6 +271,7 @@ function updateJump(delta) {
     grounded = jumpVelocity <= 0 && height <= floor.height;
     if (grounded) { height = floor.height; jumpVelocity = 0; }
   }
+  airTime = grounded ? 0 : airTime + delta;
   p.y = groundY + height;
 }
 
@@ -326,7 +330,7 @@ const controls = [
     () => setZoom(zoom - 0.2)),
   createButton('－', 'right:16px; top:74px; width:48px; height:48px; font-size:24px;',
     () => setZoom(zoom + 0.2)),
-  createButton('視点\nリセット', 'right:16px; top:132px; width:48px; height:48px; font-size:10px; white-space:pre;',
+  createButton('視点\nリセット', 'right:10px; top:132px; width:62px; height:62px; font-size:11px; line-height:1.3; white-space:pre;',
     resetView),
 ];
 
@@ -464,14 +468,17 @@ function updatePlayer(delta) {
     [x, z] = [x * cos + z * sin, -x * sin + z * cos];
     if (pose !== 'crawl') pose = null;    // 動いたら丸まる・耳かきは終了
     const dashing = dashOn || keys.ShiftLeft || keys.ShiftRight;
-    const speed = power * (pose === 'crawl' ? 0.22 : dashing ? DASH_SPEED : MOVE_SPEED);
+    let speed = power * (pose === 'crawl' ? 0.22 : dashing ? DASH_SPEED : MOVE_SPEED);
     moveSpeed = speed;
+    if (!grounded && soChan.position.z > 90) {          // 地下のジャンプは遠くまで届く
+      speed = Math.max(power, 0.8) * (dashing ? 2.7 : 1.3);
+    }
     // 左右と前後を別々に調べると、壁に沿ってすべるように動ける
     const crawling = pose === 'crawl';
     const p = soChan.position;
     const nextX = THREE.MathUtils.clamp(p.x + (x / power) * speed * delta, -LIMIT, LIMIT);
     if (!isBlocked(p.x, p.z, nextX, p.z, height, crawling)) p.x = nextX;
-    const nextZ = THREE.MathUtils.clamp(p.z + (z / power) * speed * delta, -LIMIT, 135);   // 135 は地下の分
+    const nextZ = THREE.MathUtils.clamp(p.z + (z / power) * speed * delta, -LIMIT, p.z > 90 ? 135 : LIMIT);   // 90より奥は地下
     if (!isBlocked(p.x, p.z, p.x, nextZ, height, crawling)) p.z = nextZ;
     const difference = Math.atan2(x, z) - soChan.rotation.y;
     soChan.rotation.y += Math.atan2(Math.sin(difference), Math.cos(difference)) * Math.min(1, delta * 10);
