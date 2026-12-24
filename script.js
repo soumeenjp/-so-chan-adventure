@@ -467,6 +467,7 @@ function createButton(label, style, onPress) {
     position:absolute;
     z-index:4;
     display:none;
+    box-sizing:border-box;
 
     border-radius:12px;
     background:#f0e6d2;
@@ -481,21 +482,26 @@ function createButton(label, style, onPress) {
       sans-serif;
 
     font-weight:700;
-    letter-spacing:1px;
-    box-shadow:0 4px 0 rgba(0,0,0,0.2);
+    font-size:14px;
+    line-height:1.4;
+    letter-spacing:0;
+    white-space:normal;
+    overflow:visible;
+    overflow-wrap:anywhere;
+    text-align:center;
 
+    box-shadow:0 4px 0 rgba(0,0,0,0.2);
     touch-action:none;
     user-select:none;
     -webkit-user-select:none;
 
+    padding:5px;
     ${style}
   `;
 
   button.addEventListener('pointerdown', (event) => {
     event.preventDefault();
-
     button.style.filter = 'brightness(0.92)';
-
     onPress();
   });
 
@@ -508,10 +514,10 @@ function createButton(label, style, onPress) {
   });
 
   game.appendChild(button);
-
   return button;
 }
 
+// ===== 操作ボタン =====
 const controls = [
   createButton(
     'JUMP',
@@ -522,8 +528,7 @@ const controls = [
     font-size:16px;
     border-radius:50%;
     background:#d49b68;
-    border:2px solid #f0d3ad;
-    color:#28342e;`,
+    border:2px solid #f0d3ad;`,
     jump
   ),
 
@@ -541,12 +546,17 @@ const controls = [
 
   createButton(
     '視点\nリセット',
-    'right:16px; top:132px; width:48px; height:48px; font-size:10px; white-space:pre;',
+    `right:16px;
+    top:132px;
+    width:64px;
+    height:58px;
+    font-size:11px;
+    line-height:1.3;`,
     resetView
   ),
 ];
 
-// ===== ダッシュ（押すたびにオン・オフ） =====
+// ===== ダッシュ =====
 let dashOn = false;
 
 function setDash(value) {
@@ -555,8 +565,6 @@ function setDash(value) {
   dashButton.style.background = dashOn
     ? '#d49b68'
     : '#f0e6d2';
-
-  dashButton.style.color = '#28342e';
 
   dashButton.textContent = dashOn
     ? 'DASH ON'
@@ -567,76 +575,13 @@ const dashButton = createButton(
   'DASH',
   `right:130px;
   bottom:calc(24px + env(safe-area-inset-bottom, 0px));
-  width:74px;
+  width:82px;
   height:74px;
-  font-size:14px;`,
+  font-size:13px;`,
   () => setDash(!dashOn)
 );
 
 controls.push(dashButton);
-
-// ===== マウスのホイール =====
-window.addEventListener('wheel', (event) => {
-  if (playing) {
-    setZoom(zoom + Math.sign(event.deltaY) * 0.1);
-  }
-}, { passive: true });
-
-// 1本指（マウス）のドラッグで視点を回す。
-// 2本指はピンチで拡大縮小
-const fingers = new Map();
-let pinchDistance = 0;
-
-game.addEventListener('pointerdown', (event) => {
-  if (!playing || event.target !== game) return;
-
-  fingers.set(event.pointerId, {
-    x: event.clientX,
-    y: event.clientY
-  });
-
-  pinchDistance = 0;
-});
-
-window.addEventListener('pointermove', (event) => {
-  if (!fingers.has(event.pointerId)) return;
-
-  const before = fingers.get(event.pointerId);
-
-  if (fingers.size === 1) {
-    rotateView(
-      (event.clientX - before.x) * 0.006,
-      (event.clientY - before.y) * 0.004
-    );
-  }
-
-  fingers.set(event.pointerId, {
-    x: event.clientX,
-    y: event.clientY
-  });
-
-  if (fingers.size !== 2) return;
-
-  const [a, b] = [...fingers.values()];
-
-  const distance = Math.hypot(
-    a.x - b.x,
-    a.y - b.y
-  );
-
-  if (pinchDistance > 0 && distance > 0) {
-    setZoom(zoom * pinchDistance / distance);
-  }
-
-  pinchDistance = distance;
-});
-
-for (const type of ['pointerup', 'pointercancel']) {
-  window.addEventListener(type, (event) => {
-    fingers.delete(event.pointerId);
-    pinchDistance = 0;
-  });
-}
 
 // ===== しぐさ =====
 let pose = null;
@@ -656,11 +601,10 @@ function togglePose(name) {
     createButton(
       label,
       `left:16px;
-      top:${16 + i * 58}px;
-      width:90px;
-      height:48px;
-      border-radius:12px;
-      font-size:15px;`,
+      top:${16 + i * 62}px;
+      width:100px;
+      height:50px;
+      font-size:14px;`,
       () => togglePose(name)
     )
   );
