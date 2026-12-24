@@ -35,7 +35,9 @@ function block(x, z, w, d, crawl = false, y1 = -1, y2 = 100) {
 
 // 乗れる面。y は高さ。y2 を指定すると x1 側から x2 側へ傾く坂になる
 function surface(x, z, w, d, y, y2 = y, slide = false, base = 0) {
-  surfaces.push({ x1: x - w / 2, x2: x + w / 2, z1: z - d / 2, z2: z + d / 2, y, y2, slide, base });
+  const s = { x1: x - w / 2, x2: x + w / 2, z1: z - d / 2, z2: z + d / 2, y, y2, slide, base };
+  surfaces.push(s);
+  return s;
 }
 
 // ===== 道路 =====
@@ -157,10 +159,107 @@ function park(scene) {
   for (const [x, z] of [[21, 8], [19, 24], [29, 27]]) lamp(scene, x, z);
 }
 
+// ===== マンホール =====
+function manholes(scene) {
+  for (const [x, z] of [[1.6, -12], [-1.6, 15], [12, 1.9], [-15, -1.9], [0.9, 0.8], [28, -1.8], [-1.5, -30]]) {
+    for (const [r, color, y] of [[0.42, 0x2b2c30, 0.014], [0.36, 0x6d6e72, 0.016]]) {
+      const lid = add(scene, new THREE.CircleGeometry(r, 24), color, x, y, z, false);
+      lid.rotation.x = -Math.PI / 2;
+    }
+    for (const d of [-0.18, 0, 0.18]) {                    // すべり止めの模様
+      flat(scene, 0.5, 0.05, 0x45464a, x, z + d, 0.018);
+    }
+  }
+}
+
+// ===== 家の塀（ジャンプして上を歩ける） =====
+function gardenWall(scene, x, z, w, d) {
+  box(scene, w, 0.82, d, 0xb9b4aa, x, 0.41, z);
+  box(scene, w + 0.06, 0.08, d + 0.06, 0x77736c, x, 0.86, z);
+  surface(x, z, w, d, 0.9);
+}
+function houseWalls(scene) {
+  gardenWall(scene, -13, -17.8, 13.8, 0.22);               // 奥
+  gardenWall(scene, -19.8, -12.2, 0.22, 11.2);             // 左
+  gardenWall(scene, -6.2, -12.2, 0.22, 11.2);              // 右
+  gardenWall(scene, -14.55, -6.6, 10.5, 0.22);             // 手前（門の左）
+  gardenWall(scene, -6.9, -6.6, 1.4, 0.22);                // 手前（門の右）
+}
+
+// ===== コンビニの駐車場（店の右どなり） =====
+function car(scene, x, z, color) {
+  box(scene, 1.8, 0.55, 3.8, color, x, 0.52, z);
+  box(scene, 1.6, 0.5, 1.9, color, x, 1.04, z - 0.2);
+  box(scene, 1.62, 0.32, 1.7, 0x2a3442, x, 1.06, z - 0.2);
+  for (const sx of [-0.85, 0.85]) for (const sz of [-1.25, 1.25]) {
+    const wheel = add(scene, new THREE.CylinderGeometry(0.32, 0.32, 0.22, 16), 0x17181b, x + sx, 0.32, z + sz);
+    wheel.rotation.z = Math.PI / 2;
+  }
+  surface(x, z, 1.8, 3.8, 0.8);                            // ボンネット
+  surface(x, z - 0.2, 1.6, 1.9, 1.29);                     // 屋根
+}
+function parking(scene) {
+  flat(scene, 13, 11.4, 0x55555b, 28.5, -11.5, 0.012);
+  for (let x = 22.6; x <= 34.5; x += 2.9) flat(scene, 0.1, 4.6, 0xe8e4da, x, -14.6, 0.016);
+  for (let i = 0; i < 4; i++) box(scene, 1.6, 0.12, 0.2, 0xd8d4c8, 24.05 + i * 2.9, 0.06, -16.4);
+  car(scene, 24.05, -14.4, 0xdedfe3);
+  car(scene, 29.85, -14.4, 0xb8433a);
+  pole(scene, 0.07, 2.6, 0x8d9296, 34, -7);
+  box(scene, 0.8, 0.8, 0.08, 0x2468be, 34, 2.8, -7);
+  for (const [w, h, x, y] of [[0.1, 0.5, 33.86, 2.8], [0.3, 0.09, 34, 3.0], [0.3, 0.09, 34, 2.82], [0.09, 0.27, 34.15, 2.91]]) {
+    box(scene, w, h, 0.02, 0xffffff, x, y, -6.95);          // 「P」の文字
+  }
+  block(34, -7, 0.2, 0.2);
+}
+
+// ===== ブランコ（座面に飛び乗るとゆれる） =====
+const SWING = { x: 13.5, z: 13.5, top: 2.2, length: 1.75 };
+const seats = [];
+function swings(scene) {
+  const { x, z, top, length } = SWING;
+  for (const sx of [-1.6, 1.6]) {
+    for (const s of [-1, 1]) {
+      const leg = pole(scene, 0.07, 2.35, 0x2f78c4, x + sx, z + s * 0.4, 1.1);
+      leg.rotation.x = -s * 0.35;
+    }
+    block(x + sx, z, 0.2, 1.6);
+  }
+  box(scene, 3.4, 0.12, 0.12, 0x2f78c4, x, top, z);
+  for (const dx of [-0.75, 0.75]) {
+    const pivot = new THREE.Group();
+    pivot.position.set(x + dx, top, z);
+    scene.add(pivot);
+    for (const s of [-0.28, 0.28]) add(pivot, new THREE.CylinderGeometry(0.015, 0.015, length, 6), 0x55585e, s, -length / 2, 0);
+    box(pivot, 0.65, 0.08, 0.35, 0xc7402f, 0, -length, 0);
+    const area = surface(x + dx, z, 0.65, 0.35, top - length + 0.04);
+    seats.push({ pivot, area, x: x + dx, angle: 0, power: 0, time: 0, offset: 0 });
+  }
+}
+function updateSwings(delta, position) {
+  for (const s of seats) {
+    const riding = Math.abs(position.x - s.x) < 0.42 &&
+      Math.abs(position.z - (SWING.z + s.offset)) < 0.3 && Math.abs(position.y - s.area.y) < 0.12;
+    s.power = THREE.MathUtils.clamp(s.power + (riding ? 0.12 : -0.15) * delta, 0, 0.4);
+    s.time += delta * 2.4;
+    s.angle = Math.sin(s.time) * s.power;
+    const offset = -Math.sin(s.angle) * SWING.length;
+    if (riding) position.z += offset - s.offset;            // いっしょに動く
+    s.offset = offset;
+    s.pivot.rotation.x = s.angle;
+    s.area.z1 = SWING.z + offset - 0.175;
+    s.area.z2 = SWING.z + offset + 0.175;
+    s.area.y = s.area.y2 = SWING.top - Math.cos(s.angle) * SWING.length + 0.04;
+  }
+}
+
 // ===== 外から使う関数 =====
 export function buildMap(scene) {
   roads(scene);
   park(scene);
+  manholes(scene);
+  houseWalls(scene);
+  parking(scene);
+  swings(scene);
   loadMart(scene);
   cameraBlockers.push(...buildHouse(scene, block, surface));
 }
@@ -197,6 +296,7 @@ function loadMart(scene) {
 
 // 毎フレーム: 自動ドアと屋根
 export function updateMap(delta, position) {
+  updateSwings(delta, position);
   if (!mart) return;
   const dx = position.x - MART.x;
   const dz = position.z - MART.z;
