@@ -31,17 +31,19 @@ export function createSewer({ scene, game, block, surface, teleport, onClear, on
   };
   box(0, 4.25, 114, 9, 9.5, 37, mat(0x3f4a46, { side: THREE.BackSide }));   // 地下の部屋
   box(0, 0, 114, 8.9, 0.04, 36.9, mat(0x2f6f78));                           // 水
-  const stone = mat(0x9a9488), edge = mat(0xd6a53a), wall = mat(0x6d5a52);
+  const stone = mat(0x9a9488), edge = mat(0xd6a53a);
   for (const [z1, z2, top, width] of PLATFORMS) {
     const z = (z1 + z2) / 2, d = z1 - z2;
     box(0, top - 0.1, z, width, 0.2, d, stone);
     for (const end of [z1 - 0.05, z2 + 0.05]) box(0, top + 0.003, end, width, 0.005, 0.1, edge);
     surface(0, z, width, d, top, top, false, top - 0.2);
   }
-  for (const z of BEAMS) {
-    box(0, TOP + 1.16, z, 2.4, 1.7, 0.7, wall);
+  const beams = BEAMS.map((z) => {              // 壁ごとに別の素材（透けさせるため）
+    const material = mat(0x6d5a52, { transparent: true });
+    box(0, TOP + 1.16, z, 2.4, 1.7, 0.7, material);
     block(0, z, 2.6, 0.7, true, TOP, TOP + 6);   // しゃがんでいる時だけ通れる
-  }
+    return { z, material };
+  });
   box(0, TOP + 0.5, 98.6, 0.5, 0.5, 0.5, mat(0xf2c230, { emissive: 0x805d00 }));  // ゴールの目印
 
   const button = document.createElement('button');
@@ -84,6 +86,11 @@ export function createSewer({ scene, game, block, surface, teleport, onClear, on
   function update(delta, p, height, playing) {
     timer -= delta;
     if (timer <= 0 || !playing) message.style.display = 'none';
+    for (const { z, material } of beams) {       // 抜けた壁は透ける
+      const passed = inside && p.z < z - 0.4;
+      material.opacity = passed ? 0.18 : 1;
+      material.depthWrite = !passed;
+    }
     near = null;
     if (playing && !inside && height < 0.3) {
       near = MANHOLES.find(([x, z]) => Math.hypot(p.x - x, p.z - z) < 0.7) || null;
@@ -96,7 +103,7 @@ export function createSewer({ scene, game, block, surface, teleport, onClear, on
       } else if (p.z < 99.6 && height > 2.8) {
         onClear();
         leave();
-        say('クリア！ 硬貨を1枚手に入れた');
+        say('クリア！ お魚を1匹手に入れた');
       } else if (p.z > 128.2) near = 'exit';
     }
     button.textContent = inside ? '🪜 地上にもどる' : '🕳 マンホールに入る';
