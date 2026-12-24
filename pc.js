@@ -8,7 +8,7 @@ const ITEMS = [
   { id: 'glasses', name: 'まるめがね', price: 80, slot: 'eyes' },
   { id: 'hat', name: 'むぎわら帽子', price: 100, slot: 'head' },
 ];
-// そうちゃんマートのレジで、硬貨を使って買う
+// そうちゃんマートのレジで、お魚を使って買う
 const KOKA_ITEMS = [
   { id: 'bandana', name: '青いバンダナ', price: 1, slot: 'front' },
   { id: 'shades', name: 'サングラス', price: 2, slot: 'eyes' },
@@ -28,7 +28,7 @@ export function createPC(game, onOpen) {
   const hud = document.createElement('div');
   hud.style.cssText = 'position:absolute;left:50%;top:16px;transform:translateX(-50%);z-index:10;padding:6px 10px;border-radius:16px;background:rgba(0,0,0,.6);color:#fff;font-size:13px;white-space:pre;text-align:center;pointer-events:none;';
   game.appendChild(hud);
-  const showMoney = () => { hud.textContent = `🪙 コイン ${save.coins}\n🏅 硬貨 ${save.koka}`; };
+  const showMoney = () => { hud.textContent = `🪙 コイン ${save.coins}\n🐟 お魚 ${save.koka}`; };
   showMoney();
   const store = () => {
     showMoney();
@@ -134,13 +134,13 @@ export function createPC(game, onOpen) {
   }
 
   // ===== 買い物 =====
-  function registerShop() { shop(KOKA_ITEMS, 'koka', '硬貨', 'そうちゃんマート レジ', close); }
+  function registerShop() { shop(KOKA_ITEMS, 'koka', 'お魚', 'そうちゃんマート レジ', close); }
   function shop(list = ITEMS, money = 'coins', unit = 'コイン', title = 'アクセサリーショップ', back = menu) {
     screen(title);
     for (const item of list) {
       const owned = save.owned.includes(item.id);
       const on = save.on.includes(item.id);
-      const label = !owned ? `${item.name}（${item.price}${unit}）` : `${item.name}: ${on ? 'はずす' : 'つける'}`;
+      const label = !owned ? `${item.name}（${money === 'koka' ? `お魚${item.price}匹` : `${item.price}${unit}`}）` : `${item.name}: ${on ? 'はずす' : 'つける'}`;
       const b = button(element('div', overlay, ''), label, () => {
         if (!owned) {
           save[money] -= item.price;
