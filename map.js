@@ -108,10 +108,10 @@ function slide(scene, x, z) {                               // すべり台
   roof.rotation.y = Math.PI / 4;
   const chute = box(scene, 3.6, 0.15, 0.9, RED, x - 2.5, 1.1, z);
   chute.rotation.z = Math.atan2(1.8, 3);
-  for (let i = 1; i <= 5; i++) box(scene, 0.12, 0.08, 1.2, BLUE, x + 1.1 + (5 - i) * 0.22, i * 0.33, z);
+  for (let i = 1; i <= 5; i++) box(scene, 0.12, 0.08, 1.2, BLUE, x + 1.1 + (5 - i) * 0.22, i * 0.35 - 0.04, z);
   surface(x, z, 2.1, 2.1, 2.09);                              // 上の台
   surface(x - 2.5, z, 3.1, 0.9, 0.2, 2.09, true);             // すべる面
-  for (let i = 1; i <= 5; i++) surface(x + 1.12 + (5 - i) * 0.22, z, 0.24, 1.2, i * 0.33 + 0.04);
+  for (let i = 1; i <= 5; i++) surface(x + 1.12 + (5 - i) * 0.22, z, 0.24, 1.2, i * 0.35);
 }
 
 // まっすぐなフェンス（x1,z1 から x2,z2 まで）
@@ -141,7 +141,7 @@ function park(scene) {
   fence(scene, 6, 6.1, 6, 13);
   fence(scene, 6, 14.8, 6, 29);
   // ねこの抜け穴（「くぐる」で通れる）
-  box(scene, 0.3, 0.5, 1.8, 0x8a5536, 6, 1.15, 13.9);
+  box(scene, 0.25, 0.14, 1.8, 0x8a5536, 6, 0.36, 13.9);
   block(6, 13.9, 0.2, 1.8, true);
 
   gazebo(scene, 13, 22);
@@ -206,9 +206,9 @@ export function updateMap(delta, position) {
   if (roof) roof.visible = !(Math.abs(dx) < 7 && Math.abs(dz) < 5.5);
 }
 
-const RADIUS = 0.45;   // そうちゃんの当たり判定の大きさ
+const RADIUS = 0.13;   // そうちゃんの当たり判定の大きさ
 
-const STEP = 0.5;      // この高さまでは歩いて上がれる
+const STEP = 0.36;      // この高さまでは歩いて上がれる
 
 const inside = (c, x, z, r = RADIUS) =>
   x > c.x1 - r && x < c.x2 + r && z > c.z1 - r && z < c.z2 + r;
