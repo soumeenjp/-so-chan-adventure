@@ -2,6 +2,9 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
+import { buildHouse } from './house.js';
+
+export const cameraBlockers = [];
 const colliders = [];        // 通れない範囲
 const surfaces = [];         // 乗れる場所
 const materials = {};
@@ -26,13 +29,13 @@ function flat(scene, w, d, color, x, z, y) {
   mesh.rotation.x = -Math.PI / 2;
 }
 // crawl: true は「くぐる」ときだけ通れる
-function block(x, z, w, d, crawl = false) {
-  colliders.push({ x1: x - w / 2, x2: x + w / 2, z1: z - d / 2, z2: z + d / 2, crawl });
+function block(x, z, w, d, crawl = false, y1 = -1, y2 = 100) {
+  colliders.push({ x1: x - w / 2, x2: x + w / 2, z1: z - d / 2, z2: z + d / 2, crawl, y1, y2 });
 }
 
 // 乗れる面。y は高さ。y2 を指定すると x1 側から x2 側へ傾く坂になる
-function surface(x, z, w, d, y, y2 = y, slide = false) {
-  surfaces.push({ x1: x - w / 2, x2: x + w / 2, z1: z - d / 2, z2: z + d / 2, y, y2, slide });
+function surface(x, z, w, d, y, y2 = y, slide = false, base = 0) {
+  surfaces.push({ x1: x - w / 2, x2: x + w / 2, z1: z - d / 2, z2: z + d / 2, y, y2, slide, base });
 }
 
 // ===== 道路 =====
@@ -159,6 +162,7 @@ export function buildMap(scene) {
   roads(scene);
   park(scene);
   loadMart(scene);
+  cameraBlockers.push(...buildHouse(scene, block, surface));
 }
 
 // ===== そうちゃんマート =====
@@ -208,7 +212,8 @@ export function updateMap(delta, position) {
 
 const RADIUS = 0.13;   // そうちゃんの当たり判定の大きさ
 
-const STEP = 0.36;      // この高さまでは歩いて上がれる
+const STEP = 0.36;
+const BODY = 0.4;      // そうちゃんの背の高さ      // この高さまでは歩いて上がれる
 
 const inside = (c, x, z, r = RADIUS) =>
   x > c.x1 - r && x < c.x2 + r && z > c.z1 - r && z < c.z2 + r;
@@ -230,9 +235,10 @@ export function floorAt(x, z, y) {
 export function isBlocked(fromX, fromZ, x, z, y, crawling) {
   const wall = colliders.some((c) =>
     !(c.crawl && crawling) && !(c.door && doorOpen > 0.7) &&
+    y < c.y2 - 0.05 && y + BODY > c.y1 &&
     inside(c, x, z) && !inside(c, fromX, fromZ));
   // 高すぎる台の横からは入れない
   const tooHigh = surfaces.some((s) =>
-    inside(s, x, z, 0.1) && !inside(s, fromX, fromZ, 0.1) && heightOf(s, x) > y + STEP);
+    inside(s, x, z, 0.1) && !inside(s, fromX, fromZ, 0.1) && heightOf(s, x) > y + STEP && y + BODY > s.base);
   return wall || tooHigh;
 }
