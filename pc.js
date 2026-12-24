@@ -2,20 +2,38 @@
 import * as THREE from 'three';
 
 const ITEMS = [
-  { id: 'collar', name: '赤いくびわ', price: 30 },
-  { id: 'bell', name: '金のすず', price: 45 },
-  { id: 'ribbon', name: 'ピンクのリボン', price: 60 },
-  { id: 'glasses', name: 'まるめがね', price: 80 },
-  { id: 'hat', name: 'むぎわら帽子', price: 100 },
+  { id: 'collar', name: '赤いくびわ', price: 30, slot: 'neck' },
+  { id: 'bell', name: '金のすず', price: 45, slot: 'bell' },
+  { id: 'ribbon', name: 'ピンクのリボン', price: 60, slot: 'ear' },
+  { id: 'glasses', name: 'まるめがね', price: 80, slot: 'eyes' },
+  { id: 'hat', name: 'むぎわら帽子', price: 100, slot: 'head' },
 ];
+// そうちゃんマートのレジで、硬貨を使って買う
+const KOKA_ITEMS = [
+  { id: 'bandana', name: '青いバンダナ', price: 1, slot: 'front' },
+  { id: 'shades', name: 'サングラス', price: 2, slot: 'eyes' },
+  { id: 'cape', name: '赤いマント', price: 3, slot: 'back' },
+  { id: 'crown', name: '金の王冠', price: 5, slot: 'head' },
+];
+const ALL = [...ITEMS, ...KOKA_ITEMS];
+const REGISTER = { x: 9.2, z: -9.4 };
 const SPOTS = [{ x: -9.4, z: -8.8 }, { x: -8.1, z: -11.7 }];   // 机のパソコンとゲーム機
 const SAVE_KEY = 'sochan-save';
 
 export function createPC(game, onOpen) {
   // ===== 保存データ =====
-  let save = { coins: 10, owned: [], on: [] };
+  let save = { coins: 10, koka: 0, owned: [], on: [] };
   try { save = { ...save, ...JSON.parse(localStorage.getItem(SAVE_KEY)) }; } catch { /* 保存なし */ }
-  const store = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch { /* 保存できない */ } };
+  // 画面の上に、コインと硬貨をいつも表示
+  const hud = document.createElement('div');
+  hud.style.cssText = 'position:absolute;left:50%;top:16px;transform:translateX(-50%);z-index:10;padding:6px 10px;border-radius:16px;background:rgba(0,0,0,.6);color:#fff;font-size:13px;white-space:pre;text-align:center;pointer-events:none;';
+  game.appendChild(hud);
+  const showMoney = () => { hud.textContent = `🪙 コイン ${save.coins}\n🏅 硬貨 ${save.koka}`; };
+  showMoney();
+  const store = () => {
+    showMoney();
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch { /* 保存できない */ }
+  };
 
   // ===== アクセサリー =====
   const models = {};
@@ -48,6 +66,18 @@ export function createPC(game, onOpen) {
     make('hat', 'head', new THREE.CylinderGeometry(0.33, 0.33, 0.03, 24), 0xe2c477, 0, 1.84, 0.85);
     make('hat', 'head', new THREE.CylinderGeometry(0.17, 0.2, 0.18, 24), 0xe2c477, 0, 1.94, 0.85);
     make('hat', 'head', new THREE.CylinderGeometry(0.205, 0.205, 0.05, 24), 0xc8323c, 0, 1.88, 0.85);
+    make('bandana', 'neck', new THREE.ConeGeometry(0.2, 0.34, 3).rotateX(Math.PI).scale(1, 1, 0.25), 0x2f6fd0, 0, 0.98, 0.9);
+    for (const s of [-1, 1]) {
+      make('shades', 'head', new THREE.CylinderGeometry(0.115, 0.115, 0.02, 24).rotateX(Math.PI / 2), 0x111318, s * 0.155, 1.56, 1.25);
+    }
+    make('shades', 'head', new THREE.BoxGeometry(0.1, 0.022, 0.022), 0x111318, 0, 1.58, 1.25);
+    make('cape', 'body', new THREE.BoxGeometry(0.72, 0.04, 0.95), 0xc72f3a, 0, 1.4, -0.3);
+    make('crown', 'head', new THREE.CylinderGeometry(0.19, 0.17, 0.11, 20), 0xf2c230, 0, 1.89, 0.85);
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      make('crown', 'head', new THREE.ConeGeometry(0.045, 0.13, 8), 0xf2c230,
+        Math.sin(a) * 0.15, 2.0, 0.85 + Math.cos(a) * 0.15);
+    }
     refresh();
   }
 
@@ -85,41 +115,49 @@ export function createPC(game, onOpen) {
     open = false;
     overlay.style.display = 'none';
   }
+  function wear(item) {                      // 同じ場所につける物は入れかえる
+    const slot = item.slot;
+    save.on = save.on.filter((id) => ALL.find((i) => i.id === id)?.slot !== slot);
+    save.on.push(item.id);
+  }
   function screen(title) {
     stopGame();
     overlay.replaceChildren();
     element('h2', overlay, 'margin-bottom:8px;', title);
-    element('p', overlay, 'margin-bottom:12px;', `コイン: ${save.coins}`);
+    element('p', overlay, 'margin-top:28px;', '');   // 上の所持金表示をよける
   }
   function menu() {
     screen('そうちゃんのパソコン');
-    button(overlay, '🛍 買い物', shop);
+    button(overlay, '🛍 買い物', () => shop());
     button(overlay, '🎮 ミニゲーム', miniGame);
     button(overlay, 'とじる', close);
   }
 
   // ===== 買い物 =====
-  function shop() {
-    screen('アクセサリーショップ');
-    for (const item of ITEMS) {
+  function registerShop() { shop(KOKA_ITEMS, 'koka', '硬貨', 'そうちゃんマート レジ', close); }
+  function shop(list = ITEMS, money = 'coins', unit = 'コイン', title = 'アクセサリーショップ', back = menu) {
+    screen(title);
+    for (const item of list) {
       const owned = save.owned.includes(item.id);
       const on = save.on.includes(item.id);
-      const label = !owned ? `${item.name}（${item.price}コイン）` : `${item.name}: ${on ? 'はずす' : 'つける'}`;
+      const label = !owned ? `${item.name}（${item.price}${unit}）` : `${item.name}: ${on ? 'はずす' : 'つける'}`;
       const b = button(element('div', overlay, ''), label, () => {
         if (!owned) {
-          save.coins -= item.price;
+          save[money] -= item.price;
           save.owned.push(item.id);
-          save.on.push(item.id);
+          wear(item);
+        } else if (on) {
+          save.on = save.on.filter((id) => id !== item.id);
         } else {
-          save.on = on ? save.on.filter((id) => id !== item.id) : [...save.on, item.id];
+          wear(item);
         }
         store();
         refresh();
-        shop();
+        shop(list, money, unit, title, back);
       });
-      if (!owned && save.coins < item.price) { b.disabled = true; b.style.opacity = 0.5; }
+      if (!owned && save[money] < item.price) { b.disabled = true; b.style.opacity = 0.5; }
     }
-    button(overlay, 'もどる', menu);
+    button(overlay, back === menu ? 'もどる' : 'とじる', back);
   }
 
   // ===== 2Dアクション: 箱をよけて魚を集める =====
@@ -216,23 +254,31 @@ export function createPC(game, onOpen) {
   }
 
   // ===== さわる =====
-  let near = false;
+  let near = null;                           // 'pc' か 'register'
   function use() {
     if (!near || open) return;
     open = true;
     onOpen();
     overlay.style.display = 'block';
     touch.style.display = 'none';
-    menu();
+    if (near === 'register') registerShop();
+    else menu();
   }
   touch.addEventListener('click', use);
   window.addEventListener('keydown', (e) => { if (e.code === 'KeyG') use(); });
 
   function update(position, height, playing) {
-    near = playing && height > 2.5 && height < 3.9 &&
-      SPOTS.some((s) => Math.hypot(position.x - s.x, position.z - s.z) < 1.0);
+    const distance = (s) => Math.hypot(position.x - s.x, position.z - s.z);
+    near = null;
+    if (playing && height > 2.5 && height < 3.9 && SPOTS.some((s) => distance(s) < 1.0)) near = 'pc';
+    if (playing && height < 1.6 && distance(REGISTER) < 1.8) near = 'register';
+    touch.textContent = near === 'register' ? '🏪 レジを使う' : '💻 さわる';
     touch.style.display = near && !open ? 'block' : 'none';
   }
 
-  return { dressUp, update, isOpen: () => open };
+  const addKoka = (n) => { save.koka += n; store(); };
+
+  const addCoins = (n) => { save.coins += n; store(); };
+
+  return { dressUp, update, addKoka, addCoins, isOpen: () => open };
 }
