@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { buildMap, isBlocked, floorAt, updateMap, cameraBlockers } from './map.js';
 import { START } from './house.js';
+import { createPC } from './pc.js';
 
 // ===== 調整用 =====
 const CAT_SCALE = 0.22;                                  // そうちゃんの大きさ（現実の猫くらい）
@@ -10,7 +11,7 @@ const DASH_SPEED = 2.4;                                  // ダッシュの速�
 const LOOK_HEIGHT = 0.22;                                // カメラが見る高さ                                  // 移動の速さ
 const CAMERA_OFFSET = new THREE.Vector3(0, 0.9, 1.7);    // そうちゃんから見たカメラ位置
 const LIMIT = 45;                                        // 移動できる範囲
-const JUMP_SPEED = 5.0;                                  // ジャンプの勢い
+const JUMP_SPEED = 5.2;                                  // ジャンプの勢い
 const GRAVITY = 12;                                      // 落ちる強さ
 const ZOOM_MIN = 0.5;                                    // 一番近い（拡大）
 const ZOOM_MAX = 2.2;                                    // 一番遠い（縮小）
@@ -55,6 +56,13 @@ sunlight.shadow.camera.updateProjectionMatrix();
 sunlight.shadow.bias = -0.0003;
 sunlight.shadow.normalBias = 0.01;
 
+// ===== パソコン・ゲーム機 =====
+const pc = createPC(game, () => {
+  releaseStick();
+  dashHeld = false;
+  for (const code in keys) keys[code] = false;
+});
+
 // ===== そうちゃんの読み込み =====
 let soChan = null;
 let mixer = null;
@@ -77,6 +85,7 @@ new GLTFLoader().load(
   './models/so_chan4.glb',
   (gltf) => {
     soChan = gltf.scene;
+    pc.dressUp(soChan);                 // 大きさを変える前にアクセサリーを準備
     soChan.scale.setScalar(CAT_SCALE);
 
     soChan.traverse((object) => {
@@ -171,7 +180,7 @@ const keys = {};
 window.addEventListener('keydown', (event) => {
   keys[event.code] = true;
   if (event.code.startsWith('Arrow')) event.preventDefault();
-  if (!playing) return;
+  if (!playing || pc.isOpen()) return;
   if (event.code === 'Space') {
     event.preventDefault();
     if (!event.repeat) jump();
@@ -390,7 +399,7 @@ document.getElementById('back-title').addEventListener('click', () => {
 
 // ===== 移動 =====
 function updatePlayer(delta) {
-  if (!soChan || !playing) return;
+  if (!soChan || !playing || pc.isOpen()) return;
 
   let x = stickInput.x;
   let z = stickInput.y;
@@ -502,7 +511,10 @@ function animate() {
   const delta = Math.min(clock.getDelta(), 0.05);
   updatePlayer(delta);
   updateJump(delta);
-  if (soChan) updateMap(delta, soChan.position);
+  if (soChan) {
+    updateMap(delta, soChan.position);
+    pc.update(soChan.position, height, playing);
+  }
   updateCamera(delta);
   if (mixer) mixer.update(delta);
   renderer.render(scene, camera);
