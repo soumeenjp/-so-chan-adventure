@@ -2,18 +2,18 @@
 import * as THREE from 'three';
 
 const ITEMS = [
-  { id: 'collar', name: '赤いくびわ', price: 10 },
-  { id: 'bell', name: '金のすず', price: 15 },
-  { id: 'ribbon', name: 'ピンクのリボン', price: 20 },
-  { id: 'glasses', name: 'まるめがね', price: 30 },
-  { id: 'hat', name: 'むぎわら帽子', price: 40 },
+  { id: 'collar', name: '赤いくびわ', price: 30 },
+  { id: 'bell', name: '金のすず', price: 45 },
+  { id: 'ribbon', name: 'ピンクのリボン', price: 60 },
+  { id: 'glasses', name: 'まるめがね', price: 80 },
+  { id: 'hat', name: 'むぎわら帽子', price: 100 },
 ];
 const SPOTS = [{ x: -9.4, z: -8.8 }, { x: -8.1, z: -11.7 }];   // 机のパソコンとゲーム機
 const SAVE_KEY = 'sochan-save';
 
 export function createPC(game, onOpen) {
   // ===== 保存データ =====
-  let save = { coins: 30, owned: [], on: [] };
+  let save = { coins: 10, owned: [], on: [] };
   try { save = { ...save, ...JSON.parse(localStorage.getItem(SAVE_KEY)) }; } catch { /* 保存なし */ }
   const store = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch { /* 保存できない */ } };
 
@@ -45,9 +45,9 @@ export function createPC(game, onOpen) {
     }
     make('ribbon', 'head', new THREE.SphereGeometry(0.045, 12, 8), 0xd9588a, 0.25, 1.82, 1.1);
     make('glasses', 'head', new THREE.BoxGeometry(0.1, 0.018, 0.018), 0x333844, 0, 1.57, 1.25);
-    make('hat', 'head', new THREE.CylinderGeometry(0.33, 0.33, 0.03, 24), 0xe2c477, 0, 1.93, 0.85);
-    make('hat', 'head', new THREE.CylinderGeometry(0.17, 0.2, 0.18, 24), 0xe2c477, 0, 2.03, 0.85);
-    make('hat', 'head', new THREE.CylinderGeometry(0.205, 0.205, 0.05, 24), 0xc8323c, 0, 1.97, 0.85);
+    make('hat', 'head', new THREE.CylinderGeometry(0.33, 0.33, 0.03, 24), 0xe2c477, 0, 1.84, 0.85);
+    make('hat', 'head', new THREE.CylinderGeometry(0.17, 0.2, 0.18, 24), 0xe2c477, 0, 1.94, 0.85);
+    make('hat', 'head', new THREE.CylinderGeometry(0.205, 0.205, 0.05, 24), 0xc8323c, 0, 1.88, 0.85);
     refresh();
   }
 
@@ -205,10 +205,11 @@ export function createPC(game, onOpen) {
       c.font = '20px sans-serif';
       c.fillText(`魚 ${fish}　のこり ${Math.max(0, Math.ceil(time))}秒　${'♥'.repeat(Math.max(0, lives))}`, 14, 28);
       if (time > 0 && lives > 0) { loop = requestAnimationFrame(frame); return; }
-      save.coins += fish * 2;                          // 魚1匹 = 2コイン
+      const reward = Math.floor(fish / 2);             // 魚2匹 = 1コイン
+      save.coins += reward;
       store();
       stopGame();
-      element('p', overlay, 'margin:10px;font-size:18px;', `おしまい！ ${fish * 2}コインもらいました`);
+      element('p', overlay, 'margin:10px;font-size:18px;', `おしまい！ ${reward}コインもらいました`);
       button(overlay, 'もう一回', miniGame);
     }
     loop = requestAnimationFrame(frame);
