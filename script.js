@@ -1,4 +1,3 @@
-
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { buildMap, isBlocked, floorAt, updateMap, cameraBlockers, block, surface, SWING } from './map.js';
@@ -8,16 +7,16 @@ import { createSewer } from './sewer.js';
 import { createSwing } from './swing.js';
 
 // ===== 調整用 =====
-const CAT_SCALE = 0.22;
-const MOVE_SPEED = 0.6;
-const DASH_SPEED = 2.4;
-const LOOK_HEIGHT = 0.22;
-const CAMERA_OFFSET = new THREE.Vector3(0, 0.9, 1.7);
-const LIMIT = 45;
-const JUMP_SPEED = 3.2;
-const GRAVITY = 12;
-const ZOOM_MIN = 0.5;
-const ZOOM_MAX = 2.2;
+const CAT_SCALE = 0.22;                                  // そうちゃんの大きさ（現実の猫くらい）
+const MOVE_SPEED = 0.6;                                  // 歩く速さ
+const DASH_SPEED = 2.4;                                  // ダッシュの速さ
+const LOOK_HEIGHT = 0.22;                                // カメラが見る高さ                                  // 移動の速さ
+const CAMERA_OFFSET = new THREE.Vector3(0, 0.9, 1.7);    // そうちゃんから見たカメラ位置
+const LIMIT = 45;                                        // 移動できる範囲
+const JUMP_SPEED = 3.2;                                  // ジャンプの勢い
+const GRAVITY = 12;                                      // 落ちる強さ
+const ZOOM_MIN = 0.5;                                    // 一番近い（拡大）
+const ZOOM_MAX = 2.2;                                    // 一番遠い（縮小）
 
 // ===== 基本設定 =====
 const game = document.getElementById('game');
@@ -28,13 +27,7 @@ const settingsScreen = document.getElementById('settings-screen');
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9fc8df);
 
-const camera = new THREE.PerspectiveCamera(
-  60,
-  window.innerWidth / window.innerHeight,
-  0.05,
-  1000
-);
-
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.05, 1000);
 camera.position.copy(CAMERA_OFFSET);
 camera.lookAt(0, LOOK_HEIGHT, 0);
 
@@ -47,11 +40,9 @@ game.appendChild(renderer.domElement);
 
 // ===== ライト（影はそうちゃんについていく） =====
 const SUN_OFFSET = new THREE.Vector3(-12, 10, 6);
-
 const sunlight = new THREE.DirectionalLight(0xffffff, 2);
 sunlight.position.copy(SUN_OFFSET);
 sunlight.castShadow = true;
-
 scene.add(sunlight, sunlight.target);
 scene.add(new THREE.AmbientLight(0xffffff, 1));
 
@@ -62,15 +53,7 @@ buildMap(scene);
 scene.background.set(0xf0bd91);
 sunlight.color.set(0xffc58a);
 sunlight.shadow.mapSize.set(2048, 2048);
-
-Object.assign(sunlight.shadow.camera, {
-  left: -12,
-  right: 12,
-  top: 12,
-  bottom: -12,
-  far: 60
-});
-
+Object.assign(sunlight.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, far: 60 });
 sunlight.shadow.camera.updateProjectionMatrix();
 sunlight.shadow.bias = -0.0003;
 sunlight.shadow.normalBias = 0.01;
@@ -78,18 +61,12 @@ sunlight.shadow.normalBias = 0.01;
 // ===== パソコン・ゲーム機 =====
 const pc = createPC(game, () => {
   releaseStick();
-
-  for (const code in keys) {
-    keys[code] = false;
-  }
+  for (const code in keys) keys[code] = false;
 });
 
 // ===== 地下アスレチック =====
 const sewer = createSewer({
-  scene,
-  game,
-  block,
-  surface,
+  scene, game, block, surface,
   teleport: (point) => spawn(point),
   onClear: () => pc.addKoka(1),
   onExit: () => {},
@@ -97,54 +74,32 @@ const sewer = createSewer({
 
 // ===== ブランコのミニゲーム =====
 let zoomBefore = 1;
-
 const swing = createSwing({
   game,
-
   onReward: (coins) => pc.addCoins(coins),
-
   ride: (seat, first) => {
     if (!soChan) return;
-
     if (first) {
       releaseStick();
       pose = null;
       playAction('idle');
-
       soChan.rotation.order = 'YXZ';
-
       zoomBefore = zoom;
-      zoom = 1.7;
-
+      zoom = 1.7;                      // 横から少し引いて見る
       yaw = -Math.PI / 2;
       pitch = 0.2;
     }
-
     const z = SWING.z + seat.offset;
-
     height = seat.area.y;
     grounded = true;
     jumpVelocity = 0;
-
-    soChan.position.set(
-      seat.x,
-      groundY + height,
-      z
-    );
-
+    soChan.position.set(seat.x, groundY + height, z);
     soChan.rotation.set(seat.angle, 0, 0);
   },
-
   getOff: (seat) => {
     zoom = zoomBefore;
     height = 0;
-
-    soChan.position.set(
-      seat.x,
-      groundY,
-      SWING.z + 1.4
-    );
-
+    soChan.position.set(seat.x, groundY, SWING.z + 1.4);
     soChan.rotation.set(0, 0, 0);
   },
 });
@@ -152,36 +107,26 @@ const swing = createSwing({
 // ===== そうちゃんの読み込み =====
 let soChan = null;
 let mixer = null;
-
 const actions = {};
 let currentAction = null;
 
 function playAction(name) {
   const next = actions[name];
-
   if (!next || next === currentAction) return;
-
   next.reset().fadeIn(0.2).play();
-
-  if (currentAction) {
-    currentAction.fadeOut(0.2);
-  }
-
-  if (['jump', 'curl', 'scratch'].includes(name)) {
+  if (currentAction) currentAction.fadeOut(0.2);
+  if (['jump', 'curl', 'scratch'].includes(name)) {   // 1回だけ再生
     next.setLoop(THREE.LoopOnce, 1);
     next.clampWhenFinished = true;
   }
-
   currentAction = next;
 }
 
 new GLTFLoader().load(
   './models/so_chan4.glb',
-
   (gltf) => {
     soChan = gltf.scene;
-
-    pc.dressUp(soChan);
+    pc.dressUp(soChan);                 // 大きさを変える前にアクセサリーを準備
     soChan.scale.setScalar(CAT_SCALE);
 
     soChan.traverse((object) => {
@@ -194,26 +139,19 @@ new GLTFLoader().load(
 
     // 地面に接地させる
     const box = new THREE.Box3().setFromObject(soChan);
-
     soChan.position.y -= box.min.y;
     groundY = soChan.position.y;
-
-    spawn();
+    spawn();   // そうちゃんの部屋に置く
     scene.add(soChan);
 
     mixer = new THREE.AnimationMixer(soChan);
-
     for (const clip of gltf.animations) {
       actions[clip.name.toLowerCase()] = mixer.clipAction(clip);
     }
-
     playAction('idle');
-
     loading.style.display = 'none';
   },
-
   undefined,
-
   (error) => {
     console.error('そうちゃんの読み込みに失敗しました:', error);
     loading.textContent = 'そうちゃんを読み込めませんでした';
@@ -224,130 +162,72 @@ new GLTFLoader().load(
 const STICK_RADIUS = 45;
 
 const stick = document.createElement('div');
-
 stick.style.cssText = `
-  position:absolute;
-  left:24px;
-  bottom:calc(24px + env(safe-area-inset-bottom, 0px));
-  width:130px;
-  height:130px;
-  border-radius:50%;
-  z-index:4;
-  display:none;
-  background:rgba(255,255,255,0.25);
-  border:2px solid rgba(255,255,255,0.7);
-  touch-action:none;
-  user-select:none;
-  -webkit-user-select:none;
-`;
+  position:absolute; left:24px; bottom:calc(24px + env(safe-area-inset-bottom, 0px));
+  width:130px; height:130px; border-radius:50%; z-index:4; display:none;
+  background:rgba(255,255,255,0.25); border:2px solid rgba(255,255,255,0.7);
+  touch-action:none; user-select:none; -webkit-user-select:none;`;
 
 const knob = document.createElement('div');
-
 knob.style.cssText = `
-  position:absolute;
-  left:50%;
-  top:50%;
-  width:56px;
-  height:56px;
-  margin:-28px 0 0 -28px;
-  border-radius:50%;
-  background:rgba(255,255,255,0.85);
-  pointer-events:none;
-`;
+  position:absolute; left:50%; top:50%; width:56px; height:56px; margin:-28px 0 0 -28px;
+  border-radius:50%; background:rgba(255,255,255,0.85); pointer-events:none;`;
 
 stick.appendChild(knob);
 game.appendChild(stick);
 
-const stickInput = {
-  x: 0,
-  y: 0
-};
-
+const stickInput = { x: 0, y: 0 };
 let stickPointer = null;
 
 function moveStick(event) {
   const rect = stick.getBoundingClientRect();
-
   let x = event.clientX - (rect.left + rect.width / 2);
   let y = event.clientY - (rect.top + rect.height / 2);
-
   const length = Math.hypot(x, y);
-
   if (length > STICK_RADIUS) {
     x *= STICK_RADIUS / length;
     y *= STICK_RADIUS / length;
   }
-
   knob.style.transform = `translate(${x}px, ${y}px)`;
-
   stickInput.x = x / STICK_RADIUS;
   stickInput.y = y / STICK_RADIUS;
 }
 
 function releaseStick() {
   stickPointer = null;
-
   stickInput.x = 0;
   stickInput.y = 0;
-
   knob.style.transform = 'translate(0px, 0px)';
 }
 
 stick.addEventListener('pointerdown', (event) => {
   if (stickPointer !== null) return;
-
   event.preventDefault();
-
   stickPointer = event.pointerId;
   stick.setPointerCapture(event.pointerId);
-
   moveStick(event);
 });
-
 stick.addEventListener('pointermove', (event) => {
-  if (event.pointerId === stickPointer) {
-    moveStick(event);
-  }
+  if (event.pointerId === stickPointer) moveStick(event);
 });
-
-for (const type of [
-  'pointerup',
-  'pointercancel',
-  'lostpointercapture'
-]) {
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
   stick.addEventListener(type, (event) => {
-    if (event.pointerId === stickPointer) {
-      releaseStick();
-    }
+    if (event.pointerId === stickPointer) releaseStick();
   });
 }
 
 // ===== キーボード（矢印キー / WASD） =====
 const keys = {};
-
 window.addEventListener('keydown', (event) => {
   keys[event.code] = true;
-
-  if (event.code.startsWith('Arrow')) {
-    event.preventDefault();
-  }
-
+  if (event.code.startsWith('Arrow')) event.preventDefault();
   if (!playing || pc.isOpen() || swing.isActive()) return;
-
   if (event.code === 'Space') {
     event.preventDefault();
-
     if (!event.repeat) jump();
   }
-
-  if (event.key === '+' || event.key === ';') {
-    setZoom(zoom - 0.1);
-  }
-
-  if (event.key === '-') {
-    setZoom(zoom + 0.1);
-  }
-
+  if (event.key === '+' || event.key === ';') setZoom(zoom - 0.1);
+  if (event.key === '-') setZoom(zoom + 0.1);
   if (!event.repeat) {
     if (event.code === 'KeyV') resetView();
     if (event.code === 'KeyR') togglePose('curl');
@@ -355,28 +235,20 @@ window.addEventListener('keydown', (event) => {
     if (event.code === 'KeyC') togglePose('crawl');
   }
 });
-
-window.addEventListener('keyup', (event) => {
-  keys[event.code] = false;
-});
-
+window.addEventListener('keyup', (event) => { keys[event.code] = false; });
 window.addEventListener('blur', () => {
-  for (const code in keys) {
-    keys[code] = false;
-  }
-
+  for (const code in keys) keys[code] = false;
   releaseStick();
 });
 
 // ===== ジャンプと高さ =====
-let groundY = 0;
-let height = 0;
+let groundY = 0;       // モデルの足元を合わせるための値
+let height = 0;        // 足の高さ
 let jumpVelocity = 0;
 let grounded = true;
 
 function jump() {
-  if (!soChan || !playing || !grounded) return;
-
+  if (!soChan || !playing || !grounded) return;   // 空中では跳べない
   pose = null;
   grounded = false;
   jumpVelocity = JUMP_SPEED;
@@ -384,10 +256,8 @@ function jump() {
 
 function updateJump(delta) {
   if (!soChan) return;
-
   const p = soChan.position;
   const floor = floorAt(p.x, p.z, height);
-
   // 坂や段を下りるときは、地面に沿わせる
   if (grounded && height - floor.height < 0.4) {
     height = floor.height;
@@ -395,219 +265,128 @@ function updateJump(delta) {
   } else {
     jumpVelocity -= GRAVITY * delta;
     height += jumpVelocity * delta;
-
     grounded = jumpVelocity <= 0 && height <= floor.height;
-
-    if (grounded) {
-      height = floor.height;
-      jumpVelocity = 0;
-    }
+    if (grounded) { height = floor.height; jumpVelocity = 0; }
   }
-
   p.y = groundY + height;
 }
 
 // すべり台: 何も操作していないと下へすべる
 function updateSlide(delta, moving) {
   const p = soChan.position;
-
-  if (
-    moving ||
-    !grounded ||
-    !floorAt(p.x, p.z, height).slide
-  ) return;
-
+  if (moving || !grounded || !floorAt(p.x, p.z, height).slide) return;
   p.x -= 2.5 * delta;
 }
 
 // ===== 拡大縮小 =====
-let zoom = 1;
+let zoom = 1;          // 小さいほど近い
 
 function setZoom(value) {
-  zoom = THREE.MathUtils.clamp(
-    value,
-    ZOOM_MIN,
-    ZOOM_MAX
-  );
+  zoom = THREE.MathUtils.clamp(value, ZOOM_MIN, ZOOM_MAX);
 }
 
 // ===== 視点 =====
-const START_PITCH = 0.38;
-const DISTANCE = 1.9;
-
-let yaw = 0;
+const START_PITCH = 0.38;                  // 見下ろす角度（ラジアン）
+const DISTANCE = 1.9;                     // 基本の距離
+let yaw = 0;                               // 左右の向き
 let pitch = START_PITCH;
 
 function rotateView(dx, dy) {
   yaw -= dx;
-
-  pitch = THREE.MathUtils.clamp(
-    pitch + dy,
-    0.05,
-    1.3
-  );
+  pitch = THREE.MathUtils.clamp(pitch + dy, 0.05, 1.3);   // 地面の下や真上には行かない
 }
 
 function resetView() {
-  yaw = soChan
-    ? soChan.rotation.y + Math.PI
-    : 0;
-
+  yaw = soChan ? soChan.rotation.y + Math.PI : 0;          // そうちゃんの真後ろから
   pitch = START_PITCH;
 }
 
 // ===== 画面のボタン =====
 function createButton(label, style, onPress) {
   const button = document.createElement('button');
-
   button.type = 'button';
   button.textContent = label;
-
   button.style.cssText = `
-    position:absolute;
-    z-index:4;
-    display:none;
-    box-sizing:border-box;
-
-    border-radius:12px;
-    background:#f0e6d2;
-    border:2px solid #d4b993;
-    color:#28342e;
-
-    font-family:
-      "Noto Sans JP",
-      "Hiragino Kaku Gothic ProN",
-      "Yu Gothic",
-      "Meiryo",
-      sans-serif;
-
-    font-weight:700;
-    font-size:14px;
-    line-height:1.4;
-    letter-spacing:0;
-    white-space:normal;
-    overflow:visible;
-    overflow-wrap:anywhere;
-    text-align:center;
-
-    box-shadow:0 4px 0 rgba(0,0,0,0.2);
-    touch-action:none;
-    user-select:none;
-    -webkit-user-select:none;
-
-    padding:5px;
-    ${style}
-  `;
-
+    position:absolute; z-index:4; display:none; border-radius:50%;
+    background:rgba(255,255,255,0.35); border:2px solid rgba(255,255,255,0.8);
+    color:#223; font-weight:bold; touch-action:none;
+    user-select:none; -webkit-user-select:none; ${style}`;
   button.addEventListener('pointerdown', (event) => {
     event.preventDefault();
-    button.style.filter = 'brightness(0.92)';
     onPress();
   });
-
-  button.addEventListener('pointerup', () => {
-    button.style.filter = 'brightness(1)';
-  });
-
-  button.addEventListener('pointercancel', () => {
-    button.style.filter = 'brightness(1)';
-  });
-
   game.appendChild(button);
   return button;
 }
 
-// ===== 操作ボタン =====
 const controls = [
-  createButton(
-    'JUMP',
-    `right:24px;
-    bottom:calc(40px + env(safe-area-inset-bottom, 0px));
-    width:90px;
-    height:90px;
-    font-size:16px;
-    border-radius:50%;
-    background:#d49b68;
-    border:2px solid #f0d3ad;`,
-    jump
-  ),
-
-  createButton(
-    '＋',
-    'right:16px; top:16px; width:48px; height:48px; font-size:24px;',
-    () => setZoom(zoom - 0.2)
-  ),
-
-  createButton(
-    '－',
-    'right:16px; top:74px; width:48px; height:48px; font-size:24px;',
-    () => setZoom(zoom + 0.2)
-  ),
-
-  createButton(
-    '視点\nリセット',
-    `right:16px;
-    top:132px;
-    width:64px;
-    height:58px;
-    font-size:11px;
-    line-height:1.3;`,
-    resetView
-  ),
+  createButton('JUMP', `right:24px; bottom:calc(40px + env(safe-area-inset-bottom, 0px));
+    width:90px; height:90px; font-size:16px;`, jump),
+  createButton('＋', 'right:16px; top:16px; width:48px; height:48px; font-size:24px;',
+    () => setZoom(zoom - 0.2)),
+  createButton('－', 'right:16px; top:74px; width:48px; height:48px; font-size:24px;',
+    () => setZoom(zoom + 0.2)),
+  createButton('視点\nリセット', 'right:16px; top:132px; width:48px; height:48px; font-size:10px; white-space:pre;',
+    resetView),
 ];
 
-// ===== ダッシュ =====
+// ダッシュ（押すたびにオン・オフ）
 let dashOn = false;
-
 function setDash(value) {
   dashOn = value;
-
-  dashButton.style.background = dashOn
-    ? '#d49b68'
-    : '#f0e6d2';
-
-  dashButton.textContent = dashOn
-    ? 'DASH ON'
-    : 'DASH';
+  dashButton.style.background = dashOn ? '#f2a93b' : 'rgba(255,255,255,0.35)';
+  dashButton.textContent = dashOn ? 'DASH ON' : 'DASH';
 }
-
-const dashButton = createButton(
-  'DASH',
-  `right:130px;
-  bottom:calc(24px + env(safe-area-inset-bottom, 0px));
-  width:82px;
-  height:74px;
-  font-size:13px;`,
-  () => setDash(!dashOn)
-);
-
+const dashButton = createButton('DASH', `right:130px; bottom:calc(24px + env(safe-area-inset-bottom, 0px));
+  width:74px; height:74px; font-size:14px;`, () => setDash(!dashOn));
 controls.push(dashButton);
 
+// マウスのホイール
+window.addEventListener('wheel', (event) => {
+  if (playing) setZoom(zoom + Math.sign(event.deltaY) * 0.1);
+}, { passive: true });
+
+// 1本指（マウス）のドラッグで視点を回す。2本指はピンチで拡大縮小
+const fingers = new Map();
+let pinchDistance = 0;
+
+game.addEventListener('pointerdown', (event) => {
+  if (!playing || event.target !== game) return;
+  fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  pinchDistance = 0;
+});
+window.addEventListener('pointermove', (event) => {
+  if (!fingers.has(event.pointerId)) return;
+  const before = fingers.get(event.pointerId);
+  if (fingers.size === 1) {
+    rotateView((event.clientX - before.x) * 0.006, (event.clientY - before.y) * 0.004);
+  }
+  fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  if (fingers.size !== 2) return;
+  const [a, b] = [...fingers.values()];
+  const distance = Math.hypot(a.x - b.x, a.y - b.y);
+  if (pinchDistance > 0 && distance > 0) setZoom(zoom * pinchDistance / distance);
+  pinchDistance = distance;
+});
+for (const type of ['pointerup', 'pointercancel']) {
+  window.addEventListener(type, (event) => {
+    fingers.delete(event.pointerId);
+    pinchDistance = 0;
+  });
+}
+
 // ===== しぐさ =====
-let pose = null;
+let pose = null;   // 'curl' / 'scratch' / 'crawl'
 
 function togglePose(name) {
   if (!playing || !grounded) return;
-
   pose = pose === name ? null : name;
 }
 
-[
-  ['丸まる', 'curl'],
-  ['耳かき', 'scratch'],
-  ['しゃがむ', 'crawl']
-].forEach(([label, name], i) => {
-  controls.push(
-    createButton(
-      label,
-      `left:16px;
-      top:${16 + i * 62}px;
-      width:100px;
-      height:50px;
-      font-size:14px;`,
-      () => togglePose(name)
-    )
-  );
+[['丸まる', 'curl'], ['耳かき', 'scratch'], ['しゃがむ', 'crawl']].forEach(([label, name], i) => {
+  controls.push(createButton(label,
+    `left:16px; top:${16 + i * 58}px; width:90px; height:48px; border-radius:12px; font-size:15px;`,
+    () => togglePose(name)));
 });
 
 // ===== スタート位置 =====
@@ -616,20 +395,11 @@ function spawn(point = START) {
   jumpVelocity = 0;
   grounded = true;
   pose = null;
-
-  yaw = point.angle + Math.PI;
+  yaw = point.angle + Math.PI;                    // そうちゃんの後ろから見る
   pitch = START_PITCH;
-
   focus.set(point.x, point.y, point.z);
-
   if (!soChan) return;
-
-  soChan.position.set(
-    point.x,
-    groundY + point.y,
-    point.z
-  );
-
+  soChan.position.set(point.x, groundY + point.y, point.z);
   soChan.rotation.y = point.angle;
 }
 
@@ -639,30 +409,19 @@ let playing = false;
 document.getElementById('new-game').addEventListener('click', () => {
   titleScreen.classList.add('hidden');
   settingsScreen.classList.add('hidden');
-
   stick.style.display = 'block';
-
-  for (const button of controls) {
-    button.style.display = 'block';
-  }
-
-  game.style.touchAction = 'none';
-
+  for (const button of controls) button.style.display = 'block';
+  game.style.touchAction = 'none';     // ブラウザ側の拡大を止める
   playing = true;
   pose = null;
-
   height = 0;
   grounded = true;
   jumpVelocity = 0;
   zoom = 1;
-
   sewer.reset();
-
   yaw = 0;
   pitch = START_PITCH;
-
   fingers.clear();
-
   spawn();
 });
 
@@ -682,143 +441,72 @@ document.getElementById('back-title').addEventListener('click', () => {
 
 // ===== 移動 =====
 function updatePlayer(delta) {
-  if (
-    !soChan ||
-    !playing ||
-    pc.isOpen() ||
-    swing.isActive()
-  ) return;
+  if (!soChan || !playing || pc.isOpen() || swing.isActive()) return;
 
   let x = stickInput.x;
   let z = stickInput.y;
-
   if (keys.ArrowLeft || keys.KeyA) x -= 1;
   if (keys.ArrowRight || keys.KeyD) x += 1;
   if (keys.ArrowUp || keys.KeyW) z -= 1;
   if (keys.ArrowDown || keys.KeyS) z += 1;
 
   let power = Math.hypot(x, z);
-
-  const moving = power >= 0.15;
+  const moving = power >= 0.15;       // スティックの小さな揺れは無視
   const airborne = !grounded;
 
   let moveSpeed = 0;
 
   if (moving) {
-    if (power > 1) {
-      x /= power;
-      z /= power;
-      power = 1;
-    }
-
+    if (power > 1) { x /= power; z /= power; power = 1; }
     // 画面の向きに合わせて移動方向を回す
     const sin = Math.sin(yaw);
     const cos = Math.cos(yaw);
-
-    [x, z] = [
-      x * cos + z * sin,
-      -x * sin + z * cos
-    ];
-
-    if (pose !== 'crawl') {
-      pose = null;
-    }
-
+    [x, z] = [x * cos + z * sin, -x * sin + z * cos];
+    if (pose !== 'crawl') pose = null;    // 動いたら丸まる・耳かきは終了
     const dashing = dashOn || keys.ShiftLeft || keys.ShiftRight;
-
-    const speed = power * (
-      pose === 'crawl'
-        ? 0.22
-        : dashing
-          ? DASH_SPEED
-          : MOVE_SPEED
-    );
-
+    const speed = power * (pose === 'crawl' ? 0.22 : dashing ? DASH_SPEED : MOVE_SPEED);
     moveSpeed = speed;
-
     // 左右と前後を別々に調べると、壁に沿ってすべるように動ける
     const crawling = pose === 'crawl';
     const p = soChan.position;
-
-    const nextX = THREE.MathUtils.clamp(
-      p.x + (x / power) * speed * delta,
-      -LIMIT,
-      LIMIT
-    );
-
-    if (!isBlocked(p.x, p.z, nextX, p.z, height, crawling)) {
-      p.x = nextX;
-    }
-
-    const nextZ = THREE.MathUtils.clamp(
-      p.z + (z / power) * speed * delta,
-      -LIMIT,
-      135
-    );
-
-    if (!isBlocked(p.x, p.z, p.x, nextZ, height, crawling)) {
-      p.z = nextZ;
-    }
-
+    const nextX = THREE.MathUtils.clamp(p.x + (x / power) * speed * delta, -LIMIT, LIMIT);
+    if (!isBlocked(p.x, p.z, nextX, p.z, height, crawling)) p.x = nextX;
+    const nextZ = THREE.MathUtils.clamp(p.z + (z / power) * speed * delta, -LIMIT, 135);   // 135 は地下の分
+    if (!isBlocked(p.x, p.z, p.x, nextZ, height, crawling)) p.z = nextZ;
     const difference = Math.atan2(x, z) - soChan.rotation.y;
-
-    soChan.rotation.y +=
-      Math.atan2(Math.sin(difference), Math.cos(difference)) *
-      Math.min(1, delta * 10);
+    soChan.rotation.y += Math.atan2(Math.sin(difference), Math.cos(difference)) * Math.min(1, delta * 10);
   }
 
   updateSlide(delta, moving);
 
   if (airborne) {
     playAction('jump');
-
   } else if (pose === 'crawl') {
     playAction('crawl');
-
-    if (actions.crawl) {
-      actions.crawl.timeScale = moveSpeed / 0.11;
-    }
-
+    if (actions.crawl) actions.crawl.timeScale = moveSpeed / 0.11;
   } else if (pose === 'curl') {
-    const curlDone =
-      currentAction === actions.curl &&
-      actions.curl &&
-      !actions.curl.isRunning();
-
-    if (currentAction !== actions.sleep) {
-      playAction(curlDone ? 'sleep' : 'curl');
-    }
-
+    const curlDone = currentAction === actions.curl && actions.curl && !actions.curl.isRunning();
+    if (currentAction !== actions.sleep) playAction(curlDone ? 'sleep' : 'curl');
   } else if (pose === 'scratch') {
     playAction('scratch');
-
-    if (actions.scratch && !actions.scratch.isRunning()) {
-      pose = null;
-    }
-
+    if (actions.scratch && !actions.scratch.isRunning()) pose = null;
   } else if (moving) {
     // 速さに合わせて歩きと走りを切り替え、足の運びも合わせる
     if (moveSpeed > 1.0 && actions.run) {
       playAction('run');
       actions.run.timeScale = moveSpeed / 1.2;
-
     } else {
       playAction('walk');
-
-      if (actions.walk) {
-        actions.walk.timeScale = moveSpeed / 0.28;
-      }
+      if (actions.walk) actions.walk.timeScale = moveSpeed / 0.28;
     }
-
   } else {
     playAction('idle');
   }
 }
 
 // ===== カメラ追従 =====
-const focus = new THREE.Vector3();
+const focus = new THREE.Vector3();    // カメラが追いかける地面の位置
 const focusGoal = new THREE.Vector3();
-
 let smoothZoom = 1;
 
 const raycaster = new THREE.Raycaster();
@@ -827,63 +515,31 @@ const toCamera = new THREE.Vector3();
 
 function updateCamera(delta) {
   if (!soChan) return;
-
   const ease = 1 - Math.exp(-5 * delta);
-
-  focusGoal.set(
-    soChan.position.x,
-    grounded ? height : focus.y,
-    soChan.position.z
-  );
-
+  focusGoal.set(soChan.position.x, grounded ? height : focus.y, soChan.position.z);   // 跳んでいる間は高さを追わない
   focus.lerp(focusGoal, ease);
-
   smoothZoom += (zoom - smoothZoom) * ease;
 
   if (playing) {
     if (keys.KeyQ) yaw += 1.8 * delta;
     if (keys.KeyE) yaw -= 1.8 * delta;
   }
-
   const distance = DISTANCE * smoothZoom;
-
   camera.position.set(
     focus.x + Math.sin(yaw) * Math.cos(pitch) * distance,
     focus.y + LOOK_HEIGHT + Math.sin(pitch) * distance,
     focus.z + Math.cos(yaw) * Math.cos(pitch) * distance
   );
-
-  camera.lookAt(
-    focus.x,
-    focus.y + LOOK_HEIGHT,
-    focus.z
-  );
+  camera.lookAt(focus.x, focus.y + LOOK_HEIGHT, focus.z);
 
   // 壁や天井の手前までカメラを寄せる
-  lookPoint.set(
-    focus.x,
-    focus.y + LOOK_HEIGHT,
-    focus.z
-  );
-
+  lookPoint.set(focus.x, focus.y + LOOK_HEIGHT, focus.z);
   toCamera.copy(camera.position).sub(lookPoint);
-
   const length = toCamera.length();
-
   raycaster.set(lookPoint, toCamera.normalize());
   raycaster.far = length;
-
-  const hit = raycaster.intersectObjects(
-    cameraBlockers,
-    false
-  )[0];
-
-  if (hit) {
-    camera.position.copy(lookPoint).addScaledVector(
-      toCamera,
-      Math.max(0.2, hit.distance - 0.1)
-    );
-  }
+  const hit = raycaster.intersectObjects(cameraBlockers, false)[0];
+  if (hit) camera.position.copy(lookPoint).addScaledVector(toCamera, Math.max(0.2, hit.distance - 0.1));
 
   sunlight.position.copy(focus).add(SUN_OFFSET);
   sunlight.target.position.copy(focus);
@@ -894,54 +550,24 @@ const clock = new THREE.Clock();
 
 function animate() {
   requestAnimationFrame(animate);
-
   const delta = Math.min(clock.getDelta(), 0.05);
-
   updatePlayer(delta);
   updateJump(delta);
-
   if (soChan) {
     updateMap(delta, soChan.position);
-
-    swing.update(
-      delta,
-      soChan.position,
-      height,
-      playing && !pc.isOpen()
-    );
-
-    pc.update(
-      soChan.position,
-      height,
-      playing && !swing.isActive()
-    );
-
-    sewer.update(
-      delta,
-      soChan.position,
-      height,
-      playing && !pc.isOpen() && !swing.isActive()
-    );
+    swing.update(delta, soChan.position, height, playing && !pc.isOpen());
+    pc.update(soChan.position, height, playing && !swing.isActive());
+    sewer.update(delta, soChan.position, height, playing && !pc.isOpen() && !swing.isActive());
   }
-
   updateCamera(delta);
-
-  if (mixer) {
-    mixer.update(delta);
-  }
-
+  if (mixer) mixer.update(delta);
   renderer.render(scene, camera);
 }
-
 animate();
 
 // ===== 画面サイズ変更 =====
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
-
-  renderer.setSize(
-    window.innerWidth,
-    window.innerHeight
-  );
+  renderer.setSize(window.innerWidth, window.innerHeight);
 });
