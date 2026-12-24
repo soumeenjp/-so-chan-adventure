@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { buildMap, isBlocked, floorAt, updateMap } from './map.js';
+import { buildMap, isBlocked, floorAt, updateMap, cameraBlockers } from './map.js';
+import { START } from './house.js';
 
 // ===== 調整用 =====
 const CAT_SCALE = 0.22;                                  // そうちゃんの大きさ（現実の猫くらい）
@@ -90,6 +91,7 @@ new GLTFLoader().load(
     const box = new THREE.Box3().setFromObject(soChan);
     soChan.position.y -= box.min.y;
     groundY = soChan.position.y;
+    spawn();   // そうちゃんの部屋に置く
     scene.add(soChan);
 
     mixer = new THREE.AnimationMixer(soChan);
@@ -337,6 +339,20 @@ function togglePose(name) {
     () => togglePose(name)));
 });
 
+// ===== スタート位置 =====
+function spawn() {
+  height = START.y;
+  jumpVelocity = 0;
+  grounded = true;
+  pose = null;
+  yaw = START.angle + Math.PI;                    // そうちゃんの後ろから見る
+  pitch = START_PITCH;
+  focus.set(START.x, START.y, START.z);
+  if (!soChan) return;
+  soChan.position.set(START.x, groundY + START.y, START.z);
+  soChan.rotation.y = START.angle;
+}
+
 // ===== タイトル画面の操作 =====
 let playing = false;
 
@@ -355,11 +371,7 @@ document.getElementById('new-game').addEventListener('click', () => {
   yaw = 0;
   pitch = START_PITCH;
   fingers.clear();
-  if (soChan) {
-    soChan.position.x = 0;
-    soChan.position.z = 0;
-    soChan.rotation.y = 0;
-  }
+  spawn();
 });
 
 document.getElementById('continue-game').addEventListener('click', () => {
@@ -446,6 +458,10 @@ const focus = new THREE.Vector3();    // カメラが追いかける地面の位
 const focusGoal = new THREE.Vector3();
 let smoothZoom = 1;
 
+const raycaster = new THREE.Raycaster();
+const lookPoint = new THREE.Vector3();
+const toCamera = new THREE.Vector3();
+
 function updateCamera(delta) {
   if (!soChan) return;
   const ease = 1 - Math.exp(-5 * delta);
@@ -464,6 +480,15 @@ function updateCamera(delta) {
     focus.z + Math.cos(yaw) * Math.cos(pitch) * distance
   );
   camera.lookAt(focus.x, focus.y + LOOK_HEIGHT, focus.z);
+
+  // 壁や天井の手前までカメラを寄せる
+  lookPoint.set(focus.x, focus.y + LOOK_HEIGHT, focus.z);
+  toCamera.copy(camera.position).sub(lookPoint);
+  const length = toCamera.length();
+  raycaster.set(lookPoint, toCamera.normalize());
+  raycaster.far = length;
+  const hit = raycaster.intersectObjects(cameraBlockers, false)[0];
+  if (hit) camera.position.copy(lookPoint).addScaledVector(toCamera, Math.max(0.2, hit.distance - 0.1));
 
   sunlight.position.copy(focus).add(SUN_OFFSET);
   sunlight.target.position.copy(focus);
