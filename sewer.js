@@ -47,7 +47,7 @@ export function createSewer({ scene, game, block, surface, teleport, onClear, on
   box(0, TOP + 0.5, 98.6, 0.5, 0.5, 0.5, mat(0xf2c230, { emissive: 0x805d00 }));  // ゴールの目印
 
   const button = document.createElement('button');
-  button.style.cssText = 'position:absolute;left:50%;bottom:170px;transform:translateX(-50%);z-index:4;display:none;padding:12px 18px;border:none;border-radius:10px;font-size:15px;background:#f0e6d2;color:#222;white-space:nowrap;';
+  button.style.cssText = 'position:absolute;left:50%;bottom:170px;transform:translateX(-50%);z-index:7;display:none;padding:12px 18px;border:none;border-radius:10px;font-size:15px;background:#f0e6d2;color:#222;white-space:nowrap;';
   const message = document.createElement('div');
   message.style.cssText = 'position:absolute;left:50%;top:230px;transform:translateX(-50%);z-index:5;display:none;width:min(80%,320px);padding:10px;border-radius:10px;background:rgba(0,0,0,.7);color:#fff;text-align:center;font-size:14px;';
   game.append(button, message);
