@@ -503,13 +503,11 @@ const alwaysVisibleButtons = [
 
 // ジャンプ
 controls[0].style.cssText += `
-  right:16px;
-  top:auto;
-  bottom:calc(130px + env(safe-area-inset-bottom, 0px));
-  width:72px;
-  height:72px;
-  border-radius:16px;
-  font-size:14px;
+right:16px;
+bottom:calc(32px + env(safe-area-inset-bottom, 0px));
+width:90px;
+height:90px;
+font-size:17px;
 `;
 
 // 拡大
@@ -526,13 +524,11 @@ controls[3].style.top = '132px';
 
 // ダッシュ
 dashButton.style.cssText += `
-  right:96px;
-  top:auto;
-  bottom:calc(130px + env(safe-area-inset-bottom, 0px));
-  width:72px;
-  height:72px;
-  border-radius:16px;
-  font-size:13px;
+right:118px;
+bottom:calc(32px + env(safe-area-inset-bottom, 0px));
+width:90px;
+height:90px;
+font-size:17px;
 `;
 
 // しゃがむ
