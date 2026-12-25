@@ -618,4 +618,21 @@ function animate() {
   updateJump(delta);
   if (soChan) {
     updateMap(delta, soChan.position);
-  
+  swing.update(delta, soChan.position, height, playing && !pc.isOpen());
+    fishing.update(delta, soChan.position, height, playing && !pc.isOpen() && !swing.isActive());
+    pc.update(soChan.position, height, playing && !swing.isActive() && !fishing.isActive());
+    sewer.update(delta, soChan.position, height, playing && !busy());
+  }
+  updateCamera(delta);
+  if (mixer) mixer.update(delta);
+  if (soChan) extras.update(delta, soChan, height, pose, playing && !pc.isOpen() && !swing.isActive());
+  renderer.render(scene, camera);
+}
+animate();
+
+// ===== 画面サイズ変更 =====
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
