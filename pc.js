@@ -25,7 +25,7 @@ const FOODS = [
 const SPOTS = [{ x: -9.4, z: -8.8 }, { x: -8.1, z: -11.7 }];   // 机のパソコンとゲーム機
 const SAVE_KEY = 'sochan-save';
 
-export function createPC(game, onOpen) {
+export function createPC(game, onOpen, achieve = () => {}) {
   // ===== 保存データ =====
   let save = { coins: 10, koka: 0, food: {}, owned: [], on: [] };
   try { save = { ...save, ...JSON.parse(localStorage.getItem(SAVE_KEY)) }; } catch { /* 保存なし */ }
@@ -165,7 +165,7 @@ export function createPC(game, onOpen) {
   }
 
   const touch = element('button', game,
-    BUTTON + 'position:absolute;left:50%;bottom:170px;transform:translateX(-50%);z-index:4;display:none;', '💻 さわる');
+    BUTTON + 'position:absolute;left:50%;bottom:170px;transform:translateX(-50%);z-index:7;display:none;', '💻 さわる');
   const overlay = element('div', game,
     'position:absolute;inset:0;z-index:9;display:none;overflow-y:auto;background:rgba(16,24,40,.94);color:#fff;text-align:center;padding:20px;touch-action:manipulation;');
 
@@ -232,6 +232,8 @@ export function createPC(game, onOpen) {
         if (!owned) {
           save[money] -= item.price;
           save.owned.push(item.id);
+          achieve('shop');
+          if (item.id === 'crown') achieve('crown');
           wear(item);
         } else if (on) {
           save.on = save.on.filter((id) => id !== item.id);
@@ -332,6 +334,7 @@ export function createPC(game, onOpen) {
       if (time > 0 && lives > 0) { loop = requestAnimationFrame(frame); return; }
       const reward = Math.floor(fish / 2);             // 魚2匹 = 1コイン
       save.coins += reward;
+      if (fish >= 10) achieve('dash');
       store();
       stopGame();
       element('p', overlay, 'margin:10px;font-size:18px;', `おしまい！ ${reward}コインもらいました`);
