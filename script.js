@@ -538,15 +538,15 @@ height:90px;
 font-size:17px;
 `;
 
-// しゃがむ
+// しゃがむ（左上・アクションボタンの下）
 crouchButton.style.cssText += `
-  left:auto;
-  top:auto;
-  right:16px;
-  bottom:calc(32px + env(safe-area-inset-bottom, 0px));
+  left:16px;
+  top:84px;
+  right:auto;
+  bottom:auto;
   width:72px;
-  height:72px;
-  border-radius:16px;
+  height:58px;
+  border-radius:14px;
   font-size:13px;
 `;
 
