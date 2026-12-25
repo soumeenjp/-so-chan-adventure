@@ -6,7 +6,8 @@ import { createPC } from './pc.js';
 import { createSewer } from './sewer.js';
 import { createSwing } from './swing.js';
 import { createExtras, EXTRA_POSES } from './actions.js';
-import { createFishing } from './fishing.js';
+import { createFishing, FISH } from './fishing.js';
+import { createAchievements } from './achievements.js';
 
 // ===== 調整用 =====
 const CAT_SCALE = 0.22;                                  // そうちゃんの大きさ（現実の猫くらい）
@@ -64,13 +65,16 @@ sunlight.shadow.normalBias = 0.01;
 const pc = createPC(game, () => {
   releaseStick();
   for (const code in keys) keys[code] = false;
-});
+}, (id) => achievements.unlock(id));
+
+// ===== 実績と図鑑（本棚） =====
+const achievements = createAchievements({ game, onOpen: () => releaseStick() });
 
 // ===== 地下アスレチック =====
 const sewer = createSewer({
   scene, game, block, surface,
   teleport: (point) => spawn(point),
-  onClear: () => pc.addKoka(1),
+  onClear: () => { pc.addKoka(1); achievements.unlock('sewer'); },
   onExit: () => {},
 });
 
@@ -78,7 +82,7 @@ const sewer = createSewer({
 let zoomBefore = 1;
 const swing = createSwing({
   game,
-  onReward: (coins) => pc.addCoins(coins),
+  onReward: (coins, score) => { pc.addCoins(coins); if (score >= 600) achievements.unlock('swing'); },
   ride: (seat, first) => {
     if (!soChan) return;
     if (first) {
@@ -115,7 +119,8 @@ const extras = createExtras({
     if (prepare && !prepare()) return;
     pose = name;
   },
-  onClaw: (spot) => place(spot, 'claw'),
+  onClaw: (spot) => { place(spot, 'claw'); achievements.unlock('claw'); },
+  onAte: () => { pose = null; achievements.unlock('meal'); },
   takeFood: () => pc.takeFood(),
 });
 
@@ -150,8 +155,13 @@ const fishing = createFishing({
   },
   onCarry: (fish) => extras.carry(fish),
   onBite: (on) => extras.bite(on),
+  onCatch: (fish, record) => {
+    achievements.unlock('firstFish');
+    if (fish.id === 'gold') achievements.unlock('goldFish');
+    if (Object.keys(record).length >= FISH.length) achievements.unlock('allFish');
+  },
 });
-const busy = () => pc.isOpen() || swing.isActive() || fishing.isActive();
+const busy = () => pc.isOpen() || swing.isActive() || fishing.isActive() || achievements.isOpen();
 const lastFish = fishing.last();
 if (lastFish) extras.setFish(lastFish);
 
@@ -460,6 +470,29 @@ function spawn(point = START) {
   soChan.rotation.y = point.angle;
 }
 
+// ===== 画面のボタン整理: ふだんは「しゃがむ」と「アクション」だけ =====
+const panel = document.createElement('div');
+panel.style.cssText = 'position:absolute;right:12px;bottom:calc(150px + env(safe-area-inset-bottom, 0px));z-index:6;display:none;grid-template-columns:repeat(3,72px);gap:8px;pointer-events:none;';
+game.appendChild(panel);
+
+const crouchButton = controls.find((b) => b.textContent === 'しゃがむ');
+for (const b of [...controls, ...extras.buttons]) {
+  if (b === crouchButton) continue;
+  b.style.cssText = 'position:static;display:block;width:72px;height:52px;border-radius:12px;font-size:13px;white-space:pre-line;pointer-events:auto;touch-action:none;';
+  panel.appendChild(b);
+}
+const actionButton = createButton('アクション', `right:110px; bottom:calc(32px + env(safe-area-inset-bottom, 0px));
+  width:82px; height:82px; font-size:13px;`, () => {
+  panel.style.display = panel.style.display === 'none' ? 'grid' : 'none';
+});
+crouchButton.style.cssText += 'left:auto;top:auto;right:16px;bottom:calc(32px + env(safe-area-inset-bottom, 0px));width:82px;height:82px;border-radius:50%;font-size:14px;';
+
+function showGameButtons() {
+  crouchButton.style.display = 'block';
+  actionButton.style.display = 'block';
+  panel.style.display = 'none';
+}
+
 // ===== タイトル画面の操作 =====
 let playing = false;
 
@@ -467,7 +500,7 @@ document.getElementById('new-game').addEventListener('click', () => {
   titleScreen.classList.add('hidden');
   settingsScreen.classList.add('hidden');
   stick.style.display = 'block';
-  for (const button of controls) button.style.display = 'block';
+  showGameButtons();
   game.style.touchAction = 'none';     // ブラウザ側の拡大を止める
   playing = true;
   pose = null;
@@ -559,7 +592,7 @@ function updatePlayer(delta) {
       playAction('run');
       actions.run.timeScale = moveSpeed / 1.2;
     } else {
-      playAction('walk');
+            playAction('walk');
       if (actions.walk) actions.walk.timeScale = moveSpeed / 0.28;
     }
   } else {
@@ -618,8 +651,9 @@ function animate() {
   updateJump(delta);
   if (soChan) {
     updateMap(delta, soChan.position);
-  swing.update(delta, soChan.position, height, playing && !pc.isOpen());
+    swing.update(delta, soChan.position, height, playing && !pc.isOpen());
     fishing.update(delta, soChan.position, height, playing && !pc.isOpen() && !swing.isActive());
+    achievements.update(delta, soChan.position, height, playing && !busy());
     pc.update(soChan.position, height, playing && !swing.isActive() && !fishing.isActive());
     sewer.update(delta, soChan.position, height, playing && !busy());
   }
