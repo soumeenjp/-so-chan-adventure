@@ -470,25 +470,125 @@ function spawn(point = START) {
   soChan.rotation.y = point.angle;
 }
 
-// ===== 画面のボタン整理: ふだんは「しゃがむ」と「アクション」だけ =====
+// ===== 画面のボタン整理 =====
 const panel = document.createElement('div');
-panel.style.cssText = 'position:absolute;right:12px;bottom:calc(150px + env(safe-area-inset-bottom, 0px));z-index:6;display:none;grid-template-columns:repeat(3,72px);gap:8px;pointer-events:none;';
+
+panel.style.cssText = `
+  position:absolute;
+  right:12px;
+  bottom:calc(150px + env(safe-area-inset-bottom, 0px));
+  z-index:6;
+  display:none;
+  grid-template-columns:repeat(3,72px);
+  gap:8px;
+  pointer-events:none;
+`;
+
 game.appendChild(panel);
 
-const crouchButton = controls.find((b) => b.textContent === 'しゃがむ');
+// しゃがむボタン
+const crouchButton = controls.find(
+  (b) => b.textContent === 'しゃがむ'
+);
+
+// 常時表示するボタン
+const alwaysVisibleButtons = [
+  controls[0], // ジャンプ
+  controls[1], // 拡大
+  controls[2], // 縮小
+  controls[3], // 視点リセット
+  dashButton,  // ダッシュ
+  crouchButton // しゃがむ
+];
+
+// ジャンプ
+controls[0].style.cssText += `
+  right:16px;
+  top:auto;
+  bottom:calc(130px + env(safe-area-inset-bottom, 0px));
+  width:72px;
+  height:72px;
+  border-radius:16px;
+  font-size:14px;
+`;
+
+// 拡大
+controls[1].style.right = '16px';
+controls[1].style.top = '16px';
+
+// 縮小
+controls[2].style.right = '16px';
+controls[2].style.top = '74px';
+
+// 視点リセット
+controls[3].style.right = '10px';
+controls[3].style.top = '132px';
+
+// ダッシュ
+dashButton.style.cssText += `
+  right:96px;
+  top:auto;
+  bottom:calc(130px + env(safe-area-inset-bottom, 0px));
+  width:72px;
+  height:72px;
+  border-radius:16px;
+  font-size:13px;
+`;
+
+// しゃがむ
+crouchButton.style.cssText += `
+  left:auto;
+  top:auto;
+  right:16px;
+  bottom:calc(32px + env(safe-area-inset-bottom, 0px));
+  width:72px;
+  height:72px;
+  border-radius:16px;
+  font-size:13px;
+`;
+
+// アクションメニューに収納するボタン
 for (const b of [...controls, ...extras.buttons]) {
-  if (b === crouchButton) continue;
-  b.style.cssText = 'position:static;display:block;width:72px;height:52px;border-radius:12px;font-size:13px;white-space:pre-line;pointer-events:auto;touch-action:none;';
+
+  if (alwaysVisibleButtons.includes(b)) continue;
+
+  b.style.cssText = `
+    position:static;
+    display:block;
+    width:72px;
+    height:52px;
+    border-radius:12px;
+    font-size:13px;
+    white-space:pre-line;
+    pointer-events:auto;
+    touch-action:none;
+  `;
+
   panel.appendChild(b);
 }
-const actionButton = createButton('アクション', `right:110px; bottom:calc(32px + env(safe-area-inset-bottom, 0px));
-  width:82px; height:82px; font-size:13px;`, () => {
-  panel.style.display = panel.style.display === 'none' ? 'grid' : 'none';
-});
-crouchButton.style.cssText += 'left:auto;top:auto;right:16px;bottom:calc(32px + env(safe-area-inset-bottom, 0px));width:82px;height:82px;border-radius:50%;font-size:14px;';
 
+// アクションボタン（画面左上）
+const actionButton = createButton(
+  'アクション',
+  `left:16px;
+   top:16px;
+   width:82px;
+   height:58px;
+   border-radius:14px;
+   font-size:13px;`,
+  () => {
+    panel.style.display =
+      panel.style.display === 'none' ? 'grid' : 'none';
+  }
+);
+
+// ゲーム開始時のボタン表示
 function showGameButtons() {
-  crouchButton.style.display = 'block';
+
+  for (const b of alwaysVisibleButtons) {
+    b.style.display = 'block';
+  }
+
   actionButton.style.display = 'block';
   panel.style.display = 'none';
 }
