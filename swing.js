@@ -14,7 +14,7 @@ export function createSwing({ game, ride, getOff, onReward }) {
   const BUTTON = 'border:none;border-radius:12px;background:#f0e6d2;color:#222;font-size:16px;padding:14px 20px;margin:4px;touch-action:none;';
 
   const start = make('button', game,
-    BUTTON + 'position:absolute;left:50%;bottom:170px;transform:translateX(-50%);z-index:4;display:none;white-space:nowrap;', '🎠 ブランコであそぶ');
+    BUTTON + 'position:absolute;left:50%;bottom:170px;transform:translateX(-50%);z-index:7;display:none;white-space:nowrap;', '🎠 ブランコであそぶ');
   const overlay = make('div', game, 'position:absolute;inset:0;z-index:9;display:none;touch-action:none;user-select:none;');
   const panel = make('div', overlay,
     'position:absolute;left:5%;right:5%;bottom:20px;padding:14px;border-radius:14px;background:rgba(0,0,0,.7);color:#fff;text-align:center;');
@@ -74,7 +74,7 @@ export function createSwing({ game, ride, getOff, onReward }) {
     if (turns > 0) return;
     playing = false;
     const reward = Math.floor(score / 200);      // 最大5コイン
-    onReward(reward);
+    onReward(reward, score);
     let best = score;
     try {
       best = Math.max(score, Number(localStorage.getItem('sochan-swing')) || 0);
