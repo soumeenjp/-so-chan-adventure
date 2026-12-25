@@ -475,13 +475,20 @@ const panel = document.createElement('div');
 
 panel.style.cssText = `
   position:absolute;
-  right:12px;
-  bottom:calc(150px + env(safe-area-inset-bottom, 0px));
-  z-index:6;
+  left:16px;
+  top:84px;
+  right:auto;
+  bottom:auto;
+  z-index:10;
   display:none;
-  grid-template-columns:repeat(3,72px);
+  grid-template-columns:repeat(2,72px);
   gap:8px;
-  pointer-events:none;
+  padding:10px;
+  max-height:55%;
+  overflow-y:auto;
+  background:rgba(0,0,0,.7);
+  border-radius:14px;
+  pointer-events:auto;
 `;
 
 game.appendChild(panel);
