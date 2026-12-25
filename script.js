@@ -5,6 +5,8 @@ import { START } from './house.js';
 import { createPC } from './pc.js';
 import { createSewer } from './sewer.js';
 import { createSwing } from './swing.js';
+import { createExtras, EXTRA_POSES } from './actions.js';
+import { createFishing } from './fishing.js';
 
 // ===== 調整用 =====
 const CAT_SCALE = 0.22;                                  // そうちゃんの大きさ（現実の猫くらい）
@@ -104,6 +106,55 @@ const swing = createSwing({
   },
 });
 
+// ===== 釣り・ごはん・爪とぎ・魚をくわえる =====
+const extras = createExtras({
+  scene, game,
+  onSelect: (name, prepare) => {
+    if (!playing || !grounded || busy()) return;
+    if (pose === name && name !== 'pickup') { pose = null; return; }
+    if (prepare && !prepare()) return;
+    pose = name;
+  },
+  onClaw: (spot) => place(spot, 'claw'),
+  takeFood: () => pc.takeFood(),
+});
+
+// 決まった場所に座らせたり立たせたりする
+function place(spot, name) {
+  if (!soChan) return;
+  releaseStick();
+  pose = name;
+  height = spot.height;
+  grounded = true;
+  jumpVelocity = 0;
+  soChan.position.set(spot.x, groundY + height, spot.z);
+  soChan.rotation.set(0, spot.angle, 0);
+  playAction(name);
+}
+
+// ===== 釣り堀 =====
+let viewBefore = null;
+const fishing = createFishing({
+  scene, game,
+  sit: (chair) => {
+    viewBefore = [yaw, pitch, zoom];
+    place({ x: chair.x, z: chair.z, height: 0, angle: chair.angle }, 'fish');
+    yaw = chair.angle + Math.PI * 0.7;         // ななめ後ろから見る
+    pitch = 0.45;
+    zoom = 1.2;
+  },
+  stand: () => {
+    pose = null;
+    playAction('idle');
+    if (viewBefore) [yaw, pitch, zoom] = viewBefore;
+  },
+  onCarry: (fish) => extras.carry(fish),
+  onBite: (on) => extras.bite(on),
+});
+const busy = () => pc.isOpen() || swing.isActive() || fishing.isActive();
+const lastFish = fishing.last();
+if (lastFish) extras.setFish(lastFish);
+
 // ===== そうちゃんの読み込み =====
 let soChan = null;
 let mixer = null;
@@ -115,7 +166,7 @@ function playAction(name) {
   if (!next || next === currentAction) return;
   next.reset().fadeIn(0.2).play();
   if (currentAction) currentAction.fadeOut(0.2);
-  if (['jump', 'curl', 'scratch'].includes(name)) {   // 1回だけ再生
+  if (['jump', 'curl', 'scratch', 'pickup'].includes(name)) {   // 1回だけ再生
     next.setLoop(THREE.LoopOnce, 1);
     next.clampWhenFinished = true;
   }
@@ -123,10 +174,12 @@ function playAction(name) {
 }
 
 new GLTFLoader().load(
-  './models/so_chan4.glb',
+  './models/so_chan5.glb',
   (gltf) => {
     soChan = gltf.scene;
     pc.dressUp(soChan);                 // 大きさを変える前にアクセサリーを準備
+    extras.dressUp(soChan);
+    if (fishing.last()) extras.setFish(fishing.last());
     soChan.scale.setScalar(CAT_SCALE);
 
     soChan.traverse((object) => {
@@ -221,7 +274,7 @@ const keys = {};
 window.addEventListener('keydown', (event) => {
   keys[event.code] = true;
   if (event.code.startsWith('Arrow')) event.preventDefault();
-  if (!playing || pc.isOpen() || swing.isActive()) return;
+  if (!playing || busy()) return;
   if (event.code === 'Space') {
     event.preventDefault();
     if (!event.repeat) jump();
@@ -445,7 +498,7 @@ document.getElementById('back-title').addEventListener('click', () => {
 
 // ===== 移動 =====
 function updatePlayer(delta) {
-  if (!soChan || !playing || pc.isOpen() || swing.isActive()) return;
+  if (!soChan || !playing || busy()) return;
 
   let x = stickInput.x;
   let z = stickInput.y;
@@ -497,6 +550,9 @@ function updatePlayer(delta) {
   } else if (pose === 'scratch') {
     playAction('scratch');
     if (actions.scratch && !actions.scratch.isRunning()) pose = null;
+  } else if (EXTRA_POSES.includes(pose)) {
+    playAction(pose);
+    if (pose === 'pickup' && actions.pickup && !actions.pickup.isRunning()) pose = null;
   } else if (moving) {
     // 速さに合わせて歩きと走りを切り替え、足の運びも合わせる
     if (moveSpeed > 1.0 && actions.run) {
@@ -562,19 +618,4 @@ function animate() {
   updateJump(delta);
   if (soChan) {
     updateMap(delta, soChan.position);
-    swing.update(delta, soChan.position, height, playing && !pc.isOpen());
-    pc.update(soChan.position, height, playing && !swing.isActive());
-    sewer.update(delta, soChan.position, height, playing && !pc.isOpen() && !swing.isActive());
-  }
-  updateCamera(delta);
-  if (mixer) mixer.update(delta);
-  renderer.render(scene, camera);
-}
-animate();
-
-// ===== 画面サイズ変更 =====
-window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
-});
+  
