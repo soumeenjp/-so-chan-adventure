@@ -42,8 +42,8 @@ export function createPC(game, onOpen) {
   };
   function dressUp(cat) {                    // モデル読み込み直後（大きさを変える前）に呼ぶ
     cat.updateMatrixWorld(true);
-    const make = (id, bone, geometry, color, x, y, z) => {
-      const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color, roughness: 0.5 }));
+    const make = (id, bone, geometry, color, x, y, z, extra) => {
+      const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color, roughness: 0.5, ...extra }));
       mesh.position.set(x, y, z);
       cat.add(mesh);
       cat.updateMatrixWorld(true);
@@ -66,17 +66,80 @@ export function createPC(game, onOpen) {
     make('hat', 'head', new THREE.CylinderGeometry(0.33, 0.33, 0.03, 24), 0xe2c477, 0, 1.84, 0.85);
     make('hat', 'head', new THREE.CylinderGeometry(0.17, 0.2, 0.18, 24), 0xe2c477, 0, 1.94, 0.85);
     make('hat', 'head', new THREE.CylinderGeometry(0.205, 0.205, 0.05, 24), 0xc8323c, 0, 1.88, 0.85);
-    make('bandana', 'neck', new THREE.ConeGeometry(0.2, 0.34, 3).rotateX(Math.PI).scale(1, 1, 0.25), 0x2f6fd0, 0, 0.98, 0.9);
-    for (const s of [-1, 1]) {
-      make('shades', 'head', new THREE.CylinderGeometry(0.115, 0.115, 0.02, 24).rotateX(Math.PI / 2), 0x111318, s * 0.155, 1.56, 1.25);
+    // ----- お魚で交換するアクセサリー -----
+    const GOLD = { metalness: 0.45, roughness: 0.25, emissive: 0x3a2800 };
+    const tube = (points, r) => new THREE.TubeGeometry(
+      new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p))), 24, r, 8);
+    // u, v (0〜1) から布の形を作る
+    const cloth = (fn, nu, nv) => {
+      const g = new THREE.PlaneGeometry(1, 1, nu, nv);
+      const p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) p.setXYZ(i, ...fn(p.getX(i) + 0.5, 0.5 - p.getY(i)));
+      g.computeVertexNormals();
+      return g;
+    };
+    const both = { side: THREE.DoubleSide };
+
+    // 水玉バンダナ
+    const flap = (u, v) => {
+      const x = (u - 0.5) * 0.5 * (1 - v);
+      return [x, 1.13 - v * 0.34, 0.945 - v * 0.14 - x * x * 1.6];
+    };
+    make('bandana', 'neck', cloth(flap, 16, 10), 0x2f6fd0, 0, 0, 0, both);
+    make('bandana', 'neck', ring.clone(), 0x2458a8, 0, 1.25, 0.6);
+    make('bandana', 'neck', tube([0, 0.5, 1].map((u) => flap(u, 0)), 0.022), 0xffffff, 0, 0, 0);
+    for (const [u, v] of [[0.3, 0.2], [0.55, 0.18], [0.78, 0.22], [0.42, 0.45], [0.66, 0.46], [0.52, 0.72]]) {
+      const [x, y, z] = flap(u, v);
+      make('bandana', 'neck', new THREE.SphereGeometry(0.018, 8, 6), 0xffffff, x, y, z + 0.008);
     }
-    make('shades', 'head', new THREE.BoxGeometry(0.1, 0.022, 0.022), 0x111318, 0, 1.58, 1.25);
-    make('cape', 'body', new THREE.BoxGeometry(0.72, 0.04, 0.95), 0xc72f3a, 0, 1.4, -0.3);
-    make('crown', 'head', new THREE.CylinderGeometry(0.19, 0.17, 0.11, 20), 0xf2c230, 0, 1.89, 0.85);
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2;
-      make('crown', 'head', new THREE.ConeGeometry(0.045, 0.13, 8), 0xf2c230,
-        Math.sin(a) * 0.15, 2.0, 0.85 + Math.cos(a) * 0.15);
+
+    // 金ぶちサングラス
+    for (const s of [-1, 1]) {
+      make('shades', 'head', new THREE.SphereGeometry(0.115, 24, 16).scale(1.1, 0.92, 0.18), 0x0c1020,
+        s * 0.155, 1.555, 1.245, { metalness: 0.6, roughness: 0.08 });
+      make('shades', 'head', new THREE.TorusGeometry(0.115, 0.012, 10, 32).scale(1.1, 0.92, 1), 0xf2c230,
+        s * 0.155, 1.555, 1.25, GOLD);
+      make('shades', 'head', new THREE.SphereGeometry(0.018, 8, 6).scale(1.8, 0.7, 0.3), 0xffffff,
+        s * 0.155 - 0.035, 1.595, 1.268, { emissive: 0x888888 });
+      make('shades', 'head', tube([[s * 0.28, 1.57, 1.245], [s * 0.38, 1.62, 1.13], [s * 0.41, 1.68, 0.92]], 0.011),
+        0xf2c230, 0, 0, 0, GOLD);
+    }
+    make('shades', 'head', tube([[-0.04, 1.58, 1.25], [0, 1.61, 1.27], [0.04, 1.58, 1.25]], 0.01), 0xf2c230, 0, 0, 0, GOLD);
+
+    // 王さまのマント（背中に沿った形、金のふち、白い毛皮のえり）
+    const drape = (u, v) => {
+      const a = (u - 0.5) * (2.3 + v * 0.5);
+      const r = 0.425 + v * 0.06 + Math.sin(u * Math.PI * 9) * 0.018 * v;
+      return [Math.sin(a) * r, 0.98 + Math.cos(a) * r, 0.22 - v * 1.02];
+    };
+    const edge = (fn) => [...Array(13).keys()].map((i) => drape(...fn(i / 12)));
+    make('cape', 'body', cloth(drape, 36, 16), 0xb81f32, 0, 0, 0, { ...both, roughness: 0.75 });
+    for (const line of [edge((t) => [0, t]), edge((t) => [1, t]), edge((t) => [t, 1])]) {
+      make('cape', 'body', tube(line, 0.022), 0xf2c230, 0, 0, 0, GOLD);
+    }
+    for (let i = 0; i <= 14; i++) {
+      const [x, y, z] = drape(i / 14, 0);
+      make('cape', 'body', new THREE.IcosahedronGeometry(0.072, 1), 0xfaf7ef, x, y, z);
+      if (i % 3 === 1) make('cape', 'body', new THREE.SphereGeometry(0.018, 8, 6), 0x222222, x, y + 0.066, z);
+    }
+
+    // 宝石つきの王冠
+    const band = (r, h) => new THREE.CylinderGeometry(r, r * 0.92, h, 32, 1, true);
+    make('crown', 'head', band(0.19, 0.11), 0xf2c230, 0, 1.88, 0.85, { ...GOLD, ...both });
+    make('crown', 'head', new THREE.SphereGeometry(0.165, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.85, 1),
+      0x8e1b3a, 0, 1.9, 0.85);
+    for (const y of [1.83, 1.935]) {
+      make('crown', 'head', new THREE.TorusGeometry(y > 1.9 ? 0.19 : 0.177, 0.014, 8, 40).rotateX(Math.PI / 2),
+        0xffd95a, 0, y, 0.85, GOLD);
+    }
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const x = Math.sin(a) * 0.183, z = 0.85 + Math.cos(a) * 0.183;
+      const tall = i % 2 ? 0.08 : 0.14;
+      make('crown', 'head', new THREE.ConeGeometry(0.042, tall, 4), 0xf2c230, x, 1.93 + tall / 2, z, GOLD);
+      make('crown', 'head', new THREE.SphereGeometry(0.022, 10, 8), 0xfff3d0, x, 1.945 + tall, z, GOLD);
+      make('crown', 'head', new THREE.OctahedronGeometry(0.03), [0xe0243f, 0x2a7de1, 0x25a86a, 0x2a7de1][i % 4],
+        x * 1.04, 1.882, 0.85 + Math.cos(a) * 0.192, { metalness: 0.2, roughness: 0.05, emissive: 0x220011 });
     }
     refresh();
   }
