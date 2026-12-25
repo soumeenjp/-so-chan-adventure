@@ -17,12 +17,17 @@ const KOKA_ITEMS = [
 ];
 const ALL = [...ITEMS, ...KOKA_ITEMS];
 const REGISTER = { x: 9.2, z: -9.4 };
+const FOODS = [
+  { id: 'kibble', name: 'カリカリ', price: 3, color: 0x9a6232 },
+  { id: 'tuna', name: 'まぐろ缶', price: 8, color: 0xc96a6a },
+  { id: 'treat', name: 'とくせいごはん', price: 15, color: 0xf0c04a },
+];
 const SPOTS = [{ x: -9.4, z: -8.8 }, { x: -8.1, z: -11.7 }];   // 机のパソコンとゲーム機
 const SAVE_KEY = 'sochan-save';
 
 export function createPC(game, onOpen) {
   // ===== 保存データ =====
-  let save = { coins: 10, koka: 0, owned: [], on: [] };
+  let save = { coins: 10, koka: 0, food: {}, owned: [], on: [] };
   try { save = { ...save, ...JSON.parse(localStorage.getItem(SAVE_KEY)) }; } catch { /* 保存なし */ }
   // 画面の上に、コインと硬貨をいつも表示
   const hud = document.createElement('div');
@@ -197,7 +202,26 @@ export function createPC(game, onOpen) {
   }
 
   // ===== 買い物 =====
-  function registerShop() { shop(KOKA_ITEMS, 'koka', 'お魚', 'そうちゃんマート レジ', close); }
+  function registerShop() {
+    screen('そうちゃんマート レジ');
+    button(overlay, '🍚 ごはんを買う（コイン）', foodShop);
+    button(overlay, '🐟 アクセサリー（お魚）', () => shop(KOKA_ITEMS, 'koka', 'お魚', 'お魚ショップ', registerShop));
+    button(overlay, 'とじる', close);
+  }
+  function foodShop() {
+    screen('ごはん売り場');
+    for (const food of FOODS) {
+      const have = save.food[food.id] || 0;
+      const b = button(element('div', overlay, ''), `${food.name}（${food.price}コイン） 持っている: ${have}`, () => {
+        save.coins -= food.price;
+        save.food[food.id] = have + 1;
+        store();
+        foodShop();
+      });
+      if (save.coins < food.price) { b.disabled = true; b.style.opacity = 0.5; }
+    }
+    button(overlay, 'もどる', registerShop);
+  }
   function shop(list = ITEMS, money = 'coins', unit = 'コイン', title = 'アクセサリーショップ', back = menu) {
     screen(title);
     for (const item of list) {
@@ -220,7 +244,7 @@ export function createPC(game, onOpen) {
       });
       if (!owned && save[money] < item.price) { b.disabled = true; b.style.opacity = 0.5; }
     }
-    button(overlay, back === menu ? 'もどる' : 'とじる', back);
+    button(overlay, back === close ? 'とじる' : 'もどる', back);
   }
 
   // ===== 2Dアクション: 箱をよけて魚を集める =====
@@ -343,5 +367,13 @@ export function createPC(game, onOpen) {
 
   const addCoins = (n) => { save.coins += n; store(); };
 
-  return { dressUp, update, addKoka, addCoins, isOpen: () => open };
+  const takeFood = () => {                     // 高いごはんから使う
+    const food = [...FOODS].reverse().find((f) => save.food[f.id] > 0);
+    if (!food) return null;
+    save.food[food.id] -= 1;
+    store();
+    return food;
+  };
+
+  return { dressUp, update, addKoka, addCoins, takeFood, isOpen: () => open };
 }
