@@ -1,4 +1,4 @@
-// 釣り堀と魚釣りゲーム
+// 池と魚釣りゲーム
 import * as THREE from 'three';
 import { block } from './map.js';
 
@@ -20,23 +20,80 @@ export const FISH = [
 const KEY = 'sochan-fish';
 const WATER = { x: -16, z: 16, w: 10, d: 8 };
 
-export function createFishing({ scene, game, sit, stand, onCarry, onBite }) {
-  // ===== 釣り堀 =====
-  const box = (w, h, d, color, x, y, z) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color, roughness: 0.8 }));
+export function createFishing({ scene, game, sit, stand, onCarry, onBite, onCatch }) {
+  // ===== 池 =====
+  const solid = (geometry, color, x, y, z, extra) => {
+    const m = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color, roughness: 0.8, ...extra }));
     m.position.set(x, y, z);
     m.receiveShadow = true;
     scene.add(m);
     return m;
   };
+  const box = (w, h, d, color, x, y, z) => solid(new THREE.BoxGeometry(w, h, d), color, x, y, z);
   const { x: X, z: Z, w: W, d: D } = WATER;
-  box(W + 3, 0.012, D + 3, 0xa9a49a, X, 0.006, Z);                      // まわりの石畳
-  box(W, 0.012, D, 0x2f7f9e, X, 0.016, Z);                              // 水面
-  for (const s of [-1, 1]) {
-    box(W + 0.2, 0.09, 0.14, 0x7a6a58, X, 0.045, Z + s * D / 2);
-    box(0.14, 0.09, D, 0x7a6a58, X + s * W / 2, 0.045, Z);
-  }
+  // 角の丸い、少しゆがんだ形（角度 t の位置）
+  const edge = (t, grow = 0) => {
+    const c = Math.cos(t), s = Math.sin(t), wobble = 1 + Math.sin(t * 7) * 0.012;
+    return [Math.sign(c) * Math.sqrt(Math.abs(c)) * (W / 2 + grow) * wobble,
+      Math.sign(s) * Math.sqrt(Math.abs(s)) * (D / 2 + grow) * wobble];
+  };
+  const surfaceOf = (grow, color, y, extra) => {
+    const shape = new THREE.Shape([...Array(72).keys()].map((i) => new THREE.Vector2(...edge((i / 72) * Math.PI * 2, grow))));
+    return solid(new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2), color, X, y, Z, extra);
+  };
+  surfaceOf(1.3, 0x5f7f3e, 0.006);                                      // 草の岸
+  surfaceOf(0.25, 0x8a7a5c, 0.012);                                     // 砂地
+  surfaceOf(0, 0x2d6f6a, 0.018, { roughness: 0.12, metalness: 0.25 });  // 水面
+  surfaceOf(-1.2, 0x1d5260, 0.02, { roughness: 0.1, metalness: 0.25 }); // 深いところ
   block(X, Z, W, D);                                                    // 水には入れない
+
+  const nearChair = (x, z) => Math.abs(Math.abs(z - Z) - D / 2) < 0.9 && [-3, 0, 3].some((dx) => Math.abs(x - X - dx) < 0.55);
+  for (let i = 0; i < 90; i++) {                                        // ふちの石
+    const [dx, dz] = edge((i / 90) * Math.PI * 2, 0.08);
+    if (nearChair(X + dx, Z + dz)) continue;
+    const r = 0.11 + ((i * 37) % 11) * 0.012;
+    const rock = solid(new THREE.DodecahedronGeometry(r), [0x8d8a82, 0x76736c, 0x9c978c][i % 3], X + dx, r * 0.3, Z + dz);
+    rock.scale.y = 0.6;
+    rock.rotation.set(i, i * 2, 0);
+    rock.castShadow = true;
+  }
+  for (const [dx, dz] of [[-4.2, -2.4], [-3.6, -2], [3.8, 2.2], [4.1, 1.4], [-3.9, 2.3], [1.6, 0.6], [-1.4, -0.8]]) {   // はすの葉
+    solid(new THREE.CircleGeometry(0.32, 20, 0.3, Math.PI * 1.85).rotateX(-Math.PI / 2), 0x3f8a45, X + dx, 0.032, Z + dz);
+  }
+  for (const [dx, dz] of [[-4.2, -2.4], [3.8, 2.2], [-1.4, -0.8]]) {      // はすの花
+    for (let i = 0; i < 7; i++) {
+      const petal = solid(new THREE.SphereGeometry(0.08, 10, 8).scale(0.5, 0.35, 1.3), 0xf6a9c4, X + dx + Math.sin(i * 0.9) * 0.08, 0.09, Z + dz + Math.cos(i * 0.9) * 0.08);
+      petal.rotation.y = i * 0.9;
+    }
+    solid(new THREE.SphereGeometry(0.045, 10, 8), 0xf7d24a, X + dx, 0.11, Z + dz);
+  }
+  for (let i = 0; i < 46; i++) {                                        // 水辺の草
+    const side = i % 2 ? 1 : -1;
+    const h = 0.4 + (i % 5) * 0.09;
+    const x = X + side * (W / 2 + 0.25 + (i % 3) * 0.14), z = Z + ((i * 0.77) % (D - 1.5)) - (D - 1.5) / 2;
+    const reed = solid(new THREE.ConeGeometry(0.035, h, 5), 0x6f9a3c, x, h / 2, z);
+    reed.rotation.z = Math.sin(i) * 0.18;
+  }
+  const swimmers = [0xf07030, 0xf2f2ee, 0xe0432f, 0xf0b030, 0xf07030].map((color, i) => {   // 泳ぐコイ
+    const koi = new THREE.Group();
+    const look = { transparent: true, opacity: 0.75 };
+    for (const [geometry, x] of [[new THREE.SphereGeometry(0.11, 12, 8).scale(2, 0.15, 0.7), 0], [new THREE.ConeGeometry(0.09, 0.14, 3).rotateZ(-Math.PI / 2).scale(1, 0.15, 1), -0.27]]) {
+      const part = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color, ...look }));
+      part.position.x = x;
+      koi.add(part);
+    }
+    scene.add(koi);
+    return { koi, rx: 1.4 + i * 0.6, rz: 1 + i * 0.4, speed: (i % 2 ? 1 : -1) * (0.35 - i * 0.03), phase: i * 2.1 };
+  });
+  let clock = 0;
+  function swim(delta) {
+    clock += delta;
+    for (const s of swimmers) {
+      const a = clock * s.speed + s.phase;
+      s.koi.position.set(X + Math.cos(a) * s.rx, 0.03, Z + Math.sin(a) * s.rz);
+      s.koi.rotation.y = Math.atan2(-Math.cos(a) * s.rz * Math.sign(s.speed), -Math.sin(a) * s.rx * Math.sign(s.speed)) + Math.sin(clock * 8 + s.phase) * 0.12;
+    }
+  }
 
   const canvas = document.createElement('canvas');                      // 看板
   canvas.width = 256;
@@ -45,10 +102,10 @@ export function createFishing({ scene, game, sit, stand, onCarry, onBite }) {
   c.fillStyle = '#fff4e0';
   c.fillRect(0, 0, 256, 96);
   c.fillStyle = '#26332d';
-  c.font = 'bold 52px sans-serif';
+  c.font = 'bold 40px sans-serif';
   c.textAlign = 'center';
   c.textBaseline = 'middle';
-  c.fillText('つりぼり', 128, 50);
+  c.fillText('そうちゃん池', 128, 50);
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(2, 0.75), new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide }));
@@ -58,14 +115,14 @@ export function createFishing({ scene, game, sit, stand, onCarry, onBite }) {
   box(0.08, 1, 0.08, 0x6e4a2c, X + W / 2 + 1, 0.5, Z);
   block(X + W / 2 + 1, Z, 0.2, 0.2);
 
-  // 椅子（手前と奥に3つずつ）。x, z はそうちゃんが座る位置
+  // 切り株の椅子（手前と奥に3つずつ）。x, z はそうちゃんが座る位置
   const chairs = [];
   for (const [z, angle] of [[Z - D / 2 - 0.4, 0], [Z + D / 2 + 0.4, Math.PI]]) {
     for (const x of [X - 3, X, X + 3]) {
       const back = -Math.cos(angle);                                    // 後ろの向き
-      box(0.26, 0.03, 0.22, 0x9a6a40, x, 0.185, z + back * 0.12);
-      box(0.26, 0.2, 0.03, 0x9a6a40, x, 0.3, z + back * 0.23);
-      for (const dx of [-0.11, 0.11]) for (const dz of [0.03, 0.21]) box(0.025, 0.17, 0.025, 0x6e4a2c, x + dx, 0.085, z + back * dz);
+      solid(new THREE.CylinderGeometry(0.14, 0.17, 0.19, 18), 0x6e4a2c, x, 0.095, z + back * 0.12).castShadow = true;
+      solid(new THREE.CylinderGeometry(0.135, 0.135, 0.01, 18), 0xc99a66, x, 0.195, z + back * 0.12);
+      solid(new THREE.TorusGeometry(0.07, 0.005, 6, 20).rotateX(Math.PI / 2), 0x8a6240, x, 0.202, z + back * 0.12);
       chairs.push({ x, z, angle });
     }
   }
@@ -83,7 +140,7 @@ export function createFishing({ scene, game, sit, stand, onCarry, onBite }) {
     parent.appendChild(e);
     return e;
   };
-  const start = make('button', game, BUTTON + 'position:absolute;left:50%;bottom:170px;transform:translateX(-50%);z-index:4;display:none;white-space:nowrap;', '🎣 椅子に座って釣る');
+  const start = make('button', game, BUTTON + 'position:absolute;left:50%;bottom:170px;transform:translateX(-50%);z-index:7;display:none;white-space:nowrap;', '🎣 椅子に座って釣る');
   const overlay = make('div', game, 'position:absolute;inset:0;z-index:9;display:none;touch-action:none;user-select:none;');
   const panel = make('div', overlay, 'position:absolute;left:4%;right:4%;bottom:16px;max-height:60%;overflow-y:auto;padding:12px;background:rgba(0,0,0,.7);color:#fff;text-align:center;border-radius:14px;');
   const info = make('p', panel, 'margin-bottom:8px;white-space:pre-line;');
@@ -95,7 +152,6 @@ export function createFishing({ scene, game, sit, stand, onCarry, onBite }) {
   const row = make('div', panel, '');
   const again = make('button', row, BUTTON, 'もう一回');
   const carry = make('button', row, BUTTON, 'くわえる');
-  const book = make('button', row, BUTTON, '図鑑');
   const quit = make('button', row, BUTTON, '立つ');
   const show = (e, on) => { e.style.display = on ? '' : 'none'; };
 
@@ -143,12 +199,6 @@ export function createFishing({ scene, game, sit, stand, onCarry, onBite }) {
       layout();
     } else if (phase === 'reel') holding = true;
   }
-  function showBook() {
-    const lines = FISH.map((f) => (record[f.id] ? `${f.name} ×${record[f.id]}` : '？？？'));
-    const count = FISH.filter((f) => record[f.id]).length;
-    result(`図鑑 ${count} / ${FISH.length}\n${lines.join('\n')}`);
-  }
-
   function open() {
     if (!near || chair) return;
     chair = near;
@@ -171,7 +221,6 @@ export function createFishing({ scene, game, sit, stand, onCarry, onBite }) {
   });
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) action.addEventListener(type, () => { holding = false; });
   again.addEventListener('click', cast);
-  book.addEventListener('click', showBook);
   quit.addEventListener('click', close);
   carry.addEventListener('click', () => { const caught = fish; close(); onCarry(caught); });
   window.addEventListener('keydown', (e) => {
@@ -181,6 +230,7 @@ export function createFishing({ scene, game, sit, stand, onCarry, onBite }) {
   window.addEventListener('keyup', (e) => { if (e.code === 'Space') holding = false; });
 
   function update(delta, p, height, enabled) {
+    swim(delta);
     near = enabled && !chair && height < 0.5
       ? chairs.find((s) => Math.hypot(p.x - s.x, p.z - s.z) < 0.7) || null
       : null;
@@ -207,6 +257,7 @@ export function createFishing({ scene, game, sit, stand, onCarry, onBite }) {
       else if (progress >= 100) {
         record[next.id] = (record[next.id] || 0) + 1;
         try { localStorage.setItem(KEY, JSON.stringify(record)); } catch { /* 保存できない */ }
+        onCatch(next, record);
         result(`🎉 ${next.name} が釣れた！${next.id === 'gold' ? '\nすごい！ めったに会えない魚だ' : ''}`, next);
       }
     }
