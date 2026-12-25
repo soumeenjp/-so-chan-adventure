@@ -6,7 +6,7 @@ export const EXTRA_POSES = ['fish', 'eat', 'claw', 'pickup'];
 
 const POST = { x: -15.6, y: 2.7, z: -11.6 };       // そうちゃんの部屋の爪とぎ柱
 
-export function createExtras({ scene, game, onSelect, onClaw, takeFood }) {
+export function createExtras({ scene, game, onSelect, onClaw, takeFood, onAte }) {
   const mat = (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.7 });
   const mesh = (parent, geometry, color, x = 0, y = 0, z = 0) => {
     const m = new THREE.Mesh(geometry, mat(color));
@@ -51,12 +51,60 @@ export function createExtras({ scene, game, onSelect, onClaw, takeFood }) {
     m.quaternion.setFromUnitVectors(UP, d.normalize());
   };
 
-  const bowl = group(scene);
-  mesh(bowl, new THREE.CylinderGeometry(0.09, 0.07, 0.04, 20), 0x4a78c0, 0, 0.02, 0);
-  const kibble = [];
-  for (let i = 0; i < 9; i++) {
-    kibble[i] = mesh(bowl, new THREE.SphereGeometry(0.018, 8, 6), 0x9a6232,
-      Math.cos(i * 2.4) * 0.05 * (i / 9), 0.045, Math.sin(i * 2.4) * 0.05 * (i / 9));
+  const bowl = group(scene);                  // 陶器の器とごはん
+  const profile = [[0, 0], [0.075, 0], [0.095, 0.012], [0.105, 0.045], [0.096, 0.05], [0.082, 0.02], [0, 0.016]]
+    .map(([x, y]) => new THREE.Vector2(x, y));
+  const dish = mesh(bowl, new THREE.LatheGeometry(profile, 40), 0xf6f1e8);
+  dish.material.roughness = 0.2;
+  dish.material.side = THREE.DoubleSide;
+  mesh(bowl, new THREE.TorusGeometry(0.102, 0.004, 8, 48).rotateX(Math.PI / 2), 0x3f78b5, 0, 0.035, 0);
+  mesh(bowl, new THREE.CylinderGeometry(0.17, 0.17, 0.004, 32), 0xc9a273, 0, 0.002, 0);   // マット
+
+  // 器の中に、ばらばらの向きで山盛りにする
+  const heap = (parent, count, makeGeometry, colors) => {
+    const pieces = [];
+    for (let i = 0; i < count; i++) {
+      const r = Math.sqrt((i + 0.5) / count) * 0.072, a = i * 2.4;
+      const m = mesh(parent, makeGeometry(), colors[i % colors.length],
+        Math.cos(a) * r, 0.03 + (0.072 - r) * 0.35 + (i % 3) * 0.003, Math.sin(a) * r);
+      m.rotation.set(i * 1.7, i * 2.9, i * 0.8);
+      pieces.push(m);
+    }
+    return pieces;
+  };
+  const foods = {};
+  const serve = (id) => (foods[id] = { group: group(bowl), pieces: [] });
+  const kibble = serve('kibble');             // カリカリ
+  kibble.pieces = heap(kibble.group, 60, () => new THREE.TorusGeometry(0.008, 0.0055, 6, 10), [0x8a5a2c, 0xa46e36, 0x6f4522, 0xb98245]);
+  const tuna = serve('tuna');                 // まぐろ缶（ほぐし身と缶）
+  tuna.pieces = heap(tuna.group, 45, () => new THREE.DodecahedronGeometry(0.014).scale(1.5, 0.55, 0.9), [0xd98a80, 0xc9716c, 0xe6a596]);
+  mesh(tuna.group, new THREE.CylinderGeometry(0.045, 0.045, 0.045, 32, 1, true), 0x2f6fb0, -0.15, 0.028, 0.02).material.side = THREE.DoubleSide;
+  for (const y of [0.007, 0.05]) mesh(tuna.group, new THREE.TorusGeometry(0.045, 0.004, 8, 32).rotateX(Math.PI / 2), 0xd8dde2, -0.15, y, 0.02);
+  mesh(tuna.group, new THREE.CylinderGeometry(0.044, 0.044, 0.003, 32), 0xbfc5cc, -0.15, 0.007, 0.02);
+  const treat = serve('treat');               // とくせいごはん（鮭、えび、たまご、葉っぱ）
+  treat.pieces = [
+    ...heap(treat.group, 24, () => new THREE.SphereGeometry(0.013, 8, 6), [0xf6f0dc, 0xefe6cc]),
+    ...[[-0.03, -0.02, 0.4], [0.02, -0.035, -0.5]].map(([x, z, ry]) => {
+      const salmon = mesh(treat.group, new THREE.CapsuleGeometry(0.017, 0.045, 4, 12).rotateZ(Math.PI / 2).scale(1, 0.55, 1.2), 0xf08a5a, x, 0.066, z);
+      salmon.rotation.y = ry;
+      return salmon;
+    }),
+    ...[[0.035, 0.02], [0.005, 0.042]].map(([x, z]) => {
+      const shrimp = mesh(treat.group, new THREE.TorusGeometry(0.018, 0.008, 8, 16, Math.PI * 1.4), 0xff9a6a, x, 0.066, z);
+      shrimp.rotation.x = -Math.PI / 2;
+      return shrimp;
+    }),
+    ...[[-0.035, 0.025], [-0.02, 0.045], [-0.045, 0.005]].map(([x, z]) => mesh(treat.group, new THREE.BoxGeometry(0.017, 0.015, 0.017), 0xf7cf3d, x, 0.064, z)),
+    mesh(treat.group, new THREE.SphereGeometry(0.016, 10, 8).scale(1.5, 0.2, 0.8), 0x4f9a48, 0.005, 0.078, 0),
+  ];
+  let meal = null;
+  let eatTime = 0;
+  const EAT_SECONDS = 6;                      // 食べ終わるまでの時間
+  function serveFood(id) {
+    meal = foods[id];
+    eatTime = 0;
+    for (const key in foods) foods[key].group.visible = key === id;
+    for (const piece of meal.pieces) piece.visible = true;
   }
 
   const post = group(scene);                  // 爪とぎの柱（いつも置いてある）
@@ -90,7 +138,6 @@ export function createExtras({ scene, game, onSelect, onClaw, takeFood }) {
     game.appendChild(b);
     return b;
   };
-  let opened = false;
   let carrying = false;
   let pickTime = 0;
   let kind = null;                             // くわえる魚の種類
@@ -112,7 +159,7 @@ export function createExtras({ scene, game, onSelect, onClaw, takeFood }) {
   const say = (text) => { note.textContent = text; note.style.display = 'block'; noteTime = 3; };
 
   const clawButton = document.createElement('button');
-  clawButton.style.cssText = 'position:absolute;left:50%;bottom:170px;transform:translateX(-50%);z-index:4;display:none;padding:12px 18px;border-radius:12px;font-size:15px;white-space:nowrap;';
+  clawButton.style.cssText = 'position:absolute;left:50%;bottom:170px;transform:translateX(-50%);z-index:7;display:none;padding:12px 18px;border-radius:12px;font-size:15px;white-space:nowrap;';
   clawButton.textContent = '🐾 爪とぎする';
   game.appendChild(clawButton);
   let nearPost = false;
@@ -120,9 +167,8 @@ export function createExtras({ scene, game, onSelect, onClaw, takeFood }) {
   clawButton.addEventListener('click', useClaw);
   window.addEventListener('keydown', (e) => { if (e.code === 'KeyG' && !e.repeat) useClaw(); });
 
-  const list = [['ごはん', 'eat'], ['魚くわえ', 'pickup']].map(
+  const buttons = [['ごはん', 'eat'], ['魚くわえ', 'pickup']].map(
     ([label, name], i) => button(label, 242 + i * 52, () => {
-      opened = false;
       if (name === 'pickup' && carrying) { carrying = false; return; }   // もう一度押すと放す
       pickTime = 0;
       if (name === 'pickup') {
@@ -132,13 +178,12 @@ export function createExtras({ scene, game, onSelect, onClaw, takeFood }) {
         onSelect(name, () => {                 // 食べ始める時だけ1つ使う
           const food = takeFood();
           if (!food) { say('ごはんがないよ。そうちゃんマートのレジで買ってね'); return false; }
-          for (const piece of kibble) piece.material.color.set(food.color);
+          serveFood(food.id);
           say(`${food.name} を食べるよ`);
           return true;
         });
       }
     }));
-  const menu = button('しぐさ ＋', 190, () => { opened = !opened; });
 
   // ===== 毎フレーム =====
   const left = new THREE.Vector3();
@@ -147,8 +192,16 @@ export function createExtras({ scene, game, onSelect, onClaw, takeFood }) {
   let time = 0;
 
   function update(delta, cat, height, pose, playing) {
-    menu.style.display = playing ? 'block' : 'none';
-    for (const b of list) b.style.display = playing && opened ? 'block' : 'none';
+    if (pose === 'eat' && meal) {             // だんだん減って、時間がたつと食べ終わる
+      eatTime += delta;
+      const left = Math.ceil(meal.pieces.length * (1 - eatTime / EAT_SECONDS));
+      meal.pieces.forEach((piece, i) => { piece.visible = i < left; });
+      if (eatTime >= EAT_SECONDS) {
+        meal = null;
+        say('ごちそうさま！');
+        onAte();
+      }
+    }
     time += delta;
     noteTime -= delta;
     if (noteTime <= 0) note.style.display = 'none';
@@ -195,5 +248,5 @@ export function createExtras({ scene, game, onSelect, onClaw, takeFood }) {
 
   const carry = (f) => { setFish(f); carrying = true; };
 
-  return { dressUp, update, carry, setFish, say, bite: (on) => { biting = on; } };
+  return { buttons, dressUp, update, carry, setFish, say, bite: (on) => { biting = on; } };
 }
