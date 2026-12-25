@@ -95,26 +95,6 @@ export function createFishing({ scene, game, sit, stand, onCarry, onBite, onCatc
     }
   }
 
-  const canvas = document.createElement('canvas');                      // 看板
-  canvas.width = 256;
-  canvas.height = 96;
-  const c = canvas.getContext('2d');
-  c.fillStyle = '#fff4e0';
-  c.fillRect(0, 0, 256, 96);
-  c.fillStyle = '#26332d';
-  c.font = 'bold 40px sans-serif';
-  c.textAlign = 'center';
-  c.textBaseline = 'middle';
-  c.fillText('そうちゃん池', 128, 50);
-  const map = new THREE.CanvasTexture(canvas);
-  map.colorSpace = THREE.SRGBColorSpace;
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(2, 0.75), new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide }));
-  sign.position.set(X + W / 2 + 1, 1.3, Z);
-  sign.rotation.y = Math.PI / 2;
-  scene.add(sign);
-  box(0.08, 1, 0.08, 0x6e4a2c, X + W / 2 + 1, 0.5, Z);
-  block(X + W / 2 + 1, Z, 0.2, 0.2);
-
   // 切り株の椅子（手前と奥に3つずつ）。x, z はそうちゃんが座る位置
   const chairs = [];
   for (const [z, angle] of [[Z - D / 2 - 0.4, 0], [Z + D / 2 + 0.4, Math.PI]]) {
