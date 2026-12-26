@@ -7,7 +7,7 @@ const S = 0, N = Math.PI, W = -Math.PI / 2;
 const row = (xs, z, a) => xs.map((x) => [x, z, a]);
 const WEST = [-11, -20, -29, -38], EAST = [11, 20, 29, 38];
 const LOTS = [
-  ...row(WEST, 11, N), ...row(WEST, 22, S), ...row(WEST, 36, N),
+  ...row([-29, -38], 11, N), ...row([-29, -38], 22, S), ...row([-29, -38], 36, N), ...row([-11, -20], 40, N),
   ...row(WEST, -28, S), ...row(WEST, -39, S), ...row([-29, -38], -11, S),
   ...row(EAST, -28, S), ...row(EAST, -39, S), [40, -11, S],
   ...row(EAST, 36, N), [40, 11, W], [40, 22, W],
