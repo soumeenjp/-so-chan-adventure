@@ -17,12 +17,12 @@ const LOTS = [
 // メインストリートの商店 [x, z, 向き, 名前, 色]
 const SHOPS = [
   [-27, -9, S, 'パン屋', 0xc9783f], [-42, -9, S, '花屋', 0xd9668a], [40, -9, S, 'カフェ', 0x6f4e37],
-  [-27.3, 9, N, '八百屋', 0x4f8a45], [-34, 9, N, '本屋', 0x3f5f8a], [-41, 9, N, '魚屋', 0x2f7f95], [39.5, 9, N, 'おもちゃ屋', 0xc7402f],
+  [-27.3, 9, N, '八百屋', 0x4f8a45], [-34, 9, N, '本屋', 0x3f5f8a], [-41, 9, N, '魚屋', 0x2f7f95], [39.5, 9, N, 'おもちゃ屋', 0xc7402f], [-34.5, -9, S, '文具屋', 0x5a5fa8],
 ];
-// 路地 [中心x, 中心z, 幅, 奥行]
+// 道路 [中心x, 中心z, 幅, 奥行]（家の生け垣のすぐ前を通す）
 const LANES = [
-  [-34, 26, 23, 2.2], [-23.5, 16, 1.8, 20], [-24.25, 40.8, 41.5, 2.2],
-  [0, -36, 90, 2.2], [24.25, 37.8, 41.5, 2.2],
+  [-34, 26, 23, 2.4], [-23.5, 16, 1.8, 20], [-24.25, 40.65, 41.5, 2.4],
+  [0, -36.05, 90, 3], [24.25, 37.8, 41.5, 2.6], [35.2, 17.9, 2.4, 23.8],
 ];
 
 const WALLS = [0xf3e3c3, 0xe9c9b5, 0xcfe0d4, 0xd5dcea, 0xf4efe6, 0xe8d38a, 0xb9785c];
@@ -190,10 +190,29 @@ export function buildHouses(scene, block, surface) {
       add(k % 2 ? WHITE : color, new THREE.BoxGeometry(0.47, 0.07, 0.9).rotateX(0.32), -2.115 + k * 0.47, 1.9, F + 0.4);
     }
     for (const x of [-1.3, 1.3]) window_(0, x, h - 0.65, F);
-    for (let k = 0; k < 6; k++) {                                 // 店先の品物
-      box(WOOD, 0.4, 0.25, 0.35, -1.8 + k * 0.45, 0.125, F + 0.4);
-      ball(FLOWERS[(i + k) % 4], 0.12, -1.8 + k * 0.45, 0.33, F + 0.4);
+    // 柱、軒、かわらのひさし、ランプ、立て看板
+    for (const s of [-1, 1]) {
+      box(WHITE, 0.18, h, 0.18, s * w / 2, h / 2, F);
+      box(0x2c3034, 0.06, 0.06, 0.28, s * 2.05, 2.55, F + 0.14);
+      ball(0xfff0c0, 0.14, s * 2.05, 2.42, F + 0.27);
     }
+    box(WHITE, w + 0.35, 0.1, d + 0.35, 0, h - 0.05, 0);
+    add(ROOFS[i % ROOFS.length], new THREE.BoxGeometry(w + 0.5, 0.1, 0.8).rotateX(0.45), 0, h + 0.1, F + 0.2);
+    for (let k = 0; k <= 12; k++) add(ROOFS[i % ROOFS.length], new THREE.CylinderGeometry(0.06, 0.06, 0.82, 8).rotateX(Math.PI / 2 + 0.45), -2.7 + k * 0.45, h + 0.15, F + 0.2);
+    box(WOOD, 3.3, 0.1, 0.2, 0, h - 1.15, F + 0.1);
+    box(color, 3.45, 0.74, 0.05, 0, 2.38, F + 0.02);
+    box(WOOD, 0.5, 0.65, 0.06, 2.25, 0.33, F + 0.55);
+    box(WHITE, 0.38, 0.45, 0.02, 2.25, 0.37, F + 0.59);
+    // 店ごとの品物
+    const oval = (c, x, y, z, sx, sy, sz) => add(c, new THREE.SphereGeometry(1, 10, 8).scale(sx, sy, sz), x, y, z);
+    const table = (top) => { box(WOOD, 2.7, 0.08, 0.6, -0.7, 0.45, F + 0.45); for (const x of [-1.95, 0.55]) box(WOOD, 0.08, 0.45, 0.5, x, 0.22, F + 0.45); box(top, 2.6, 0.05, 0.52, -0.7, 0.51, F + 0.45); };
+    const each = (n, f) => { for (let k = 0; k < n; k++) f(k, -1.85 + k * 2.3 / (n - 1)); };
+    if (name === 'パン屋') { table(0xf4e3c1); each(8, (k, x) => { oval(0xc98a43, x, 0.63, F + 0.35, 0.13, 0.09, 0.09); oval(0xe0a85a, x, 0.62, F + 0.6, 0.09, 0.07, 0.09); }); }
+    else if (name === '魚屋') { table(0xe6f6fb); each(6, (k, x) => { const c = [0x6f9ab8, 0xe4655f, 0x8fa9bd][k % 3]; oval(c, x, 0.6, F + 0.45, 0.07, 0.05, 0.19); add(c, new THREE.ConeGeometry(0.08, 0.13, 3).rotateX(Math.PI / 2).scale(1, 0.3, 1), x, 0.59, F + 0.69); }); }
+    else if (name === '八百屋') { table(0x8a6240); each(6, (k, x) => { for (let j = 0; j < 5; j++) ball([0xe0433a, 0xf08a3c, 0x5a9a3f, 0xf6d348, 0x7b4a8a, 0xf7f3ee][k], 0.09, x + (j % 2) * 0.12 - 0.06, 0.62 + (j === 4 ? 0.1 : 0), F + 0.3 + Math.floor(j / 2) * 0.14); }); }
+    else if (name === '花屋') { each(7, (k, x) => { add(0x8d9296, new THREE.CylinderGeometry(0.14, 0.1, 0.34, 10), x, 0.17, F + 0.45); for (let j = 0; j < 5; j++) ball(FLOWERS[(k + j) % 4], 0.07, x + Math.cos(j * 1.26) * 0.1, 0.5 + (j % 2) * 0.07, F + 0.45 + Math.sin(j * 1.26) * 0.1); ball(GREEN, 0.11, x, 0.4, F + 0.45); }); }
+    else if (name === 'カフェ') { for (const x of [-1.5, 0.3]) { add(WHITE, new THREE.CylinderGeometry(0.36, 0.36, 0.05, 16), x, 0.55, F + 0.75); box(0x2c3034, 0.06, 1.4, 0.06, x, 0.7, F + 0.75); add(x < 0 ? 0xc7402f : WHITE, new THREE.ConeGeometry(0.65, 0.3, 10), x, 1.5, F + 0.75); for (const s of [-0.5, 0.5]) box(WOOD, 0.24, 0.32, 0.24, x + s, 0.16, F + 0.75); } }
+    else { table(WHITE); each(9, (k, x) => { const c = FLOWERS[k % 4]; if (name === '本屋') box(c, 0.18, 0.3, 0.22, x, 0.68, F + 0.45); else if (name === '文具屋') { box(WOOD, 0.14, 0.14, 0.14, x, 0.6, F + 0.45); box(c, 0.03, 0.3, 0.03, x, 0.76, F + 0.45); } else if (k % 2) ball(c, 0.13, x, 0.67, F + 0.45); else { box(c, 0.2, 0.2, 0.2, x, 0.63, F + 0.45); box(FLOWERS[(k + 1) % 4], 0.14, 0.14, 0.14, x, 0.8, F + 0.45); } }); }
     const cv = document.createElement('canvas');
     cv.width = 384; cv.height = 72;
     const t = cv.getContext('2d');
@@ -213,17 +232,21 @@ export function buildHouses(scene, block, surface) {
 
   // ===== 路地と街灯 =====
   place = new THREE.Matrix4();
-  for (const [x, z, w, d] of LANES) {
-    box(0xa8a196, w, 0.012, d, x, 0.008, z);
-    const across = w > d;
-    for (let k = 4; k < Math.max(w, d); k += 9) {
-      const lx = across ? x - w / 2 + k : x + 0.8, lz = across ? z + 0.95 : z - d / 2 + k;
+  LANES.forEach(([x, z, w, d], n) => {
+    const across = w > d, len = Math.max(w, d), half = Math.min(w, d) / 2;
+    const strip = (c, along, side, l, s, y) => box(c, across ? l : s, 0.01, across ? s : l,
+      across ? x + along : x + side, y, across ? z + side : z + along);
+    strip(0x4a4a50, 0, 0, len, half * 2, 0.008 + n * 0.0004);
+    for (const s of [-1, 1]) strip(WHITE, 0, s * (half - 0.1), len, 0.07, 0.016);
+    for (let k = -len / 2 + 1; k < len / 2 - 0.5; k += 2) strip(0xd6a53a, k, 0, 0.9, 0.07, 0.017);
+    for (let k = 4; k < len; k += 9) {                            // 街灯
+      const lx = across ? x - len / 2 + k : x + half + 0.08, lz = across ? z + half + 0.05 : z - len / 2 + k;
       if (Math.abs(lx) < 6) continue;
       box(0x2c3034, 0.08, 1.8, 0.08, lx, 0.9, lz);
       ball(0xfff0c0, 0.13, lx, 1.87, lz);
       block(lx, lz, 0.1, 0.1);
     }
-  }
+  });
 
   for (const [color, list] of parts) {
     const mesh = new THREE.Mesh(mergeGeometries(list),
