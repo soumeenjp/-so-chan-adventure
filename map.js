@@ -264,7 +264,7 @@ export function buildMap(scene) {
   swings(scene);
   loadMart(scene);
   cameraBlockers.push(...buildHouse(scene, block, surface));
-    cameraBlockers.push(...buildHouses(scene, block, surface));
+  cameraBlockers.push(...buildHouses(scene, block, surface));
 }
 
 // ===== そうちゃんマート =====
@@ -315,20 +315,23 @@ export function updateMap(delta, position) {
 
 const RADIUS = 0.13;   // そうちゃんの当たり判定の大きさ
 
-const STEP = 0.36;
-const BODY = 0.4;      // そうちゃんの背の高さ      // この高さまでは歩いて上がれる
+const STEP = 0.36;     // この高さまでは歩いて上がれる
+const BODY = 0.4;      // そうちゃんの背の高さ
 
 const inside = (c, x, z, r = RADIUS) =>
   x > c.x1 - r && x < c.x2 + r && z > c.z1 - r && z < c.z2 + r;
-const heightOf = (s, x) =>
-  s.y + (s.y2 - s.y) * THREE.MathUtils.clamp((x - s.x1) / (s.x2 - s.x1), 0, 1);
+// alongZ の坂は z2 側から z1 側へ上る
+const heightOf = (s, x, z) => {
+  const t = s.alongZ ? (s.z2 - z) / (s.z2 - s.z1) : (x - s.x1) / (s.x2 - s.x1);
+  return s.y + (s.y2 - s.y) * THREE.MathUtils.clamp(t, 0, 1);
+};
 
 // 足の高さ y のときに、(x, z) で立てる面
 export function floorAt(x, z, y) {
   let best = { height: 0, slide: false };
   for (const s of surfaces) {
     if (!inside(s, x, z, 0.1)) continue;
-    const height = heightOf(s, x);
+    const height = heightOf(s, x, z);
     if (height <= y + STEP && height > best.height) best = { height, slide: s.slide };
   }
   return best;
@@ -342,6 +345,6 @@ export function isBlocked(fromX, fromZ, x, z, y, crawling) {
     inside(c, x, z) && !inside(c, fromX, fromZ));
   // 高すぎる台の横からは入れない
   const tooHigh = surfaces.some((s) =>
-    inside(s, x, z, 0.1) && !inside(s, fromX, fromZ, 0.1) && heightOf(s, x) > y + STEP && y + BODY > s.base);
+    inside(s, x, z, 0.1) && !inside(s, fromX, fromZ, 0.1) && heightOf(s, x, z) > y + STEP && y + BODY > s.base);
   return wall || tooHigh;
 }
