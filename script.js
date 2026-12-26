@@ -8,6 +8,7 @@ import { createSwing } from './swing.js';
 import { createExtras, EXTRA_POSES } from './actions.js';
 import { createFishing, FISH } from './fishing.js';
 import { createAchievements } from './achievements.js';
+import { createArcade } from './arcade.js';
 
 // ===== 調整用 =====
 const CAT_SCALE = 0.22;                                  // そうちゃんの大きさ（現実の猫くらい）
@@ -161,7 +162,14 @@ const fishing = createFishing({
     if (Object.keys(record).length >= FISH.length) achievements.unlock('allFish');
   },
 });
-const busy = () => pc.isOpen() || swing.isActive() || fishing.isActive() || achievements.isOpen();
+const arcade = createArcade({
+  scene, game,
+  spend: (n) => pc.spend(n),
+  achieve: (id) => achievements.unlock(id),
+  onOpen: () => { releaseStick(); for (const code in keys) keys[code] = false; },
+});
+const busy = () => pc.isOpen() || swing.isActive() || fishing.isActive() || achievements.isOpen() || arcade.isOpen();
+
 const lastFish = fishing.last();
 if (lastFish) extras.setFish(lastFish);
 
@@ -759,6 +767,7 @@ function animate() {
     achievements.update(delta, soChan.position, height, playing && !busy());
     pc.update(soChan.position, height, playing && !swing.isActive() && !fishing.isActive());
     sewer.update(delta, soChan.position, height, playing && !busy());
+    arcade.update(delta, soChan.position, height, playing && !busy());
   }
   updateCamera(delta);
   if (mixer) mixer.update(delta);
