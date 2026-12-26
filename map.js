@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 import { buildHouse } from './house.js';
+import { buildHouses } from './houses.js';
 
 export const cameraBlockers = [];
 const colliders = [];        // 通れない範囲
@@ -263,6 +264,7 @@ export function buildMap(scene) {
   swings(scene);
   loadMart(scene);
   cameraBlockers.push(...buildHouse(scene, block, surface));
+    cameraBlockers.push(...buildHouses(scene, block, surface));
 }
 
 // ===== そうちゃんマート =====
