@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { block, surface, cameraBlockers } from './map.js';
 
 // z は線路の位置。ホームはその南側
-const TOWN = { x: -33, z: -21.5, name: 'そうちゃん駅', next: '海へ行く' };
+const TOWN = { x: 18, z: -22, name: 'そうちゃん駅', next: '海へ行く' };
 const SEA = { x: 28, z: 95.5, name: 'うみべ駅', next: '街へもどる' };
 
 export function createTrain({ scene, game, teleport, onOpen }) {
@@ -77,19 +77,51 @@ export function createTrain({ scene, game, teleport, onOpen }) {
   }
   station(scene, TOWN);
 
-  // ===== 駅舎（メインストリート側） =====
-  const hall = box(scene, 8, 3.2, 3.6, 0xe9d8b4, -34.5, 1.6, -13.4);
-  cameraBlockers.push(hall);
-  block(-34.5, -13.4, 8, 3.6);
-  box(scene, 8.6, 0.3, 4.2, 0x9c4a3a, -34.5, 3.35, -13.4);
-  box(scene, 2.6, 1.6, 3.8, 0xe9d8b4, -34.5, 4.1, -13.4);
-  mesh(scene, new THREE.ConeGeometry(2.4, 1.2, 4).rotateY(Math.PI / 4), 0x9c4a3a, -34.5, 5.5, -13.4);
-  rod(scene, 0.55, 0.55, 0.08, 0xffffff, -34.5, 4.2, -11.46).rotation.x = Math.PI / 2;   // 時計
-  box(scene, 0.07, 0.4, 0.03, 0x222222, -34.5, 4.37, -11.4);
-  box(scene, 0.3, 0.07, 0.03, 0x222222, -34.37, 4.2, -11.4);
-  box(scene, 2.2, 2, 0.1, 0x3b5560, -34.5, 1, -11.58);                                   // 入口
-  for (const dx of [-3, -1.9, 1.9, 3]) box(scene, 0.8, 1.1, 0.08, 0x86b8d6, -34.5 + dx, 1.6, -11.58);
-  box(scene, 8, 0.012, 5, 0xc9c2b4, -34.5, 0.01, -9.1);                                  // 駅前広場
+  // ===== 橋の上の駅舎（線路をまたぐ大きな建物と時計塔） =====
+  const Z = TOWN.z;
+  const big = (w, h, d, color, x, y, z) => box(scene, w, h, d, color, x, y, z);
+  cameraBlockers.push(big(12, 2.4, 10.4, 0xf1e3c4, 13, 4.8, Z));
+  big(12.5, 0.25, 10.9, 0x8a3b2f, 13, 3.55, Z);
+  big(12.6, 0.3, 11, 0x8a3b2f, 13, 6.15, Z);
+  mesh(scene, new THREE.ConeGeometry(Math.SQRT1_2, 1, 4).rotateY(Math.PI / 4), 0xb4533f, 13, 7.3, Z).scale.set(12.6, 2, 11);
+  for (const x of [7.4, 13, 18.6]) for (const s of [-1, 1]) {
+    big(0.4, 3.5, 0.4, 0x8a3b2f, x, 1.75, Z + s * 4.85);
+    block(x, Z + s * 4.85, 0.4, 0.4);
+  }
+  for (let x = 8.2; x <= 18; x += 1.4) for (const s of [-1, 1]) {      // 南北の窓
+    big(1.1, 1.3, 0.08, 0x86b8d6, x, 4.7, Z + s * 5.22);
+    big(0.06, 1.3, 0.12, 0xffffff, x, 4.7, Z + s * 5.22);
+  }
+  // 時計塔（道路側）
+  big(2.6, 5, 2.6, 0xf1e3c4, 8.2, 8.4, Z);
+  big(3, 0.25, 3, 0x8a3b2f, 8.2, 11, Z);
+  mesh(scene, new THREE.ConeGeometry(2.3, 2.2, 4).rotateY(Math.PI / 4), 0xb4533f, 8.2, 12.2, Z);
+  ball(scene, 0.2, 0xf2c230, 8.2, 13.45, Z);
+  for (const [dx, dz, ry] of [[-1.34, 0, -Math.PI / 2], [0, 1.34, 0]]) {
+    const clock = new THREE.Group();
+    clock.position.set(8.2 + dx, 9.6, Z + dz);
+    clock.rotation.y = ry;
+    scene.add(clock);
+    rod(clock, 0.85, 0.85, 0.06, 0x3a2a20, 0, 0, 0).rotation.x = Math.PI / 2;
+    rod(clock, 0.72, 0.72, 0.08, 0xffffff, 0, 0, 0.02).rotation.x = Math.PI / 2;
+    box(clock, 0.08, 0.5, 0.03, 0x222222, 0, 0.22, 0.08);
+    box(clock, 0.36, 0.08, 0.03, 0x222222, 0.16, 0, 0.08);
+  }
+  // 大きな駅名看板
+  const plateCanvas = document.createElement('canvas');
+  plateCanvas.width = 512; plateCanvas.height = 128;
+  const b = plateCanvas.getContext('2d');
+  b.fillStyle = '#2f6f66'; b.fillRect(0, 0, 512, 128);
+  b.fillStyle = '#fff'; b.font = 'bold 72px sans-serif'; b.textAlign = 'center';
+  b.fillText('🚉 そうちゃん駅', 256, 90, 490);
+  const boardMaterial = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(plateCanvas) });
+  for (const [x, z, ry] of [[6.93, Z + 2.9, -Math.PI / 2], [14.5, Z + 5.3, 0]]) {
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.1), boardMaterial);
+    plate.position.set(x, x < 7 ? 4.8 : 5.75, z);
+    plate.rotation.y = ry;
+    scene.add(plate);
+  }
+  big(2, 0.012, 11, 0xc9c2b4, 5, 0.014, Z);                            // 駅前の入口
   // ===== 踏切（道路と線路の交わる所） =====
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     const x = sx * 3.8, z = TOWN.z + sz * 1.6;
