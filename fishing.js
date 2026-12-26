@@ -1,6 +1,7 @@
 // 池と魚釣りゲーム
 import * as THREE from 'three';
 import { block } from './map.js';
+import { makeFish } from './fish.js';
 
 export const FISH = [
   // weight: 出やすさ / hard: 引きの強さ / long, fat, size: 形
@@ -74,14 +75,9 @@ export function createFishing({ scene, game, sit, stand, onCarry, onBite, onCatc
     const reed = solid(new THREE.ConeGeometry(0.035, h, 5), 0x6f9a3c, x, h / 2, z);
     reed.rotation.z = Math.sin(i) * 0.18;
   }
-  const swimmers = [0xf07030, 0xf2f2ee, 0xe0432f, 0xf0b030, 0xf07030].map((color, i) => {   // 泳ぐコイ
-    const koi = new THREE.Group();
-    const look = { transparent: true, opacity: 0.75 };
-    for (const [geometry, x] of [[new THREE.SphereGeometry(0.11, 12, 8).scale(2, 0.15, 0.7), 0], [new THREE.ConeGeometry(0.09, 0.14, 3).rotateZ(-Math.PI / 2).scale(1, 0.15, 1), -0.27]]) {
-      const part = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color, ...look }));
-      part.position.x = x;
-      koi.add(part);
-    }
+    const swimmers = [0xf07030, 0xf2f2ee, 0xe0432f, 0xf0b030, 0xf07030].map((color, i) => {
+    const koi = makeFish(0.11, color);
+    koi.scale.y = 0.3;
     scene.add(koi);
     return { koi, rx: 1.4 + i * 0.6, rz: 1 + i * 0.4, speed: (i % 2 ? 1 : -1) * (0.35 - i * 0.03), phase: i * 2.1 };
   });
