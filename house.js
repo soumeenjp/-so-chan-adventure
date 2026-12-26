@@ -249,10 +249,11 @@ export function buildHouse(scene, block, surface) {
   wall(F, 'x', 4.8, 8.4, 12);
 
   // ===== 階段と手すり =====
-  for   surface(X0 + 7.7, Z0 + 4.15, 1.4, 3, 0, F).alongZ = true;   // なめらかな坂(let i = 1; i <= 10; i++) {
-    const z = 5.65 - 0.3 * i;
-    box(7.7, 0, z, 1.3, 0.27 * i, 0.3, 0xa87748);
-  }
+surface(X0 + 7.7, Z0 + 4.15, 1.4, 3, 0, F).alongZ = true; // なめらかな坂
+for (let i = 1; i <= 10; i++) {
+  const z = 5.65 - 0.3 * i;
+  box(7.7, 0, z, 1.3, 0.27 * i, 0.3, 0xa87748);
+}
   box(7, F, 4, 0.08, 0.9, 3, 0x7a5232);
   barrier(F, 7, 4, 0.1, 3, 0.9);
   box(7.7, F, 5.5, 1.4, 0.9, 0.08, 0x7a5232);
