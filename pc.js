@@ -378,5 +378,6 @@ export function createPC(game, onOpen, achieve = () => {}) {
     return food;
   };
 
-  return { dressUp, update, addKoka, addCoins, takeFood, isOpen: () => open };
-}
+    const spend = (n) => { if (save.coins < n) return false; save.coins -= n; store(); return true; };
+
+  return { dressUp, update, addKoka, addCoins, spend, takeFood, isOpen: () => open };
