@@ -1,6 +1,6 @@
 // 駅と電車、海辺のステージ
 import * as THREE from 'three';
-import { block, surface } from './map.js';
+import { block, surface, cameraBlockers } from './map.js';
 
 // z は線路の位置。ホームはその南側
 const TOWN = { x: -33, z: -21.5, name: 'そうちゃん駅', next: '海へ行く' };
@@ -21,35 +21,48 @@ export function createTrain({ scene, game, teleport, onOpen }) {
   const ball = (parent, r, color, x, y, z) => mesh(parent, new THREE.SphereGeometry(r, 14, 10), color, x, y, z);
 
   function station(parent, { x, z, name }) {
-    // 線路
-    box(parent, 21, 0.03, 2, 0x7b756c, x, 0.015, z);
-    for (let i = -17; i <= 17; i++) box(parent, 0.22, 0.04, 1.6, 0x6b4a32, x + i * 0.6, 0.045, z);
-    for (const s of [-0.55, 0.55]) box(parent, 21, 0.07, 0.08, 0x9aa3a6, x, 0.09, z + s);
-    // 電車（3両）
-    for (const i of [-1, 0, 1]) {
+    // 線路（端のトンネルまで続く）
+    const mid = x === TOWN.x ? 0 : x;
+    box(parent, 100, 0.03, 2, 0x7b756c, mid, 0.015, z);
+    const ties = new THREE.InstancedMesh(new THREE.BoxGeometry(0.22, 0.04, 1.6), mat(0x6b4a32), 164);
+    const m4 = new THREE.Matrix4();
+    for (let i = 0; i < 164; i++) ties.setMatrixAt(i, m4.makeTranslation(mid - 49 + i * 0.6, 0.045, z));
+    parent.add(ties);
+    for (const s of [-0.55, 0.55]) box(parent, 100, 0.07, 0.08, 0x9aa3a6, mid, 0.09, z + s);
+    for (const s of [-1, 1]) {                                    // トンネル
+      const tx = mid + s * 49.5;
+      box(parent, 1.4, 3.2, 4, 0x8d8880, tx, 1.6, z);
+      box(parent, 1.45, 2.4, 2.1, 0x141416, tx - s * 0.02, 1.2, z);
+    }
+    // 電車（5両）
+    for (const i of [-2, -1, 0, 1, 2]) {
       const cx = x + i * 3.9;
       box(parent, 3.7, 1.5, 1.6, 0xf4efe2, cx, 1.15, z);
       box(parent, 3.72, 0.22, 1.62, 0x2f9e8f, cx, 0.8, z);
       box(parent, 3.6, 0.18, 1.45, 0x2f6f78, cx, 1.99, z);
       for (const dx of [-1.3, -0.65, 0.65, 1.3]) box(parent, 0.48, 0.55, 1.63, 0x86b8d6, cx + dx, 1.38, z);
       box(parent, 0.55, 1.2, 1.64, 0xc9d0d8, cx, 1.05, z);
-      box(parent, 0.03, 1.2, 1.66, 0x55585e, cx, 1.05, z);
       for (const dx of [-1.25, 1.25]) for (const s of [-0.6, 0.6]) rod(parent, 0.25, 0.25, 0.14, 0x222428, cx + dx, 0.34, z + s).rotation.x = Math.PI / 2;
     }
-    for (const s of [-1, 1]) ball(parent, 0.11, 0xfff2b0, x + s * 5.75, 0.8, z + 0.5);
-    block(x, z, 11.6, 1.7);
-    // ホーム、屋根、ベンチ、駅名
-    box(parent, 14, 0.3, 2.8, 0xb9b4aa, x, 0.15, z + 2.6);
-    box(parent, 14, 0.01, 0.18, 0xf2c230, x, 0.306, z + 1.45);
-    surface(x, z + 2.6, 14, 2.8, 0.3);
-    for (const dx of [-5, 0, 5]) {
-      rod(parent, 0.07, 0.07, 2.4, 0x3d5a55, x + dx, 1.5, z + 3.8);
-      block(x + dx, z + 3.8, 0.16, 0.16);
-    }
-    box(parent, 11.5, 0.14, 2, 0x9c4a3a, x, 2.75, z + 3.3);
-    for (const dx of [-2.5, 2.5]) {
-      box(parent, 1.6, 0.1, 0.45, 0x8a5c3a, x + dx, 0.6, z + 3.6);
-      box(parent, 1.6, 0.4, 0.08, 0x8a5c3a, x + dx, 0.9, z + 3.84);
+    for (const s of [-1, 1]) ball(parent, 0.11, 0xfff2b0, x + s * 9.65, 0.8, z + 0.5);
+    block(x, z, 19.5, 1.7);
+    // ホーム（town は両側）、屋根、ベンチ、自動販売機
+    for (const side of x === TOWN.x ? [1, -1] : [1]) {
+      const pz = z + side * 3.1;
+      box(parent, 24, 0.3, 3.8, 0xb9b4aa, x, 0.15, pz);
+      box(parent, 24, 0.01, 0.18, 0xf2c230, x, 0.306, z + side * 1.45);
+      surface(x, pz, 24, 3.8, 0.3);
+      for (const dx of [-9, -4.5, 0, 4.5, 9]) {
+        rod(parent, 0.07, 0.07, 2.6, 0x3d5a55, x + dx, 1.6, z + side * 4.2);
+        block(x + dx, z + side * 4.2, 0.16, 0.16);
+      }
+      box(parent, 20, 0.14, 2.4, 0x9c4a3a, x, 2.95, z + side * 3.6);
+      for (const dx of [-6.7, -2.2, 2.2, 6.7]) {
+        box(parent, 1.6, 0.1, 0.45, 0x8a5c3a, x + dx, 0.6, z + side * 4.3);
+        box(parent, 1.6, 0.4, 0.08, 0x8a5c3a, x + dx, 0.9, z + side * 4.55);
+      }
+      box(parent, 0.8, 1.5, 0.6, 0xc7402f, x + 11, 1.05, z + side * 4.4);
+      block(x + 11, z + side * 4.4, 0.8, 0.6);
     }
     const c = document.createElement('canvas');
     c.width = 384; c.height = 96;
@@ -59,10 +72,32 @@ export function createTrain({ scene, game, teleport, onOpen }) {
     t.fillStyle = '#222'; t.font = 'bold 48px sans-serif'; t.textAlign = 'center';
     t.fillText(name, 192, 58);
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 0.7), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), side: THREE.DoubleSide }));
-    sign.position.set(x, 2.3, z + 4.32);
+    sign.position.set(x, 2.45, z + 4.8);
     parent.add(sign);
   }
   station(scene, TOWN);
+
+  // ===== 駅舎（メインストリート側） =====
+  const hall = box(scene, 8, 3.2, 3.6, 0xe9d8b4, -34.5, 1.6, -13.4);
+  cameraBlockers.push(hall);
+  block(-34.5, -13.4, 8, 3.6);
+  box(scene, 8.6, 0.3, 4.2, 0x9c4a3a, -34.5, 3.35, -13.4);
+  box(scene, 2.6, 1.6, 3.8, 0xe9d8b4, -34.5, 4.1, -13.4);
+  mesh(scene, new THREE.ConeGeometry(2.4, 1.2, 4).rotateY(Math.PI / 4), 0x9c4a3a, -34.5, 5.5, -13.4);
+  rod(scene, 0.55, 0.55, 0.08, 0xffffff, -34.5, 4.2, -11.46).rotation.x = Math.PI / 2;   // 時計
+  box(scene, 0.07, 0.4, 0.03, 0x222222, -34.5, 4.37, -11.4);
+  box(scene, 0.3, 0.07, 0.03, 0x222222, -34.37, 4.2, -11.4);
+  box(scene, 2.2, 2, 0.1, 0x3b5560, -34.5, 1, -11.58);                                   // 入口
+  for (const dx of [-3, -1.9, 1.9, 3]) box(scene, 0.8, 1.1, 0.08, 0x86b8d6, -34.5 + dx, 1.6, -11.58);
+  box(scene, 8, 0.012, 5, 0xc9c2b4, -34.5, 0.01, -9.1);                                  // 駅前広場
+  // ===== 踏切（道路と線路の交わる所） =====
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const x = sx * 3.8, z = TOWN.z + sz * 1.6;
+    for (let i = 0; i < 6; i++) rod(scene, 0.07, 0.07, 0.3, i % 2 ? 0x222222 : 0xf2c230, x, 0.15 + i * 0.3, z);
+    ball(scene, 0.13, 0xe0433a, x, 2.0, z);
+    box(scene, 0.07, 1.6, 0.07, 0xf2c230, x + sx * 0.25, 1.6, z);
+    block(x, z, 0.2, 0.2);
+  }
 
   // ===== 海辺（x 12〜44、z 92〜135） =====
   const beach = new THREE.Group();
@@ -166,7 +201,7 @@ export function createTrain({ scene, game, teleport, onOpen }) {
       if (timer > 2.2) { ride = null; fade.style.display = 'none'; }
     }
     near = playing && !ride && height < 0.6
-      ? [TOWN, SEA].find((s) => Math.abs(p.x - s.x) < 6 && p.z > s.z + 0.8 && p.z < s.z + 2.4) || null
+      ? [TOWN, SEA].find((s) => Math.abs(p.x - s.x) < 10 && p.z > s.z + 0.8 && p.z < s.z + 2.6) || null
       : null;
     button.style.display = near ? 'block' : 'none';
     if (near) button.textContent = `🚃 電車に乗って${near.next}`;
