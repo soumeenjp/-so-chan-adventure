@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { block, surface, cameraBlockers } from './map.js';
 
 // z は線路の位置。ホームはその南側
-const TOWN = { x: 18, z: -22, name: 'そうちゃん駅', next: '海へ行く' };
+const TOWN = { x: 18, z: -23.5, name: 'そうちゃん駅', next: '海へ行く' };
 const SEA = { x: 28, z: 95.5, name: 'うみべ駅', next: '街へもどる' };
 
 export function createTrain({ scene, game, teleport, onOpen }) {
