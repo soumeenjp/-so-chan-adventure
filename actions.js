@@ -18,15 +18,17 @@ export function createExtras({ scene, game, onSelect, onClaw, takeFood, onAte })
   };
   const box = (parent, w, h, d, color, x, y, z) => mesh(parent, new THREE.BoxGeometry(w, h, d), color, x, y, z);
   const group = (parent) => {
-    const g = new THREE.Group();
-    g.visible = false;
-    parent.add(g);
-    return g;
-  function fishModel(parent, size) {
-    const g = makeFish(size);
-    parent.add(g);
-    return g;
-  }
+  const g = new THREE.Group();
+  g.visible = false;
+  parent.add(g);
+  return g;
+};
+
+function fishModel(parent, size) {
+  const g = makeFish(size);
+  parent.add(g);
+  return g;
+}
 
   // ===== 道具（単位は約1m） =====
   const chair = group(scene);                 // 椅子と水おけ
