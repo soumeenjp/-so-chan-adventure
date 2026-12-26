@@ -1,6 +1,7 @@
 // 釣り・ごはん・爪とぎ・魚をくわえる（道具とボタン）
 import * as THREE from 'three';
 import { block } from './map.js';
+import { makeFish } from './fish.js';
 
 export const EXTRA_POSES = ['fish', 'eat', 'claw', 'pickup'];
 
@@ -21,13 +22,9 @@ export function createExtras({ scene, game, onSelect, onClaw, takeFood, onAte })
     g.visible = false;
     parent.add(g);
     return g;
-  };
-  function fishModel(parent, size) {          // 横向きの魚
-    const g = new THREE.Group();
+  function fishModel(parent, size) {
+    const g = makeFish(size);
     parent.add(g);
-    mesh(g, new THREE.SphereGeometry(size, 16, 10).scale(1.8, 0.75, 0.45), 0x6fa8c8);
-    mesh(g, new THREE.ConeGeometry(size * 0.75, size, 3).rotateZ(-Math.PI / 2).scale(1, 1, 0.3), 0x4f86a8, -size * 2.1, 0, 0);
-    mesh(g, new THREE.SphereGeometry(size * 0.14, 8, 6), 0x111111, size * 1.25, size * 0.2, size * 0.36);
     return g;
   }
 
