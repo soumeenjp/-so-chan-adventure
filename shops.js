@@ -3,10 +3,12 @@ import * as THREE from 'three';
 import { FISH } from './fishing.js';
 
 const COST = 2;                                   // ガチャ1回のコイン
-const PRICE = { medaka: 1, iwashi: 1, aji: 2, saba: 2, kingyo: 3, koi: 4, masu: 4, fugu: 5, unagi: 6, tai: 8, maguro: 12, gold: 50 };
+const PRICE = { medaka: 1, iwashi: 1, aji: 2, saba: 2, kingyo: 3, koi: 4, masu: 4, fugu: 5, unagi: 6, tai: 8, maguro: 12, gold: 50, kisu: 3, kasago: 4, hirame: 9, ika: 6, tako: 7, manbou: 30 };
 // 部品: [形, 色, x, y, z, 幅, 高さ, 奥行]  形 s:球 b:箱 c:円柱 k:円すい（単位cm）
-const eyes = (y, z) => [['s', 0x222222, -1.3, y, z, 0.8, 0.8, 0.5], ['s', 0x222222, 1.3, y, z, 0.8, 0.8, 0.5]];
-const cat = (body) => [['s', body, 0, 3.5, 0, 7, 7, 6], ['s', body, 0, 9, 0, 7, 6, 6], ['k', body, -2.3, 12.3, 0, 2.4, 2.6, 2], ['k', body, 2.3, 12.3, 0, 2.4, 2.6, 2], ...eyes(9.4, 3)];
+const eyes = (y, z) => [-1.3, 1.3].flatMap((x) => [['s', 0x222222, x, y, z, 1, 1.2, 0.6], ['s', 0xffffff, x - 0.2, y + 0.3, z + 0.35, 0.35, 0.35, 0.2]]);
+const cat = (body) => [['s', body, 0, 3.8, 0, 7, 7.4, 6], ['s', 0xfff6e8, 0, 3.4, 1.8, 4.4, 5, 3], ['s', body, 0, 9.2, 0, 7.6, 6.4, 6.4],
+  ...[-1, 1].flatMap((k) => [['k', body, k * 2.4, 12.4, 0, 2.8, 3, 2], ['k', 0xf5b0bc, k * 2.4, 12.2, 0.6, 1.5, 1.8, 1], ['s', body, k * 2, 1.2, 2.8, 2.4, 2, 3], ['s', 0xf59aa8, k * 2.5, 8.2, 2.7, 1.4, 0.8, 0.6]]),
+  ['s', 0xfff6e8, 0, 8.1, 2.9, 3, 2, 1.4], ['s', 0xd9668a, 0, 8.6, 3.6, 0.8, 0.6, 0.5], ['s', body, 3.8, 2.2, -2, 2, 2, 4], ['s', body, 4.6, 4, -2.8, 1.8, 3.4, 1.8], ...eyes(9.8, 2.9)];
 const SERIES = [
   { name: '冬', color: 0x6fb7e8, items: [
     ['雪だるま', '⛄', [['s', 0xffffff, 0, 4, 0, 8, 8, 8], ['s', 0xffffff, 0, 10, 0, 6, 6, 6], ...eyes(10.8, 2.8), ['k', 0xf08a3c, 0, 9.8, 4, 1.2, 1.2, 3], ['c', 0xc7402f, 0, 13.8, 0, 4, 2.5, 4]]],
@@ -39,16 +41,51 @@ const store = (key, value) => { try { localStorage.setItem(key, JSON.stringify(v
 export function createShops({ scene, game, spend, addCoins, onOpen }) {
   const figures = load('sochan-figures'), basket = load('sochan-basket');
   const shapes = {
-    s: new THREE.SphereGeometry(0.5, 16, 12), b: new THREE.BoxGeometry(1, 1, 1),
+    s: new THREE.SphereGeometry(0.5, 24, 18), b: new THREE.BoxGeometry(1, 1, 1),
     c: new THREE.CylinderGeometry(0.5, 0.5, 1, 16), k: new THREE.ConeGeometry(0.5, 1, 16),
   };
   const materials = {};
-  const mat = (color) => materials[color] ||= new THREE.MeshStandardMaterial({ color, roughness: 0.4 });
+  const mat = (color) => materials[color] ||= new THREE.MeshStandardMaterial({ color, roughness: 0.25 });
   const part = (parent, [shape, color, x, y, z, w, h, d], unit = 0.01) => {
     const m = new THREE.Mesh(shapes[shape], mat(color));
     m.position.set(x * unit, y * unit, z * unit);
     m.scale.set(w * unit, h * unit, d * unit);
     parent.add(m);
+  };
+  const figure = (s, i) => {                  // 2段の台座つきフィギュア
+    const g = new THREE.Group();
+    part(g, ['c', 0x2c3034, 0, 0.2, 0, 13, 0.8, 13]);
+    part(g, ['c', SERIES[s].color, 0, 0.9, 0, 12, 0.8, 12]);
+    for (const p of SERIES[s].items[i][2]) part(g, p);
+    return g;
+  };
+  let photos = null;
+  function photograph() {
+    photos = {};
+    const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+    renderer.setSize(256, 256);
+    const studio = new THREE.Scene();
+    const sun = new THREE.DirectionalLight(0xffffff, 1.8);
+    sun.position.set(-1, 2, 2);
+    studio.add(sun, new THREE.AmbientLight(0xffffff, 1.2));
+    const eye = new THREE.OrthographicCamera(-0.11, 0.11, 0.11, -0.11, 0.1, 5);
+    eye.position.set(0.5, 0.45, 2);
+    eye.lookAt(0, 0.085, 0);
+    SERIES.forEach((series, s) => series.items.forEach((_, i) => {
+      const g = figure(s, i);
+      studio.add(g);
+      renderer.render(studio, eye);
+      photos[`${s}-${i}`] = renderer.domElement.toDataURL();
+      studio.remove(g);
+    }));
+    renderer.dispose();
+    renderer.forceContextLoss();
+  }
+  const picture = (parent, key, size, hidden) => {
+    if (!photos) photograph();
+    const img = make('img', parent, `width:${size}px;height:${size}px;${hidden ? 'filter:brightness(0);opacity:.45;' : ''}`);
+    img.src = photos[key];
+    return img;
   };
   // そうちゃんの部屋のフィギュア棚（ぬいぐるみ棚の下）
   part(scene, ['b', 0x8a6240, -18.76, 3.06, -10.25, 0.26, 0.04, 2.3], 1);
@@ -57,12 +94,10 @@ export function createShops({ scene, game, spend, addCoins, onOpen }) {
     const key = `${s}-${i}`;
     if (placed.has(key)) return;
     placed.add(key);
-    const g = new THREE.Group();
+    const g = figure(s, i);
     g.position.set(-18.76, 3.08, -11.3 + (s * 4 + i) * 0.14);
     g.rotation.y = Math.PI / 2;
     g.scale.setScalar(0.75);
-    part(g, ['c', SERIES[s].color, 0, 0.5, 0, 12, 1, 12]);
-    for (const p of SERIES[s].items[i][2]) part(g, p);
     scene.add(g);
   }
   SERIES.forEach((series, s) => series.items.forEach((_, i) => { if (figures[`${s}-${i}`]) show(s, i); }));
@@ -111,9 +146,12 @@ export function createShops({ scene, game, spend, addCoins, onOpen }) {
   function gacha(s, message = `1回 ${COST}コイン`) {
     const series = SERIES[s];
     page(`ガチャ「${series.name}」`, message);
-    series.items.forEach(([name, icon], i) => {
+    const grid = make('div', overlay, 'display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:340px;margin:8px auto;');
+    series.items.forEach(([name], i) => {
       const n = figures[`${s}-${i}`];
-      make('p', overlay, 'margin:4px;', n ? `${icon} ${name} ×${n}` : '❔ ？？？');
+      const card = make('div', grid, `padding:6px;border-radius:12px;background:rgba(255,255,255,.12);border:2px solid #${series.color.toString(16).padStart(6, '0')};`);
+      picture(card, `${s}-${i}`, 110, !n);
+      make('p', card, 'font-size:13px;', n ? `${name} ×${n}` : '？？？');
     });
     button(overlay, `回す（${COST}コイン）`, () => spin(s));
     button(overlay, 'とじる', close);
@@ -129,8 +167,11 @@ export function createShops({ scene, game, spend, addCoins, onOpen }) {
     ball.style.fontSize = '80px';
     ball.animate([{ transform: 'rotate(-30deg)' }, { transform: 'rotate(30deg)' }], { duration: 150, iterations: 8, direction: 'alternate' });
     spinning = setTimeout(() => {
-      const [name, icon] = SERIES[s].items[i];
-      gacha(s, `${icon} ${name}をゲット！${isNew ? '\n✨ NEW！ 部屋の棚にかざったよ' : ''}`);
+      const [name] = SERIES[s].items[i];
+      page(`${name}をゲット！`, isNew ? '✨ NEW！ 部屋の棚にかざったよ' : 'もう持っているフィギュアだよ');
+      picture(overlay, `${s}-${i}`, 220).animate([{ transform: 'scale(.2) rotate(-20deg)' }, { transform: 'scale(1)' }], { duration: 400, easing: 'ease-out' });
+      make('div', overlay, '');
+      button(overlay, 'ラインナップを見る', () => gacha(s));
     }, 1200);
   }
   function sell(message = '釣った魚を買い取るよ！') {
