@@ -2,15 +2,27 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-// [x, z, 向き]  向き 0:南(+Z) π:北 π/2:東 -π/2:西
+// [x, z, 向き]  向き 0:南(+Z) π:北 -π/2:西
 const S = 0, N = Math.PI, W = -Math.PI / 2;
 const row = (xs, z, a) => xs.map((x) => [x, z, a]);
-const WEST = [-11, -20, -29, -38], EAST = [11, 20, 29, 38];
+const WEST = [-11, -20, -29, -37], EAST = [11, 20, 29, 37];
+// 住宅はすべて路地（または道）に正面を向ける
 const LOTS = [
-  ...row([-29, -38], 11, N), ...row([-29, -38], 22, S), ...row([-29, -38], 36, N), ...row([-11, -20], 40, N),
-  ...row(WEST, -28, S), ...row(WEST, -39, S), ...row([-29, -38], -11, S),
-  ...row(EAST, -28, S), ...row(EAST, -39, S), [40, -11, S],
-  ...row(EAST, 36, N), [40, 11, W], [40, 22, W],
+  ...row([-29, -37], 21.3, S), ...row([-29, -37], 30.7, N),     // 南西の路地A
+  ...row(WEST, 36, S), ...row(WEST, 45.3, N),                   // 南西の路地B
+  ...row(WEST, -41.3, S), ...row(WEST, -30.8, N),               // 北西の路地C
+  ...row(EAST, -41.3, S), ...row(EAST, -30.8, N),               // 北東の路地C
+  ...row(EAST, 33, S), ...row(EAST, 42.6, N), [40, 22, W],      // 南東の路地D
+];
+// メインストリートの商店 [x, z, 向き, 名前, 色]
+const SHOPS = [
+  [-27, -9, S, 'パン屋', 0xc9783f], [-42, -9, S, '花屋', 0xd9668a], [40, -9, S, 'カフェ', 0x6f4e37],
+  [-27.3, 9, N, '八百屋', 0x4f8a45], [-34, 9, N, '本屋', 0x3f5f8a], [-41, 9, N, '魚屋', 0x2f7f95], [39.5, 9, N, 'おもちゃ屋', 0xc7402f],
+];
+// 路地 [中心x, 中心z, 幅, 奥行]
+const LANES = [
+  [-34, 26, 23, 2.2], [-23.5, 16, 1.8, 20], [-24.25, 40.8, 41.5, 2.2],
+  [0, -36, 90, 2.2], [24.25, 37.8, 41.5, 2.2],
 ];
 
 const WALLS = [0xf3e3c3, 0xe9c9b5, 0xcfe0d4, 0xd5dcea, 0xf4efe6, 0xe8d38a, 0xb9785c];
@@ -163,6 +175,55 @@ export function buildHouses(scene, block, surface) {
     proxy.updateMatrixWorld();
     blockers.push(proxy);
   });
+
+  // ===== 商店 =====
+  SHOPS.forEach(([X, Z, angle, name, color], i) => {
+    place = new THREE.Matrix4().makeRotationY(angle).setPosition(X, 0, Z);
+    const w = 5, d = 4.4, F = d / 2, h = 3.4 + (i % 2) * 0.6;
+    box(WALLS[(i + 2) % WALLS.length], w, h, d, 0, h / 2, 0);
+    box(color, w + 0.2, 0.25, d + 0.2, 0, h + 0.12, 0);
+    box(WOOD, 3, 1.5, 0.08, -0.6, 0.85, F + 0.02);
+    box(GLASS, 2.8, 1.3, 0.06, -0.6, 0.87, F + 0.06);
+    box(WOOD, 0.9, 1.7, 0.08, 1.6, 0.85, F + 0.03);
+    box(GLASS, 0.6, 0.9, 0.04, 1.6, 1.1, F + 0.09);
+    for (let k = 0; k < 10; k++) {                                // しましまのひさし
+      add(k % 2 ? WHITE : color, new THREE.BoxGeometry(0.47, 0.07, 0.9).rotateX(0.32), -2.115 + k * 0.47, 1.9, F + 0.4);
+    }
+    for (const x of [-1.3, 1.3]) window_(0, x, h - 0.65, F);
+    for (let k = 0; k < 6; k++) {                                 // 店先の品物
+      box(WOOD, 0.4, 0.25, 0.35, -1.8 + k * 0.45, 0.125, F + 0.4);
+      ball(FLOWERS[(i + k) % 4], 0.12, -1.8 + k * 0.45, 0.33, F + 0.4);
+    }
+    const cv = document.createElement('canvas');
+    cv.width = 384; cv.height = 72;
+    const t = cv.getContext('2d');
+    t.fillStyle = '#fff6e0'; t.fillRect(0, 0, 384, 72);
+    t.fillStyle = '#3a2a20'; t.font = 'bold 46px sans-serif'; t.textAlign = 'center';
+    t.fillText(name, 192, 53);
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.6), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv) }));
+    sign.position.set(0, 2.38, F + 0.08).applyMatrix4(place);
+    sign.rotation.y = angle;
+    scene.add(sign);
+    block(X, Z, w, d);
+    const proxy = new THREE.Mesh(new THREE.BoxGeometry(w, h, d));
+    proxy.position.set(X, h / 2, Z);
+    proxy.updateMatrixWorld();
+    blockers.push(proxy);
+  });
+
+  // ===== 路地と街灯 =====
+  place = new THREE.Matrix4();
+  for (const [x, z, w, d] of LANES) {
+    box(0xa8a196, w, 0.012, d, x, 0.008, z);
+    const across = w > d;
+    for (let k = 4; k < Math.max(w, d); k += 9) {
+      const lx = across ? x - w / 2 + k : x + 0.8, lz = across ? z + 0.95 : z - d / 2 + k;
+      if (Math.abs(lx) < 6) continue;
+      box(0x2c3034, 0.08, 1.8, 0.08, lx, 0.9, lz);
+      ball(0xfff0c0, 0.13, lx, 1.87, lz);
+      block(lx, lz, 0.1, 0.1);
+    }
+  }
 
   for (const [color, list] of parts) {
     const mesh = new THREE.Mesh(mergeGeometries(list),
