@@ -41,26 +41,64 @@ export function createArcade({ scene, game, spend, achieve, onOpen }) {
     mesh(parent, new THREE.SphereGeometry(r, 12, 9), mat(color, glow), x, y, z);
 
   // ===== ぬいぐるみ =====
+  const unit = new THREE.SphereGeometry(1, 20, 14);
   function plush(parent, p, x, y, z, s = 1) {
     const g = new THREE.Group();
     g.position.set(x, y, z);
     g.scale.setScalar(s);
     parent.add(g);
     const sub = p.dark ? 0x222226 : p.color;
-    ball(0.075, p.color, 0, 0.075, 0, g);
-    ball(0.07, p.color, 0, 0.19, 0, g);
+    const light = p.id === 'penguin' ? 0xffffff : 0xfff3e2;
+    const part = (color, px, py, pz, rx, ry = rx, rz = rx) => {
+      const m = mesh(g, unit, mat(color, p.id === 'gold' && color === p.color ? 0.25 : 0), px, py, pz);
+      m.scale.set(rx, ry, rz);
+      return m;
+    };
+    part(p.color, 0, 0.075, 0, 0.08, 0.078, 0.068);       // 体
+    part(light, 0, 0.068, 0.042, 0.05, 0.054, 0.034);     // おなか
+    part(p.color, 0, 0.195, 0, 0.086, 0.077, 0.073);      // 頭
+    part(light, 0, 0.172, 0.06, 0.038, 0.026, 0.022);     // 口もと
+    const beak = p.id === 'penguin' || p.id === 'chick';
+    part(beak ? 0xf08a3c : 0x4a2c2a, 0, 0.181, 0.083, beak ? 0.022 : 0.01, 0.008, beak ? 0.022 : 0.008);
+    part(0xd94a62, 0, 0.128, 0.068, 0.016, 0.012, 0.01);  // リボン
+    part(p.color, 0, 0.05, -0.07, 0.025);                 // しっぽ
     for (const k of [-1, 1]) {
-      ball(0.032, sub, k * 0.07, 0.09, 0.02, g);
-      ball(0.035, sub, k * 0.045, 0.02, 0.05, g);
-      if (p.dark) ball(0.024, sub, k * 0.028, 0.2, 0.052, g);
-      ball(0.011, 0x111111, k * 0.028, 0.2, 0.069, g);
-      if (p.ear === 'round') ball(0.028, sub, k * 0.05, 0.25, 0, g);
-      if (p.ear === 'eye') ball(0.028, p.color, k * 0.035, 0.25, 0.035, g);
-      if (p.ear === 'long') ball(0.022, sub, k * 0.03, 0.29, 0, g).scale.y = 2.8;
-      if (p.ear === 'point') mesh(g, new THREE.ConeGeometry(0.03, 0.06, 4), mat(sub), k * 0.045, 0.26, 0);
+      part(0xd94a62, k * 0.027, 0.128, 0.064, 0.022, 0.014, 0.009).rotation.z = k * 0.4;
+      part(sub, k * 0.078, 0.085, 0.018, 0.026, 0.045, 0.028).rotation.z = k * 0.5;   // 手
+      part(sub, k * 0.048, 0.022, 0.05, 0.033, 0.026, 0.045);                        // 足
+      part(light, k * 0.048, 0.022, 0.093, 0.018, 0.015, 0.004);                     // 肉球
+      if (p.dark) part(sub, k * 0.032, 0.205, 0.058, 0.025, 0.03, 0.016);
+      part(0x111111, k * 0.031, 0.205, 0.072, 0.011, 0.014, 0.008);                  // 目
+      part(0xffffff, k * 0.028, 0.21, 0.08, 0.004);
+      part(0xf59aa8, k * 0.058, 0.178, 0.055, 0.015, 0.01, 0.008);                   // ほっぺ
+      if (p.ear === 'round') { part(sub, k * 0.062, 0.26, 0, 0.033, 0.033, 0.02); part(light, k * 0.062, 0.26, 0.017, 0.017, 0.017, 0.006); }
+      if (p.ear === 'eye') part(p.color, k * 0.042, 0.258, 0.035, 0.031);
+      if (p.ear === 'long') { part(sub, k * 0.038, 0.31, 0, 0.023, 0.072, 0.017); part(0xf5b0bc, k * 0.038, 0.31, 0.013, 0.012, 0.055, 0.006); }
+      if (p.ear === 'point') mesh(g, new THREE.ConeGeometry(0.034, 0.068, 16), mat(sub), k * 0.053, 0.265, 0).rotation.z = -k * 0.4;
     }
-    ball(0.016, 0xf08a3c, 0, 0.175, 0.07, g);
     return g;
+  }
+
+  // 画面用の絵は、同じぬいぐるみを撮影して作る
+  const images = {};
+  function photograph() {
+    const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+    renderer.setSize(192, 192);
+    const studio = new THREE.Scene();
+    const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+    sun.position.set(-1, 2, 3);
+    studio.add(sun, new THREE.AmbientLight(0xffffff, 1.4));
+    const eye = new THREE.OrthographicCamera(-0.21, 0.21, 0.21, -0.21, 0.1, 5);
+    eye.position.set(0, 0.18, 2);
+    for (const p of PRIZES) {
+      const doll = plush(studio, p, 0, 0, 0);
+      renderer.render(studio, eye);
+      images[p.id] = new Image();
+      images[p.id].src = renderer.domElement.toDataURL();
+      studio.remove(doll);
+    }
+    renderer.dispose();
+    renderer.forceContextLoss();
   }
 
   // ===== 建物 =====
@@ -124,8 +162,24 @@ export function createArcade({ scene, game, spend, achieve, onOpen }) {
     box(1.04, 0.85, 0.84, 0xdff6ff, x, 0.98, z, 0, inside, 0.18);
     for (const a of [-0.53, 0.53]) for (const b of [-0.43, 0.43]) box(0.05, 0.85, 0.05, 0xf2f2f2, x + a, 0.98, z + b);
     box(1.14, 0.25, 0.94, c, x, 1.53, z, 0.5);
-    box(0.02, 0.35, 0.02, 0xbbbbbb, x, 1.22, z);
-    for (const k of [-1, 1]) box(0.02, 0.16, 0.02, 0xbbbbbb, x + k * 0.05, 1.0, z).rotation.z = k * 0.5;
+    box(0.025, 0.32, 0.025, 0xd8dde2, x, 1.26, z);                     // アーム
+    ball(0.05, 0xd8dde2, x, 1.09, z, inside);
+    for (let k = 0; k < 3; k++) {
+      const turn = k * Math.PI * 2 / 3;
+      const prong = mesh(inside, new THREE.TorusGeometry(0.075, 0.009, 8, 16, Math.PI * 0.7), mat(0xd8dde2), x + Math.cos(turn) * 0.025, 1.0, z - Math.sin(turn) * 0.025);
+      prong.rotation.set(0, turn, -0.35);
+    }
+    box(1.0, 0.07, 0.22, 0xf2f2f2, x, 0.5, z - 0.52);                 // 操作台
+    box(0.02, 0.1, 0.02, 0x555555, x - 0.2, 0.58, z - 0.54);
+    ball(0.04, 0xe0433a, x - 0.2, 0.64, z - 0.54, inside);
+    for (const [dx, col] of [[0.1, 0xffd84f], [0.26, 0x4fe0ff]]) ball(0.035, col, x + dx, 0.54, z - 0.54, inside, 0.5);
+    for (let k = 0; k < 9; k++) ball(0.025, k % 2 ? 0xfff0a0 : 0xffffff, x - 0.52 + k * 0.13, 1.39, z - 0.48, inside, 1);
+    const cv = document.createElement('canvas');
+    cv.width = 256; cv.height = 56;
+    const tx = cv.getContext('2d');
+    tx.fillStyle = '#fff'; tx.font = 'bold 36px sans-serif'; tx.textAlign = 'center';
+    tx.fillText('★ UFOキャッチャー', 128, 40, 240);
+    mesh(inside, new THREE.PlaneGeometry(1.05, 0.23), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true }), x, 1.53, z - 0.48).rotation.y = Math.PI;
     for (let k = 0; k < 7; k++) plush(inside, PRIZES[(k + i * 3) % 7], x - 0.36 + (k % 4) * 0.24, 0.56, z - 0.18 + Math.floor(k / 4) * 0.3, 0.85).rotation.y = Math.PI + (k - 3) * 0.2;
     box(0.1, 0.1, 0.04, 0xe0433a, x + 0.25, 0.42, z - 0.48, 0.5);
     box(0.28, 0.2, 0.02, 0x222222, x - 0.25, 0.25, z - 0.46);
@@ -173,9 +227,10 @@ export function createArcade({ scene, game, spend, achieve, onOpen }) {
       move.style.display = 'none';
       return;
     }
+    if (!images.bear) photograph();
     const pool = [...PRIZES.slice(0, 7)].sort(() => Math.random() - 0.5).slice(0, 4);
     if (Math.random() < 0.2) pool[3] = PRIZES[7];
-    items = pool.map((p, i) => ({ p, x: 120 + i * 95 + Math.random() * 20, y: 270 }));
+    items = pool.map((p, i) => ({ p, x: 120 + i * 95 + Math.random() * 20, y: 255 }));
     phase = 'ready'; x = 50; y = 60; target = null;
     move.style.display = '';
     info.textContent = 'ぬいぐるみの真上ではなそう\n取れるかは運しだい（金のねこはレア）';
@@ -203,26 +258,45 @@ export function createArcade({ scene, game, spend, achieve, onOpen }) {
     if (phase === 'move') { x = Math.min(440, x + 130 * delta); if (x >= 440) release(); }
     if (phase === 'down') {
       y += 180 * delta;
-      if (y >= 235) { y = 235; phase = 'up'; timer = 0; }
+      if (y >= 205) { y = 205; phase = 'up'; timer = 0; }
     } else if (phase === 'up') {
-      y -= 110 * delta;
+      y = Math.max(60, y - 100 * delta);
       timer += delta;
-      if (target && (win || timer < 0.6)) { target.x = x; target.y = y + 35; }
-      else if (target) target.y = Math.min(270, target.y + 300 * delta);
-      if (y <= 60) finish();
+      if (y <= 60) phase = 'carry';
+    } else if (phase === 'carry') {                   // 取り出し口まで運ぶ
+      x = Math.max(50, x - 150 * delta);
+      if (x <= 50) { phase = 'drop'; timer = 0; }
+    } else if (phase === 'drop') {
+      timer += delta;
+      if (target && win) target.y += 320 * delta;
+      if (timer > 0.6) finish();
     }
-    c.fillStyle = '#bfe6f5'; c.fillRect(0, 0, 480, 320);
-    c.fillStyle = '#e88bb0'; c.fillRect(0, 295, 480, 25);
-    c.fillStyle = '#777'; c.fillRect(0, 18, 480, 8); c.fillRect(x - 3, 22, 6, y - 22);
-    c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '54px sans-serif';
+    const holding = target && (phase === 'up' || phase === 'carry') && (win || (phase === 'up' && timer < 0.7));
+    if (holding) { target.x = x; target.y = y + 55; }
+    else if (target && !win && phase !== 'down' && phase !== 'ready') target.y = Math.min(255, target.y + 300 * delta);
+
+    const sky = c.createLinearGradient(0, 0, 0, 320);
+    sky.addColorStop(0, '#32245e'); sky.addColorStop(1, '#8fd3ee');
+    c.fillStyle = sky; c.fillRect(0, 0, 480, 320);
+    for (let i = 0; i < 16; i++) {                    // 電飾
+      c.fillStyle = (i + Math.floor(performance.now() / 300)) % 2 ? '#ffe36e' : '#ff7fbf';
+      c.beginPath(); c.arc(15 + i * 30, 8, 4, 0, 7); c.fill();
+    }
+    c.fillStyle = '#f29ac0'; c.fillRect(0, 285, 480, 35);
+    c.fillStyle = '#2b2147'; c.fillRect(12, 270, 76, 50);                     // 取り出し口
+    c.fillStyle = '#fff'; c.font = '14px sans-serif'; c.textAlign = 'center'; c.fillText('GET', 50, 310);
+    c.fillStyle = '#c9d0d8'; c.fillRect(0, 20, 480, 8); c.fillRect(x - 24, 18, 48, 14);
+    c.fillRect(x - 3, 30, 6, y - 30);
     for (const it of items) {
-      if (it.p.id === 'gold') { c.fillStyle = '#f5c518'; c.beginPath(); c.arc(it.x, it.y, 34, 0, 7); c.fill(); }
-      c.fillStyle = '#000'; c.fillText(it.p.icon, it.x, it.y);
+      c.fillStyle = 'rgba(0,0,0,.2)'; c.beginPath(); c.ellipse(it.x, 292, 32, 6, 0, 0, 7); c.fill();
+      if (it.p.id === 'gold') { c.shadowColor = '#ffe36e'; c.shadowBlur = 25; }
+      c.drawImage(images[it.p.id], it.x - 48, it.y - 55, 96, 96);
+      c.shadowBlur = 0;
     }
-    const claw = phase === 'up' ? 16 : 30;
-    c.strokeStyle = '#555'; c.lineWidth = 6; c.beginPath();
-    for (const k of [-1, 1]) { c.moveTo(x, y); c.lineTo(x + k * 30, y + 18); c.lineTo(x + k * claw, y + 42); }
-    c.stroke();
+    const open_ = holding || phase === 'up' ? 16 : 34;
+    c.strokeStyle = '#e8edf2'; c.lineWidth = 7; c.lineCap = 'round'; c.lineJoin = 'round';
+    for (const k of [-1, 1]) { c.beginPath(); c.moveTo(x, y); c.lineTo(x + k * 36, y + 24); c.lineTo(x + k * open_, y + 56); c.stroke(); }
+    c.fillStyle = '#ff5fa8'; c.beginPath(); c.arc(x, y, 14, 0, 7); c.fill();
   }
 
   move.addEventListener('pointerdown', (e) => {
