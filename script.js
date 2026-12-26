@@ -10,6 +10,7 @@ import { createFishing, FISH } from './fishing.js';
 import { createAchievements } from './achievements.js';
 import { createArcade } from './arcade.js';
 import { createHome } from './home.js';
+import { createTrain } from './train.js';
 
 // ===== 調整用 =====
 const CAT_SCALE = 0.22;                                  // そうちゃんの大きさ（現実の猫くらい）
@@ -169,7 +170,12 @@ const arcade = createArcade({
   achieve: (id) => achievements.unlock(id),
   onOpen: () => { releaseStick(); for (const code in keys) keys[code] = false; },
 });
-const busy = () => pc.isOpen() || swing.isActive() || fishing.isActive() || achievements.isOpen() || arcade.isOpen();
+const train = createTrain({
+  scene, game,
+  teleport: (point) => spawn(point),
+  onOpen: () => { releaseStick(); for (const code in keys) keys[code] = false; },
+});
+const busy = () => pc.isOpen() || swing.isActive() || fishing.isActive() || achievements.isOpen() || arcade.isOpen()|| train.isActive();
 const home = createHome({ scene, game, camera });
 
 const lastFish = fishing.last();
@@ -769,6 +775,7 @@ function animate() {
     achievements.update(delta, soChan.position, height, playing && !busy());
     pc.update(soChan.position, height, playing && !swing.isActive() && !fishing.isActive());
     sewer.update(delta, soChan.position, height, playing && !busy());
+    train.update(delta, soChan.position, height, playing && (!busy() || train.isActive()));
     arcade.update(delta, soChan.position, height, playing && !busy());
     home.update(delta, soChan.position, playing && !busy());
   }
