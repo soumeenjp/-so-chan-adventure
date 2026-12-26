@@ -160,11 +160,12 @@ const fishing = createFishing({
   },
   onCarry: (fish) => extras.carry(fish),
   onBite: (on) => extras.bite(on),
-  onCatch: shops.addFish(fish);(fish, record) => {
-    achievements.unlock('firstFish');
-    if (fish.id === 'gold') achievements.unlock('goldFish');
-    if (Object.keys(record).length >= FISH.length) achievements.unlock('allFish');
-  },
+  onCatch: (fish, record) => {
+  shops.addFish(fish);
+  achievements.unlock('firstFish');
+  if (fish.id === 'gold') achievements.unlock('goldFish');
+  if (Object.keys(record).length >= FISH.length) achievements.unlock('allFish');
+},
 });
 const arcade = createArcade({
   scene, game,
