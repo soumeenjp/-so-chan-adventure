@@ -1,6 +1,7 @@
 // 駅と電車、海辺のステージ
 import * as THREE from 'three';
 import { block, surface, cameraBlockers } from './map.js';
+import { buildVillage } from './village.js';
 
 // z は線路の位置。ホームはその南側
 const TOWN = { x: 18, z: -23.5, name: 'そうちゃん駅', next: '海へ行く' };
@@ -136,6 +137,7 @@ export function createTrain({ scene, game, teleport, onOpen }) {
   beach.visible = false;
   scene.add(beach);
   station(beach, SEA);
+  buildVillage(beach, block, cameraBlockers);
   box(beach, 60, 0.1, 30, 0xe8d3a0, 28, -0.051, 106);             // 砂浜
   box(beach, 100, 0.1, 50, 0x2f8fb0, 28, -0.07, 146);             // 海
   const waves = [0, 1, 2].map((i) => box(beach, 60, 0.02, 0.35, 0xeaf8fb, 28, 0.005, 121 + i * 2.5));
@@ -153,7 +155,7 @@ export function createTrain({ scene, game, teleport, onOpen }) {
   }
   block(21, 129.4, 2, 0.2);
   // ヤシの木
-  for (const [x, z] of [[14, 104], [15, 117], [41, 103], [39, 118], [33, 102]]) {
+  for (const [x, z] of [[25, 102.5], [15, 117], [31, 102.5], [39, 118], [32, 117]]) {
     for (let i = 0; i < 7; i++) rod(beach, 0.13, 0.17, 0.5, i % 2 ? 0x8a6240 : 0x9a7048, x + i * i * 0.012, 0.25 + i * 0.46, z);
     for (let k = 0; k < 7; k++) {
       const a = k * 0.9;
