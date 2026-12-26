@@ -11,6 +11,7 @@ import { createAchievements } from './achievements.js';
 import { createArcade } from './arcade.js';
 import { createHome } from './home.js';
 import { createTrain } from './train.js';
+import { createSound } from './sound.js';
 
 // ===== 調整用 =====
 const CAT_SCALE = 0.22;                                  // そうちゃんの大きさ（現実の猫くらい）
@@ -176,6 +177,7 @@ const train = createTrain({
   onOpen: () => { releaseStick(); for (const code in keys) keys[code] = false; },
 });
 const busy = () => pc.isOpen() || swing.isActive() || fishing.isActive() || achievements.isOpen() || arcade.isOpen()|| train.isActive();
+const sound = createSound({ game });
 const home = createHome({ scene, game, camera });
 
 const lastFish = fishing.last();
@@ -779,6 +781,7 @@ function animate() {
     arcade.update(delta, soChan.position, height, playing && !busy());
     home.update(delta, soChan.position, playing && !busy());
   }
+  if (soChan) sound.update(delta, soChan.position, height, playing);
   updateCamera(delta);
   if (mixer) mixer.update(delta);
   if (soChan) extras.update(delta, soChan, height, pose, playing && !pc.isOpen() && !swing.isActive());
