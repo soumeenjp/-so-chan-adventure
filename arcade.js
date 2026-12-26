@@ -111,15 +111,33 @@ export function createArcade({ scene, game, spend, achieve, onOpen }) {
     box(w + 0.02, 0.08, d + 0.02, 0xff5fa8, x, 2.3, z, 0.9);       // ネオン
     box(w + 0.02, 0.08, d + 0.02, 0x4fe0ff, x, 0.25, z, 0.9);
   }
-  // 看板
+  // ===== 外観（中に入ると屋根と一緒に隠れる） =====
+  const facade = new THREE.Group();
+  building.add(facade);
+  const deco = (w, h, d, color, x, y, z, glow) => box(w, h, d, color, x, y, z, glow, facade);
+  const RED = 0xe0433a, CREAM = 0xfff1d0, YELLOW = 0xffd84f;
+  for (const x of [-18.8, -12.2]) {                                 // 正面の壁とショーウィンドウ
+    deco(4.4, 2.6, 0.06, CREAM, x, 1.3, 7.39);
+    deco(3.2, 1.3, 0.05, 0x3b2d63, x, 1.15, 7.35);
+    for (let k = 0; k < 4; k++) deco(0.45, 0.45, 0.04, [RED, YELLOW, 0x4fe0ff, 0x7ee06a][k], x - 1.05 + k * 0.7, 0.85, 7.31, 0.5);
+    for (let k = 0; k < 11; k++) deco(0.4, 0.08, 0.7, k % 2 ? CREAM : RED, x - 2 + k * 0.4, 2.05, 7.05);
+  }
+  for (const x of [-21.04, -9.96]) deco(0.08, 2.6, 9.1, RED, x, 1.3, 12);
+  deco(11.1, 2.6, 0.06, RED, -15.5, 1.3, 16.61);
+  for (const x of [-16.75, -14.25]) deco(0.35, 3.2, 0.35, YELLOW, x, 1.6, 7.35, 0.4);    // 入口の柱
+  deco(7, 1.7, 0.2, RED, -15.5, 3.55, 7.4);                                             // 大看板
   const canvas = document.createElement('canvas');
-  canvas.width = 512; canvas.height = 96;
+  canvas.width = 512; canvas.height = 112;
   const t = canvas.getContext('2d');
-  t.fillStyle = '#1d1440'; t.fillRect(0, 0, 512, 96);
-  t.fillStyle = '#ffe36e'; t.font = 'bold 46px sans-serif'; t.textAlign = 'center';
-  t.fillText('🎮 ゲームセンター', 256, 64);
-  const sign = mesh(building, new THREE.PlaneGeometry(5, 0.94), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(canvas) }), -15.5, 3.35, 7.35);
-  sign.rotation.y = Math.PI;
+  t.fillStyle = '#1d1440'; t.fillRect(0, 0, 512, 112);
+  t.fillStyle = '#ffe36e'; t.font = 'bold 72px sans-serif'; t.textAlign = 'center';
+  t.fillText('★ GAME ★', 256, 82);
+  mesh(facade, new THREE.PlaneGeometry(6.4, 1.4), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(canvas) }), -15.5, 3.55, 7.28).rotation.y = Math.PI;
+  for (let k = 0; k <= 20; k++) for (const y of [2.72, 4.4]) ball(0.07, k % 2 ? 0xffffff : YELLOW, -18.9 + k * 0.34, y, 7.3, facade, 1);
+  for (const x of [-20.2, -10.8]) {                                 // 屋上の大きな風船
+    deco(0.1, 1.4, 0.1, CREAM, x, 3.5, 8);
+    ball(0.6, x < -15 ? 0x4fe0ff : 0xff5fa8, x, 4.6, 8, facade, 0.35);
+  }
 
   // ===== 内装 =====
   for (let i = 0; i < 11; i++) for (let k = 0; k < 9; k++) {       // 市松の床
@@ -313,7 +331,7 @@ export function createArcade({ scene, game, spend, achieve, onOpen }) {
   function update(delta, p, height, enabled) {
     const far = Math.hypot(p.x + 15.5, p.z - 12 - DZ);
     inside.visible = far < 20;
-    roof.visible = !(Math.abs(p.x + 15.5) < 5.6 && Math.abs(p.z - 12 - DZ) < 4.8);
+    facade.visible = roof.visible = !(Math.abs(p.x + 15.5) < 5.6 && Math.abs(p.z - 12 - DZ) < 4.8);
     if (open) {
       again.style.display = quit.style.display = phase === 'end' ? '' : 'none';
       draw(delta);
