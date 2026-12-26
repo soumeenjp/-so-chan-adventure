@@ -12,6 +12,7 @@ import { createArcade } from './arcade.js';
 import { createHome } from './home.js';
 import { createTrain } from './train.js';
 import { createSound } from './sound.js';
+import { createShops } from './shops.js';
 
 // ===== 調整用 =====
 const CAT_SCALE = 0.22;                                  // そうちゃんの大きさ（現実の猫くらい）
@@ -159,7 +160,7 @@ const fishing = createFishing({
   },
   onCarry: (fish) => extras.carry(fish),
   onBite: (on) => extras.bite(on),
-  onCatch: (fish, record) => {
+  onCatch: shops.addFish(fish);(fish, record) => {
     achievements.unlock('firstFish');
     if (fish.id === 'gold') achievements.unlock('goldFish');
     if (Object.keys(record).length >= FISH.length) achievements.unlock('allFish');
@@ -176,7 +177,13 @@ const train = createTrain({
   teleport: (point) => spawn(point),
   onOpen: () => { releaseStick(); for (const code in keys) keys[code] = false; },
 });
-const busy = () => pc.isOpen() || swing.isActive() || fishing.isActive() || achievements.isOpen() || arcade.isOpen()|| train.isActive();
+const shops = createShops({
+  scene, game,
+  spend: (n) => pc.spend(n),
+  addCoins: (n) => pc.addCoins(n),
+  onOpen: () => { releaseStick(); for (const code in keys) keys[code] = false; },
+});
+const busy = () => pc.isOpen() || swing.isActive() || fishing.isActive() || achievements.isOpen() || arcade.isOpen() || train.isActive() || shops.isOpen();
 const sound = createSound({ game });
 const home = createHome({ scene, game, camera });
 
@@ -777,6 +784,7 @@ function animate() {
     achievements.update(delta, soChan.position, height, playing && !busy());
     pc.update(soChan.position, height, playing && !swing.isActive() && !fishing.isActive());
     sewer.update(delta, soChan.position, height, playing && !busy());
+    shops.update(soChan.position, height, playing && !busy());
     train.update(delta, soChan.position, height, playing && (!busy() || train.isActive()));
     arcade.update(delta, soChan.position, height, playing && !busy());
     home.update(delta, soChan.position, playing && !busy());
