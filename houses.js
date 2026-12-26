@@ -11,7 +11,7 @@ const LOTS = [
   ...row([-29, -37], 21.3, S), ...row([-29, -37], 30.7, N),     // 南西の路地A
   ...row(WEST, 36, S), ...row(WEST, 45.3, N),                   // 南西の路地B
   ...row(WEST, -41.3, S), ...row(WEST, -30.8, N),               // 北西の路地C
-  ...row(EAST, -41.3, S), ...row(EAST, -30.8, N),               // 北東の路地C
+  ...row(EAST, -41.3, S), ...row([29, 37], -30.8, N),               // 北東の路地C
   ...row(EAST, 33, S), ...row(EAST, 42.6, N), [40, 22, W],      // 南東の路地D
 ];
 // メインストリートの商店 [x, z, 向き, 名前, 色]
@@ -19,10 +19,10 @@ const SHOPS = [
   [-27, -9, S, 'パン屋', 0xc9783f], [-42, -9, S, '花屋', 0xd9668a], [40, -9, S, 'カフェ', 0x6f4e37],
   [-27.3, 9, N, '八百屋', 0x4f8a45], [-34, 9, N, '本屋', 0x3f5f8a], [-41, 9, N, '魚屋', 0x2f7f95], [39.5, 9, N, 'おもちゃ屋', 0xc7402f], [-34.5, -9, S, '文具屋', 0x5a5fa8],
 ];
-// 道路 [中心x, 中心z, 幅, 奥行]（家の生け垣のすぐ前を通す）
+// 道路 [中心x, 中心z, 幅, 奥行]（大通りの端にぴったりつなげる）
 const LANES = [
-  [-34, 26, 23, 2.4], [-23.5, 16, 1.8, 20], [-24.25, 40.65, 41.5, 2.4],
-  [0, -36.05, 90, 3], [24.25, 37.8, 41.5, 2.6], [35.2, 17.9, 2.4, 23.8],
+  [-33.8, 26, 22.4, 2.4], [-23.5, 15.6, 1.8, 23.2], [-24.25, 40.65, 41.5, 2.4],
+  [0, -36.05, 90, 3], [24.25, 37.8, 41.5, 2.6], [35.2, 16.9, 2.4, 25.8],
 ];
 
 const WALLS = [0xf3e3c3, 0xe9c9b5, 0xcfe0d4, 0xd5dcea, 0xf4efe6, 0xe8d38a, 0xb9785c];
@@ -213,16 +213,6 @@ export function buildHouses(scene, block, surface) {
     else if (name === '花屋') { each(7, (k, x) => { add(0x8d9296, new THREE.CylinderGeometry(0.14, 0.1, 0.34, 10), x, 0.17, F + 0.45); for (let j = 0; j < 5; j++) ball(FLOWERS[(k + j) % 4], 0.07, x + Math.cos(j * 1.26) * 0.1, 0.5 + (j % 2) * 0.07, F + 0.45 + Math.sin(j * 1.26) * 0.1); ball(GREEN, 0.11, x, 0.4, F + 0.45); }); }
     else if (name === 'カフェ') { for (const x of [-1.5, 0.3]) { add(WHITE, new THREE.CylinderGeometry(0.36, 0.36, 0.05, 16), x, 0.55, F + 0.75); box(0x2c3034, 0.06, 1.4, 0.06, x, 0.7, F + 0.75); add(x < 0 ? 0xc7402f : WHITE, new THREE.ConeGeometry(0.65, 0.3, 10), x, 1.5, F + 0.75); for (const s of [-0.5, 0.5]) box(WOOD, 0.24, 0.32, 0.24, x + s, 0.16, F + 0.75); } }
     else { table(WHITE); each(9, (k, x) => { const c = FLOWERS[k % 4]; if (name === '本屋') box(c, 0.18, 0.3, 0.22, x, 0.68, F + 0.45); else if (name === '文具屋') { box(WOOD, 0.14, 0.14, 0.14, x, 0.6, F + 0.45); box(c, 0.03, 0.3, 0.03, x, 0.76, F + 0.45); } else if (k % 2) ball(c, 0.13, x, 0.67, F + 0.45); else { box(c, 0.2, 0.2, 0.2, x, 0.63, F + 0.45); box(FLOWERS[(k + 1) % 4], 0.14, 0.14, 0.14, x, 0.8, F + 0.45); } }); }
-    const cv = document.createElement('canvas');
-    cv.width = 384; cv.height = 72;
-    const t = cv.getContext('2d');
-    t.fillStyle = '#fff6e0'; t.fillRect(0, 0, 384, 72);
-    t.fillStyle = '#3a2a20'; t.font = 'bold 46px sans-serif'; t.textAlign = 'center';
-    t.fillText(name, 192, 53);
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.6), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv) }));
-    sign.position.set(0, 2.38, F + 0.08).applyMatrix4(place);
-    sign.rotation.y = angle;
-    scene.add(sign);
     block(X, Z, w, d);
     const proxy = new THREE.Mesh(new THREE.BoxGeometry(w, h, d));
     proxy.position.set(X, h / 2, Z);
@@ -232,16 +222,23 @@ export function buildHouses(scene, block, surface) {
 
   // ===== 路地と街灯 =====
   place = new THREE.Matrix4();
+  // 交差する所には線を引かない（継ぎ目をなくす）
+  const onRoad = (x, z, self) => Math.abs(x) < 3.5 || Math.abs(z) < 4 || LANES.some(([a, b, w, d], n) =>
+    n !== self && Math.abs(x - a) < w / 2 + 0.05 && Math.abs(z - b) < d / 2 + 0.05);
   LANES.forEach(([x, z, w, d], n) => {
     const across = w > d, len = Math.max(w, d), half = Math.min(w, d) / 2;
-    const strip = (c, along, side, l, s, y) => box(c, across ? l : s, 0.01, across ? s : l,
-      across ? x + along : x + side, y, across ? z + side : z + along);
-    strip(0x4a4a50, 0, 0, len, half * 2, 0.008 + n * 0.0004);
-    for (const s of [-1, 1]) strip(WHITE, 0, s * (half - 0.1), len, 0.07, 0.016);
-    for (let k = -len / 2 + 1; k < len / 2 - 0.5; k += 2) strip(0xd6a53a, k, 0, 0.9, 0.07, 0.017);
+    box(0x4a4a50, w, 0.01, d, x, 0.008, z);
+    const mark = (color, along, side, l, s) => {
+      const px = across ? x + along : x + side, pz = across ? z + side : z + along;
+      if (!onRoad(px, pz, n)) box(color, across ? l : s, 0.004, across ? s : l, px, 0.016, pz);
+    };
+    for (let k = -len / 2 + 0.25; k < len / 2; k += 0.5) {
+      for (const s of [-1, 1]) mark(WHITE, k, s * (half - 0.1), 0.5, 0.07);
+    }
+    for (let k = -len / 2 + 1; k < len / 2 - 0.5; k += 2) mark(0xd6a53a, k, 0, 0.9, 0.07);
     for (let k = 4; k < len; k += 9) {                            // 街灯
-      const lx = across ? x - len / 2 + k : x + half + 0.08, lz = across ? z + half + 0.05 : z - len / 2 + k;
-      if (Math.abs(lx) < 6) continue;
+      const lx = across ? x - len / 2 + k : x + half + 0.12, lz = across ? z + half + 0.12 : z - len / 2 + k;
+      if (Math.abs(lx) < 6 || onRoad(lx, lz, n)) continue;
       box(0x2c3034, 0.08, 1.8, 0.08, lx, 0.9, lz);
       ball(0xfff0c0, 0.13, lx, 1.87, lz);
       block(lx, lz, 0.1, 0.1);
