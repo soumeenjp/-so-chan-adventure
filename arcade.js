@@ -122,7 +122,17 @@ export function createArcade({ scene, game, spend, achieve, onOpen }) {
     for (let k = 0; k < 4; k++) deco(0.45, 0.45, 0.04, [RED, YELLOW, 0x4fe0ff, 0x7ee06a][k], x - 1.05 + k * 0.7, 0.85, 7.31, 0.5);
     for (let k = 0; k < 11; k++) deco(0.4, 0.08, 0.7, k % 2 ? CREAM : RED, x - 2 + k * 0.4, 2.05, 7.05);
   }
-  for (const x of [-21.04, -9.96]) deco(0.08, 2.6, 9.1, RED, x, 1.3, 12);
+  for (const [x, out] of [[-21.14, -1], [-9.86, 1]]) {           // 側面（壁から離してちらつきを防ぐ）
+    deco(0.08, 2.62, 9.16, RED, x, 1.31, 12);
+    deco(0.06, 0.1, 9.16, 0xff5fa8, x + out * 0.08, 2.3, 12, 0.9);
+    deco(0.06, 0.1, 9.16, 0x4fe0ff, x + out * 0.08, 0.3, 12, 0.9);
+    for (const z of [9.5, 12, 14.5]) {                            // 丸窓ふうの飾り
+      deco(0.04, 0.9, 1.3, CREAM, x + out * 0.06, 1.35, z);
+      deco(0.04, 0.7, 1.1, 0x3b2d63, x + out * 0.09, 1.35, z);
+    }
+    deco(0.32, 2.75, 0.32, YELLOW, x, 1.37, 7.45);                // 角の柱
+    deco(0.32, 2.75, 0.32, YELLOW, x, 1.37, 16.55);
+  }
   deco(11.1, 2.6, 0.06, RED, -15.5, 1.3, 16.61);
   for (const x of [-16.75, -14.25]) deco(0.35, 3.2, 0.35, YELLOW, x, 1.6, 7.35, 0.4);    // 入口の柱
   deco(7, 1.7, 0.2, RED, -15.5, 3.55, 7.4);                                             // 大看板
@@ -377,14 +387,8 @@ export function createArcade({ scene, game, spend, achieve, onOpen }) {
       draw(delta);
       return;
     }
-        const gap = Math.min(...CRANES.map((m) =>
-      Math.hypot(
-        Math.max(0, Math.abs(p.x - m.x) - 0.55),
-        Math.max(0, Math.abs(p.z - m.z - DZ) - 0.45)
-      )
-    ));
-
-    if (gap > 0.35) armed = true;
+    const gap = Math.min(...CRANES.map((m) => Math.hypot(Math.max(0, Math.abs(p.x - m.x) - 0.55), Math.max(0, Math.abs(p.z - m.z - DZ) - 0.45))));
+    if (gap > 0.35) armed = true;               // 一度はなれると、また遊べる
     if (enabled && armed && height < 0.3 && gap < 0.2) {
       armed = false;
       open = true;
@@ -393,6 +397,5 @@ export function createArcade({ scene, game, spend, achieve, onOpen }) {
       start();
     }
   }
-
   return { update, isOpen: () => open };
 }
