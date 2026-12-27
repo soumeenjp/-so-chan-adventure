@@ -134,7 +134,7 @@ export function createFishing({ scene, game, sit, stand, onCarry, onBite, onCatc
   const row = make('div', panel, '');
   const again = make('button', row, BUTTON, 'もう一回');
   const carry = make('button', row, BUTTON, 'くわえる');
-  const quit = make('button', row, BUTTON, '立つ');
+  const quit = make('button', row, BUTTON, 'やめる');
   const show = (e, on) => { e.style.display = on ? '' : 'none'; };
 
   let chair = null, near = null, phase = 'result', fish = null, hooked = null;
@@ -147,7 +147,7 @@ export function createFishing({ scene, game, sit, stand, onCarry, onBite, onCatc
     show(action, phase !== 'result');
     show(again, phase === 'result');
     show(carry, phase === 'result' && !!fish);
-    action.textContent = reel ? '長押しで巻く' : 'あわせる！';
+    action.textContent = reel ? '長押しで巻く' : 'まく！';
     onBite(phase === 'bite' || reel);
   }
   function cast() {
@@ -155,7 +155,7 @@ export function createFishing({ scene, game, sit, stand, onCarry, onBite, onCatc
     fish = null;
     timer = 1.5 + Math.random() * 3;
     holding = false;
-    info.textContent = 'うきがしずんだら「あわせる」';
+    info.textContent = 'うきがしずんだら「まく！」';
     layout();
   }
   function result(text, caught = null) {
@@ -171,14 +171,14 @@ export function createFishing({ scene, game, sit, stand, onCarry, onBite, onCatc
     return pool.find((f) => (r -= f.weight) < 0) || pool[0];
     }
   function press() {
-    if (phase === 'wait') { cast(); info.textContent = '早すぎた！ もう一度待とう'; }
+    if (phase === 'wait') { cast(); info.textContent = 'まくのが早すぎた！'; }
     else if (phase === 'bite') {
       phase = 'reel';
       hooked = pick();
       tension = 45;
       progress = 15;
       slack = 0;
-      info.textContent = '白い線を緑の中にたもとう';
+      info.textContent = '緑のゲージに保とう';
       layout();
     } else if (phase === 'reel') holding = true;
   }
