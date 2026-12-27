@@ -15,6 +15,7 @@ import { createSound } from './sound.js';
 import { createShops } from './shops.js';
 import { createCabinets } from './cabinets.js';
 import { createIsland } from './island.js';
+import { createMulti } from './multi.js';
 
 // ===== 調整用 =====
 const CAT_SCALE = 0.22;                                  // そうちゃんの大きさ（現実の猫くらい）
@@ -202,7 +203,7 @@ const island = createIsland({
 const busy = () => pc.isOpen() || swing.isActive() || fishing.isActive() || achievements.isOpen() || arcade.isOpen() || train.isActive() || shops.isOpen() || cabinets.isOpen()|| island.isActive();
 const sound = createSound({ game });
 const home = createHome({ scene, game, camera });
-
+const multi = createMulti({ scene, game, start: () => document.getElementById('new-game').click() });
 const lastFish = fishing.last();
 if (lastFish) extras.setFish(lastFish);
 
@@ -230,6 +231,7 @@ new GLTFLoader().load(
     soChan = gltf.scene;
     pc.dressUp(soChan);                 // 大きさを変える前にアクセサリーを準備
     extras.dressUp(soChan);
+    multi.dressUp(soChan);
     if (fishing.last()) extras.setFish(fishing.last());
     soChan.scale.setScalar(CAT_SCALE);
 
@@ -659,9 +661,7 @@ document.getElementById('new-game').addEventListener('click', () => {
   spawn();
 });
 
-document.getElementById('continue-game').addEventListener('click', () => {
-  alert('セーブ機能は現在準備中です！');
-});
+document.getElementById('continue-game').addEventListener('click', () => multi.open());
 
 document.getElementById('settings-button').addEventListener('click', () => {
   titleScreen.classList.add('hidden');
@@ -811,6 +811,7 @@ function animate() {
   updateCamera(delta);
   if (mixer) mixer.update(delta);
   if (soChan) extras.update(delta, soChan, height, pose, playing && !pc.isOpen() && !swing.isActive());
+ multi.update(delta, soChan, height, pose);
   renderer.render(scene, camera);
 }
 animate();
