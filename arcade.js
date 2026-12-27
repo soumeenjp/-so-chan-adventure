@@ -377,7 +377,13 @@ export function createArcade({ scene, game, spend, achieve, onOpen }) {
       draw(delta);
       return;
     }
-        if (gap > 0.35) armed = true;               // 一度はなれると、また遊べる
+   const gap = Math.min(...CRANES.map((m) =>
+  Math.hypot(
+    Math.max(0, Math.abs(p.x - m.x) - 0.55),
+    Math.max(0, Math.abs(p.z - m.z - DZ) - 0.45)
+  )
+));     
+    if (gap > 0.35) armed = true;               // 一度はなれると、また遊べる
     if (enabled && armed && height < 0.3 && gap < 0.2) {
       armed = false;
       open = true;
