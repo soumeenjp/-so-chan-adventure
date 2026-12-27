@@ -13,6 +13,7 @@ import { createHome } from './home.js';
 import { createTrain } from './train.js';
 import { createSound } from './sound.js';
 import { createShops } from './shops.js';
+import { createCabinets } from './cabinets.js';
 
 // ===== 調整用 =====
 const CAT_SCALE = 0.22;                                  // そうちゃんの大きさ（現実の猫くらい）
@@ -184,7 +185,13 @@ const shops = createShops({
   addCoins: (n) => pc.addCoins(n),
   onOpen: () => { releaseStick(); for (const code in keys) keys[code] = false; },
 });
-const busy = () => pc.isOpen() || swing.isActive() || fishing.isActive() || achievements.isOpen() || arcade.isOpen() || train.isActive() || shops.isOpen();
+const cabinets = createCabinets({
+  game,
+  spend: (n) => pc.spend(n),
+  addCoins: (n) => pc.addCoins(n),
+  onOpen: () => { releaseStick(); for (const code in keys) keys[code] = false; },
+});
+const busy = () => pc.isOpen() || swing.isActive() || fishing.isActive() || achievements.isOpen() || arcade.isOpen() || train.isActive() || shops.isOpen() || cabinets.isOpen();
 const sound = createSound({ game });
 const home = createHome({ scene, game, camera });
 
@@ -788,6 +795,7 @@ function animate() {
     shops.update(soChan.position, height, playing && !busy());
     train.update(delta, soChan.position, height, playing && (!busy() || train.isActive()));
     arcade.update(delta, soChan.position, height, playing && !busy());
+    cabinets.update(delta, soChan.position, height, playing && !busy());
     home.update(delta, soChan.position, playing && !busy());
   }
   if (soChan) sound.update(delta, soChan.position, height, playing);
