@@ -77,6 +77,10 @@ export function createCave({ scene, island, game, teleport, addCoins, achieve })
   };
   const button = make('button', 'position:absolute;left:50%;bottom:170px;transform:translateX(-50%);z-index:7;display:none;padding:12px 18px;border-radius:12px;font-size:15px;white-space:nowrap;');
   const note = make('div', 'position:absolute;left:50%;top:230px;transform:translateX(-50%);z-index:5;display:none;width:min(80%,300px);padding:10px;background:rgba(0,0,0,.7);color:#fff;text-align:center;border-radius:14px;');
+  const exit = make('button', 'position:absolute;left:50%;top:76px;transform:translateX(-50%);z-index:8;display:none;padding:10px 18px;border-radius:12px;font-size:15px;white-space:nowrap;');
+  exit.textContent = '☀ 洞窟から出る';
+  const goOut = () => teleport({ x: MOUTH.x, y: 0, z: MOUTH.z - 1.6, angle: Math.PI });
+  exit.addEventListener('click', goOut);
   let near = null, noteTime = 0, looted = false;
   const say = (text) => { note.textContent = text; note.style.display = 'block'; noteTime = 3; };
 
@@ -85,7 +89,7 @@ export function createCave({ scene, island, game, teleport, addCoins, achieve })
       looted = false;
       teleport({ x: start.x, y: Y, z: start.z, angle: 0 });
       say('いちばん奥の宝箱をさがそう！');
-    } else if (near === 'exit') teleport({ x: MOUTH.x, y: 0, z: MOUTH.z - 1.6, angle: Math.PI });
+    }
     else if (near === 'chest') {
       looted = true;
       let first = true;
@@ -103,13 +107,13 @@ export function createCave({ scene, island, game, teleport, addCoins, achieve })
     noteTime -= delta;
     if (noteTime <= 0) note.style.display = 'none';
     cave.visible = height > 15;
+    exit.style.display = playing && cave.visible ? 'block' : 'none';
     near = null;
     if (playing && cave.visible) {
-      if (Math.hypot(p.x - start.x, p.z - start.z) < 0.35) near = 'exit';
-      else if (!looted && Math.hypot(p.x - goal.x, p.z - goal.z) < 0.65) near = 'chest';
+      if (!looted && Math.hypot(p.x - goal.x, p.z - goal.z) < 0.65) near = 'chest';
     } else if (playing && island.visible && height < 0.5 && Math.hypot(p.x - MOUTH.x, p.z - MOUTH.z + 1) < 0.8) near = 'enter';
     button.style.display = near ? 'block' : 'none';
-    if (near) button.textContent = { enter: '🕳 洞窟に入る', exit: '☀ 洞窟から出る', chest: '🎁 宝箱を開ける' }[near];
+    if (near) button.textContent = { enter: '🕳 洞窟に入る', chest: '🎁 宝箱を開ける' }[near];
   }
   return { update };
 }
