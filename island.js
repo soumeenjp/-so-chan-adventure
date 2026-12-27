@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { block, surface } from './map.js';
 import { makeBoat } from './boat.js';
+import { createCave } from './cave.js';
 
 const C = { x: -28, z: 115 };
 const read = (key) => { try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; } };
@@ -130,6 +131,8 @@ export function createIsland({ scene, game, teleport, onOpen, addCoins, achieve 
   const boats = [makeBoat(beachSide, 23.1, 127.4), makeBoat(island, -10, 117)];
   block(23.1, 127.4, 1.4, 3);
 
+  const cave = createCave({ scene, island, game, teleport, addCoins, achieve });
+
   // ===== 画面 =====
   const make = (tag, style) => {
     const e = document.createElement(tag);
@@ -167,6 +170,7 @@ export function createIsland({ scene, game, teleport, onOpen, addCoins, achieve 
 
   function update(delta, p, height, playing) {
     time += delta;
+    cave.update(delta, p, height, playing);
     noteTime -= delta;
     if (noteTime <= 0) note.style.display = 'none';
     island.visible = p.z > 90 && p.x < -8;
