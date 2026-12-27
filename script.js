@@ -14,6 +14,7 @@ import { createTrain } from './train.js';
 import { createSound } from './sound.js';
 import { createShops } from './shops.js';
 import { createCabinets } from './cabinets.js';
+import { createIsland } from './island.js';
 
 // ===== 調整用 =====
 const CAT_SCALE = 0.22;                                  // そうちゃんの大きさ（現実の猫くらい）
@@ -191,7 +192,14 @@ const cabinets = createCabinets({
   addCoins: (n) => pc.addCoins(n),
   onOpen: () => { releaseStick(); for (const code in keys) keys[code] = false; },
 });
-const busy = () => pc.isOpen() || swing.isActive() || fishing.isActive() || achievements.isOpen() || arcade.isOpen() || train.isActive() || shops.isOpen() || cabinets.isOpen();
+const island = createIsland({
+  scene, game,
+  teleport: (point) => spawn(point),
+  onOpen: () => { releaseStick(); for (const code in keys) keys[code] = false; },
+  addCoins: (n) => pc.addCoins(n),
+  achieve: (id) => achievements.unlock(id),
+});
+const busy = () => pc.isOpen() || swing.isActive() || fishing.isActive() || achievements.isOpen() || arcade.isOpen() || train.isActive() || shops.isOpen() || cabinets.isOpen()|| island.isActive();
 const sound = createSound({ game });
 const home = createHome({ scene, game, camera });
 
@@ -794,6 +802,7 @@ function animate() {
     sewer.update(delta, soChan.position, height, playing && !busy());
     shops.update(soChan.position, height, playing && !busy());
     train.update(delta, soChan.position, height, playing && (!busy() || train.isActive()));
+    island.update(delta, soChan.position, height, playing && (!busy() || island.isActive()));
     arcade.update(delta, soChan.position, height, playing && !busy());
     cabinets.update(delta, soChan.position, height, playing && !busy());
     home.update(delta, soChan.position, playing && !busy());
