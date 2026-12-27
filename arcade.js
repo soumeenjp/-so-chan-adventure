@@ -377,7 +377,6 @@ export function createArcade({ scene, game, spend, achieve, onOpen }) {
       draw(delta);
       return;
     }
-    const gap = Math.min(...CRANES.map((m) => Math.hypot(Math.max(0, Math.abs(p.x - m.x) - 0.55), Math.max(0, Math.abs(p.z - m.z - DZ) - 0.45))));
         const gap = Math.min(...CRANES.map((m) =>
       Math.hypot(
         Math.max(0, Math.abs(p.x - m.x) - 0.55),
