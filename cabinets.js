@@ -84,7 +84,7 @@ export function createCabinets({ game, spend, addCoins, onOpen }) {
       } },
   ];
   // 左の壁の4台の前
-  const SPOTS = GAMES.map((g, i) => ({ g, x: -19.8, z: 26 + i * 1.4 }));
+  const SPOTS = GAMES.map((g, i) => ({ g, x: -19.8, z: 9 + i * 1.4 }));
 
   const make = (tag, parent, style, label = '') => {
     const e = document.createElement(tag);
