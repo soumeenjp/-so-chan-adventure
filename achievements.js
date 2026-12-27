@@ -22,7 +22,6 @@ const LIST = [
   ['firstFigure', 'はじめてのフィギュア', 'ガチャを回す'],
   ['allFigure', 'フィギュアコレクター', 'フィギュアを16種類集める'],
 ];
-];
 const SHELF = { x: -7.85, z: -10.8, height: 2.7 };       // 趣味の部屋の本棚
 const KEY = 'sochan-achievements';
 const read = (key) => { try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; } };
