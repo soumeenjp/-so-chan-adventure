@@ -148,7 +148,7 @@ const fishing = createFishing({
   scene, game,
   sit: (chair) => {
     viewBefore = [yaw, pitch, zoom];
-    place({ x: chair.x, z: chair.z, height: 0, angle: chair.angle }, 'fish');
+    place({ x: chair.x, z: chair.z, height: chair.height || 0, angle: chair.angle }, 'fish');
     yaw = chair.angle + Math.PI * 0.7;         // ななめ後ろから見る
     pitch = 0.45;
     zoom = 1.2;
