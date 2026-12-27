@@ -236,7 +236,7 @@ export function createArcade({ scene, game, spend, achieve, onOpen }) {
   const quit = make('button', overlay, BUTTON, 'やめる');
 
   let open = false, armed = true, phase = 'end', x = 50, y = 60, timer = 0;
-  let items = [], target = null, win = false;
+  let items = [], target = null, win = false, party = 0;
 
   function start() {
     if (!spend(COST)) {
@@ -249,7 +249,7 @@ export function createArcade({ scene, game, spend, achieve, onOpen }) {
     const pool = [...PRIZES.slice(0, 7)].sort(() => Math.random() - 0.5).slice(0, 4);
     if (Math.random() < 0.2) pool[3] = PRIZES[7];
     items = pool.map((p, i) => ({ p, x: 120 + i * 95 + Math.random() * 20, y: 255 }));
-    phase = 'ready'; x = 50; y = 60; target = null;
+    phase = 'ready'; x = 50; y = 60; target = null; party = 0;
     move.style.display = '';
     info.textContent = 'ぬいぐるみの真上ではなそう\n取れるかは運しだい（金のねこはレア）';
   }
@@ -267,6 +267,8 @@ export function createArcade({ scene, game, spend, achieve, onOpen }) {
     owned[id] = (owned[id] || 0) + 1;
     try { localStorage.setItem(KEY, JSON.stringify(owned)); } catch { /* 保存できない */ }
     show(id);
+    party = 0.01;
+    navigator.vibrate?.([80, 40, 80, 40, 200]);
     achieve('firstPrize');
     if (id === 'gold') achieve('goldPrize');
     if (Object.keys(owned).length >= PRIZES.length) achieve('allPrize');
@@ -308,13 +310,51 @@ export function createArcade({ scene, game, spend, achieve, onOpen }) {
     for (const it of items) {
       c.fillStyle = 'rgba(0,0,0,.2)'; c.beginPath(); c.ellipse(it.x, 292, 32, 6, 0, 0, 7); c.fill();
       if (it.p.id === 'gold') { c.shadowColor = '#ffe36e'; c.shadowBlur = 25; }
-      c.drawImage(images[it.p.id], it.x - 48, it.y - 55, 96, 96);
+      const swing = it === target && (phase === 'up' || phase === 'carry') ? Math.sin(performance.now() / 110) * (win ? 0.16 : 0.34) : 0;
+      c.save();
+      c.translate(it.x, it.y - 45);                     // つかまれた所を中心にゆれる
+      c.rotate(swing);
+      c.drawImage(images[it.p.id], -48, -10, 96, 96);
+      c.restore();
       c.shadowBlur = 0;
     }
     const open_ = holding || phase === 'up' ? 16 : 34;
     c.strokeStyle = '#e8edf2'; c.lineWidth = 7; c.lineCap = 'round'; c.lineJoin = 'round';
     for (const k of [-1, 1]) { c.beginPath(); c.moveTo(x, y); c.lineTo(x + k * 36, y + 24); c.lineTo(x + k * open_, y + 56); c.stroke(); }
     c.fillStyle = '#ff5fa8'; c.beginPath(); c.arc(x, y, 14, 0, 7); c.fill();
+    c.font = 'bold 26px sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fff';
+    if (phase === 'down') c.fillText('ドキドキ…', 240, 60);
+    if (phase === 'carry') c.fillText(win ? 'そのまま…！' : '', 240, 60);
+    if (party > 0) celebrate(delta);
+  }
+
+  function celebrate(delta) {                     // 当たりの演出
+    party += delta;
+    const gold = target.p.id === 'gold';
+    c.fillStyle = 'rgba(20,10,50,.75)'; c.fillRect(0, 0, 480, 320);
+    c.save();
+    c.translate(240, 165);
+    c.rotate(party * 0.8);
+    c.fillStyle = gold ? 'rgba(255,215,60,.55)' : 'rgba(255,255,255,.22)';
+    for (let k = 0; k < 12; k++) {
+      c.rotate(Math.PI / 6);
+      c.beginPath(); c.moveTo(0, 0); c.lineTo(400, -45); c.lineTo(400, 45); c.fill();
+    }
+    c.restore();
+    const size = 210 * Math.min(1, party * 2.5) + Math.sin(party * 8) * 8;
+    c.drawImage(images[target.p.id], 240 - size / 2, 170 - size / 2, size, size);
+    for (let k = 0; k < 90; k++) {                  // 紙ふぶき
+      c.fillStyle = ['#ff5fa8', '#4fe0ff', '#ffd84f', '#7ee06a', '#fff'][k % 5];
+      c.save();
+      c.translate((k * 61) % 480 + Math.sin(party * 3 + k) * 14, ((k * 37) % 320 + party * (60 + (k % 5) * 30)) % 320);
+      c.rotate(party * 4 + k);
+      c.fillRect(-4, -2, 8, 4 + (k % 3) * 2);
+      c.restore();
+    }
+    c.font = 'bold 44px sans-serif'; c.textAlign = 'center';
+    c.lineWidth = 7; c.strokeStyle = '#c7306f'; c.fillStyle = '#ffe36e';
+    const word = gold ? '★大当たり★' : 'GET!!';
+    c.strokeText(word, 240, 55); c.fillText(word, 240, 55);
   }
 
   move.addEventListener('pointerdown', (e) => {
@@ -338,14 +378,4 @@ export function createArcade({ scene, game, spend, achieve, onOpen }) {
       return;
     }
     const gap = Math.min(...CRANES.map((m) => Math.hypot(Math.max(0, Math.abs(p.x - m.x) - 0.55), Math.max(0, Math.abs(p.z - m.z - DZ) - 0.45))));
-    if (gap > 0.35) armed = true;               // 一度はなれると、また遊べる
-    if (enabled && armed && height < 0.3 && gap < 0.2) {
-      armed = false;
-      open = true;
-      onOpen();
-      overlay.style.display = 'block';
-      start();
-    }
-  }
-  return { update, isOpen: () => open };
-}
+    if (gap > 0.35) arm
