@@ -25,7 +25,7 @@ export const FISH = [
   { id: 'manbou', name: 'マンボウ', color: 0x9aaab8, size: 2, long: 1.1, fat: 1.4, weight: 1, hard: 2, sea: true },
 ];
 const KEY = 'sochan-fish';
-const WATER = { x: -16, z: 16, w: 10, d: 8 };
+const WATER = { x: -15, z: 28, w: 10, d: 8 };
 
 export function createFishing({ scene, game, sit, stand, onCarry, onBite, onCatch }) {
   // ===== 池 =====
