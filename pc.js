@@ -1,5 +1,6 @@
 // パソコン・ゲーム機: 買い物と2Dミニゲーム
 import * as THREE from 'three';
+import { createShopUI } from './pcui.js';
 
 const ITEMS = [
   { id: 'collar', name: '赤いくびわ', price: 30, slot: 'neck' },
@@ -33,7 +34,7 @@ export function createPC(game, onOpen, achieve = () => {}) {
   const hud = document.createElement('div');
   hud.style.cssText = 'position:absolute;left:50%;top:16px;transform:translateX(-50%);z-index:10;padding:6px 10px;border-radius:16px;background:rgba(0,0,0,.6);color:#fff;font-size:13px;white-space:pre;text-align:center;pointer-events:none;';
   game.appendChild(hud);
-  const showMoney = () => { hud.textContent = `🪙 コイン ${save.coins}\n🐟 お魚 ${save.koka}`; };
+  const showMoney = () => { hud.textContent = `🪙 コイン ${save.coins}\n⭐ メダル ${save.koka}`; };
   showMoney();
   const store = () => {
     showMoney();
@@ -342,7 +343,7 @@ export function createPC(game, onOpen, achieve = () => {}) {
     }
     loop = requestAnimationFrame(frame);
   }
-
+({ screen, menu, registerShop, foodShop, shop } = createShopUI({ overlay, save, store, refresh, wear, close, miniGame, stopGame, achieve, ITEMS, KOKA_ITEMS, FOODS }));
   // ===== さわる =====
   let near = null;                           // 'pc' か 'register'
   function use() {
