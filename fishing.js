@@ -17,6 +17,12 @@ export const FISH = [
   { id: 'tai', name: 'タイ', color: 0xe4655f, size: 1.4, long: 1.4, fat: 1.05, weight: 5, hard: 1.4 },
   { id: 'maguro', name: 'マグロ', color: 0x27405f, size: 1.8, long: 1.9, fat: 0.85, weight: 3, hard: 1.8 },
   { id: 'gold', name: '金のコイ', color: 0xf5c518, size: 1.4, long: 1.8, fat: 0.85, weight: 1, hard: 2 },
+    { id: 'kisu', name: 'キス', color: 0xe6d9a8, size: 0.8, long: 2.2, fat: 0.6, weight: 13, hard: 0.6, sea: true },
+  { id: 'kasago', name: 'カサゴ', color: 0xc9503a, size: 1, long: 1.5, fat: 1, weight: 11, hard: 0.9, sea: true },
+  { id: 'ika', name: 'イカ', color: 0xf0e4e4, size: 1.1, long: 2, fat: 0.7, weight: 9, hard: 1, sea: true },
+  { id: 'tako', name: 'タコ', color: 0xd0605a, size: 1.2, long: 1.2, fat: 1.2, weight: 7, hard: 1.3, sea: true },
+  { id: 'hirame', name: 'ヒラメ', color: 0x8a7a55, size: 1.5, long: 1.7, fat: 1.1, weight: 5, hard: 1.5, sea: true },
+  { id: 'manbou', name: 'マンボウ', color: 0x9aaab8, size: 2, long: 1.1, fat: 1.4, weight: 1, hard: 2, sea: true },
 ];
 const KEY = 'sochan-fish';
 const WATER = { x: -16, z: 16, w: 10, d: 8 };
@@ -102,7 +108,7 @@ export function createFishing({ scene, game, sit, stand, onCarry, onBite, onCatc
       chairs.push({ x, z, angle });
     }
   }
-
+  chairs.push({ x: 21, z: 128.6, angle: 0, height: 0.2, sea: true });   // 桟橋の先
   // ===== 記録（図鑑） =====
   let record = {};
   try { record = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* 記録なし */ }
@@ -159,10 +165,11 @@ export function createFishing({ scene, game, sit, stand, onCarry, onBite, onCatc
     info.textContent = text;
     layout();
   }
-  function pick() {
-    let r = Math.random() * FISH.reduce((sum, f) => sum + f.weight, 0);
-    return FISH.find((f) => (r -= f.weight) < 0) || FISH[0];
-  }
+    function pick() {
+    const pool = FISH.filter((f) => !!f.sea === !!chair.sea);
+    let r = Math.random() * pool.reduce((sum, f) => sum + f.weight, 0);
+    return pool.find((f) => (r -= f.weight) < 0) || pool[0];
+    }
   function press() {
     if (phase === 'wait') { cast(); info.textContent = '早すぎた！ もう一度待とう'; }
     else if (phase === 'bite') {
