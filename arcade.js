@@ -245,7 +245,7 @@ export function createArcade({ scene, game, spend, achieve, onOpen }) {
   const again = make('button', overlay, BUTTON, `もう一回（${COST}コイン）`);
   const quit = make('button', overlay, BUTTON, 'やめる');
 
-  let open = false, armed = true, phase = 'end', x = 50, y = 60, timer = 0;
+  let open = false, phase = 'end', x = 50, y = 60, timer = 0;
   let items = [], target = null, win = false, party = 0;
 
   function start() {
@@ -388,14 +388,20 @@ export function createArcade({ scene, game, spend, achieve, onOpen }) {
       return;
     }
     const gap = Math.min(...CRANES.map((m) => Math.hypot(Math.max(0, Math.abs(p.x - m.x) - 0.55), Math.max(0, Math.abs(p.z - m.z - DZ) - 0.45))));
-    if (gap > 0.35) armed = true;               // 一度はなれると、また遊べる
-    if (enabled && armed && height < 0.3 && gap < 0.2) {
-      armed = false;
-      open = true;
-      onOpen();
-      overlay.style.display = 'block';
-      start();
-    }
+    near = enabled && height < 0.3 && gap < 0.3;
+    play.style.display = near ? 'block' : 'none';
   }
+  let near = false;
+  const play = make('button', game, BUTTON + 'position:absolute;left:50%;bottom:170px;transform:translateX(-50%);z-index:7;display:none;white-space:nowrap;', `🧸 UFOキャッチャーで遊ぶ（${COST}コイン）`);
+  function begin() {
+    if (!near || open) return;
+    open = true;
+    onOpen();
+    play.style.display = 'none';
+    overlay.style.display = 'block';
+    start();
+  }
+  play.addEventListener('click', begin);
+  window.addEventListener('keydown', (e) => { if (e.code === 'KeyG' && !e.repeat) begin(); });
   return { update, isOpen: () => open };
 }
