@@ -1,6 +1,7 @@
 // 街の家（中には入れない・外装だけ）。色ごとに形をまとめて、描画を軽くしています
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { buildScenery } from './scenery.js';
 
 // [x, z, 向き]  向き 0:南(+Z) π:北 -π/2:西
 const S = 0, N = Math.PI, W = -Math.PI / 2;
@@ -17,7 +18,7 @@ const LOTS = [
 // メインストリートの商店 [x, z, 向き, 名前, 色]
 const SHOPS = [
   [-27, -9, S, 'パン屋', 0xc9783f], [-42, -9, S, '花屋', 0xd9668a], [40, -9, S, 'カフェ', 0x6f4e37],
-  [-27.3, 9, N, '八百屋', 0x4f8a45], [-34, 9, N, '本屋', 0x3f5f8a], [-41, 9, N, '魚屋', 0x2f7f95], [39.5, 9, N, 'おもちゃ屋', 0xc7402f], [-34.5, -9, S, '文具屋', 0x5a5fa8],
+  [-27.3, 9, N, '魚屋', 0x2f7f95], [-34, 9, N, '本屋', 0x3f5f8a], [-41, 9, N, '八百屋', 0x4f8a45], [39.5, 9, N, 'おもちゃ屋', 0xc7402f], [-34.5, -9, S, '文具屋', 0x5a5fa8],
 ];
 // 道路 [中心x, 中心z, 幅, 奥行]（大通りの端にぴったりつなげる）
 const LANES = [
@@ -252,5 +253,6 @@ export function buildHouses(scene, block, surface) {
     mesh.receiveShadow = true;
     scene.add(mesh);
   }
+  buildScenery(scene, block);
   return blockers;
 }
