@@ -6,6 +6,13 @@ const SONGS = {
   sea: { step: 0.36, wave: 'sine', notes: [76,0,79,0,83,81,79,0, 74,0,78,0,81,0,0,0, 72,0,76,79,0,76,74,0, 71,74,0,79,0,0,0,0], bass: [40,38,45,43] },
   arcade: { step: 0.16, wave: 'square', notes: [72,76,79,84,79,76,72,0, 74,77,81,86,81,77,74,0, 76,79,83,88,83,79,76,0, 79,77,76,74,72,0,84,0], bass: [48,50,52,43] },
   sewer: { step: 0.5, wave: 'sine', notes: [57,0,0,60,0,0,59,0, 0,52,0,0,0,0,0,0, 57,0,0,64,0,0,62,0, 0,0,56,0,0,0,0,0], bass: [33,28,33,32] },
+  island: { step: 0.2, wave: 'triangle', notes: [67,72,0,76,0,74,72,0, 69,74,0,77,0,76,74,0, 71,74,0,79,0,77,76,74, 72,0,76,0,72,0,0,0], bass: [48,50,43,48] },
+};
+// 8音ごとの和音
+const CHORDS = {
+  town: [[60,64,67], [57,60,64], [53,57,60], [55,59,62]], sea: [[64,67,71], [62,66,69], [60,64,67], [59,62,67]],
+  arcade: [[60,64,67], [62,65,69], [64,67,71], [55,59,62]], sewer: [[57,60,64], [52,55,59], [57,60,65], [56,59,64]],
+  island: [[60,64,67], [62,65,69], [55,59,62], [60,64,67]],
 };
 
 export function createSound({ game }) {
@@ -60,11 +67,24 @@ export function createSound({ game }) {
     if (ctx.state !== 'running') return;
     nextTime = Math.max(nextTime, ctx.currentTime + 0.05);
     while (nextTime < ctx.currentTime + 0.3) {
-      const s = SONGS[song], i = step % s.notes.length;
-      const volume = s.wave === 'square' ? 0.025 : 0.07;
-      if (s.notes[i]) tone(hz(s.notes[i]), s.step * 1.6, { wave: s.wave, volume, at: nextTime });
-      if (i % 4 === 0) tone(hz(s.bass[Math.floor(i / 8)]), s.step * 3, { wave: 'triangle', volume: 0.08, at: nextTime });
-      if (song === 'sea' && i % 16 === 0) noise(4, 600, 0.12);       // 波の音
+      const s = SONGS[song], i = step % s.notes.length, bar = Math.floor(i / 8);
+      const volume = s.wave === 'square' ? 0.025 : 0.065;
+      const second = Math.floor(step / s.notes.length) % 2 === 1;     // 2周目は変化をつける
+      const note = s.notes[i];
+      if (note) {
+        tone(hz(note), s.step * 1.8, { wave: s.wave, volume, at: nextTime });
+        tone(hz(note), s.step * 1.4, { wave: 'sine', volume: volume * 0.35, at: nextTime + s.step * 1.5 });       // こだま
+        if (second) tone(hz(note + 12), s.step, { wave: 'sine', volume: volume * 0.3, at: nextTime });
+      }
+      if (i % 8 === 0) for (const n of CHORDS[song][bar]) tone(hz(n), s.step * 8, { wave: 'sine', volume: 0.025, at: nextTime });
+      if (i % 4 === 0) tone(hz(s.bass[bar]), s.step * 3, { wave: 'triangle', volume: 0.09, at: nextTime });
+      else if (i % 4 === 2) tone(hz(s.bass[bar] + 7), s.step * 1.5, { wave: 'triangle', volume: 0.05, at: nextTime });
+      if (song !== 'sewer') {                                         // 軽いリズム
+        const delay = nextTime - ctx.currentTime;
+        if (i % 4 === 0) tone(110, 0.14, { to: 45, volume: 0.12, at: nextTime });
+        if (i % 2 === 1) noise(0.03, 7000, 0.035, delay);
+      }
+      if ((song === 'sea' || song === 'island') && i % 16 === 0) noise(4, 600, 0.12, nextTime - ctx.currentTime);  // 波の音
       nextTime += s.step;
       step++;
     }
@@ -130,7 +150,7 @@ export function createSound({ game }) {
   // ===== 毎フレーム: 場所でBGMを変え、足音とジャンプ音を鳴らす =====
   let last = null, walked = 0, rising = false;
   function update(delta, p, height, playing) {
-    const next = p.z > 90 ? (p.x > 6 ? 'sea' : 'sewer')
+    const next = p.z > 90 ? (p.x > 6 ? 'sea' : p.x < -8 ? 'island' : 'sewer')
       : Math.abs(p.x + 15.5) < 5.5 && Math.abs(p.z - 29) < 4.5 ? 'arcade' : 'town';
     if (next !== song) { song = next; step = 0; }
     if (last && playing) {
