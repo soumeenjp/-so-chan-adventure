@@ -378,4 +378,22 @@ export function createArcade({ scene, game, spend, achieve, onOpen }) {
       return;
     }
     const gap = Math.min(...CRANES.map((m) => Math.hypot(Math.max(0, Math.abs(p.x - m.x) - 0.55), Math.max(0, Math.abs(p.z - m.z - DZ) - 0.45))));
-    if (gap > 0.35) arme
+        const gap = Math.min(...CRANES.map((m) =>
+      Math.hypot(
+        Math.max(0, Math.abs(p.x - m.x) - 0.55),
+        Math.max(0, Math.abs(p.z - m.z - DZ) - 0.45)
+      )
+    ));
+
+    if (gap > 0.35) armed = true;
+    if (enabled && armed && height < 0.3 && gap < 0.2) {
+      armed = false;
+      open = true;
+      onOpen();
+      overlay.style.display = 'block';
+      start();
+    }
+  }
+
+  return { update, isOpen: () => open };
+}
