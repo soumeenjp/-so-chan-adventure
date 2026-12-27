@@ -155,7 +155,7 @@ export function createTrain({ scene, game, teleport, onOpen }) {
   }
   block(21, 129.4, 2, 0.2);
   // ヤシの木
-  for (const [x, z] of [[25, 102.5], [15, 117], [31, 102.5], [39, 118], [32, 117]]) {
+  for (const [x, z] of [[14, 113.5], [15, 118], [31, 113.5], [23, 118], [43, 113.5]]) {
     for (let i = 0; i < 7; i++) rod(beach, 0.13, 0.17, 0.5, i % 2 ? 0x8a6240 : 0x9a7048, x + i * i * 0.012, 0.25 + i * 0.46, z);
     for (let k = 0; k < 7; k++) {
       const a = k * 0.9;
@@ -167,7 +167,7 @@ export function createTrain({ scene, game, teleport, onOpen }) {
     block(x, z, 0.35, 0.35);
   }
   // パラソルとタオル
-  [[19, 110, 0xe0433a], [27, 115, 0x3f78b5], [35, 111, 0xf2c230]].forEach(([x, z, color]) => {
+  [[19, 115, 0xe0433a], [28, 117, 0x3f78b5], [34, 115, 0xf2c230]].forEach(([x, z, color]) => {
     rod(beach, 0.03, 0.03, 1.6, 0xf2f2f2, x, 0.8, z);
     mesh(beach, new THREE.ConeGeometry(1.1, 0.45, 12), color, x, 1.7, z);
     box(beach, 0.8, 0.015, 1.5, color, x + 0.8, 0.01, z);
@@ -175,21 +175,21 @@ export function createTrain({ scene, game, teleport, onOpen }) {
     block(x, z, 0.1, 0.1);
   });
   // 海の家
-  box(beach, 4, 2, 2.6, 0xf4efe2, 39, 1, 110);
-  box(beach, 4.6, 0.2, 3.4, 0x2f9e8f, 39, 2.1, 110);
-  for (let i = 0; i < 8; i++) box(beach, 0.5, 0.1, 0.8, i % 2 ? 0xffffff : 0xe0433a, 37.25 + i * 0.5, 1.7, 108.4);
-  box(beach, 2.6, 0.8, 0.1, 0x6e4630, 39, 0.9, 108.66);
-  block(39, 110, 4, 2.6);
+  box(beach, 4, 2, 2.6, 0xf4efe2, 39, 1, 117);
+  box(beach, 4.6, 0.2, 3.4, 0x2f9e8f, 39, 2.1, 117);
+  for (let i = 0; i < 8; i++) box(beach, 0.5, 0.1, 0.8, i % 2 ? 0xffffff : 0xe0433a, 37.25 + i * 0.5, 1.7, 115.4);
+  box(beach, 2.6, 0.8, 0.1, 0x6e4630, 39, 0.9, 115.66);
+  block(39, 117, 4, 2.6);
   // 灯台、砂のお城、貝がら
   for (let i = 0; i < 6; i++) rod(beach, 0.85 - i * 0.07, 0.92 - i * 0.07, 0.9, i % 2 ? 0xc7402f : 0xf7f3ee, 14.5, 0.45 + i * 0.9, 124);
   ball(beach, 0.45, 0xfff2b0, 14.5, 5.8, 124);
   rod(beach, 0.01, 0.6, 0.5, 0x3f4450, 14.5, 6.4, 124);
   for (const [dx, dz, h] of [[0, 0, 0.55], [-0.4, -0.3, 0.35], [0.4, -0.3, 0.35], [-0.4, 0.3, 0.35], [0.4, 0.3, 0.35]]) {
-    rod(beach, 0.14, 0.18, h, 0xd9bd82, 25 + dx, h / 2, 107 + dz);
-    mesh(beach, new THREE.ConeGeometry(0.18, 0.2, 10), 0xc9a86a, 25 + dx, h + 0.1, 107 + dz);
+    rod(beach, 0.14, 0.18, h, 0xd9bd82, 25 + dx, h / 2, 118 + dz);
+    mesh(beach, new THREE.ConeGeometry(0.18, 0.2, 10), 0xc9a86a, 25 + dx, h + 0.1, 118 + dz);
   }
   for (let i = 0; i < 60; i++) {
-    const shell = ball(beach, 0.07, [0xf7e1d7, 0xf2a7a0, 0xffffff, 0xe8884a][i % 4], 13 + (i * 7.3) % 30, 0.015, 101 + (i * 3.7) % 19);
+    const shell = ball(beach, 0.07, [0xf7e1d7, 0xf2a7a0, 0xffffff, 0xe8884a][i % 4], 13 + (i * 7.3) % 30, 0.015, 113 + (i * 3.7) % 7);
     shell.scale.set(1, 0.3, 0.8);
   }
   // ヨット
