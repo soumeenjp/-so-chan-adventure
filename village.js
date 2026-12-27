@@ -3,16 +3,18 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const WHITE = 0xfbf8f1, BLUE = 0x2467a8, TERRA = 0xc4683f, STONE = 0xd8cdb8, PINK = 0xd94a86, GREEN = 0x4f8a45, DARK = 0x23394d;
-// [x, z]  玄関は南（海側）
-const LOTS = [[13.8, 103.5], [17.4, 103.5], [21, 103.5], [35, 103.5], [38.6, 103.5], [42.4, 103.5],
-  [13.8, 108.6], [42.6, 108.6], [13.8, 113.7], [42.6, 113.7]];
+// [x, z, 北向き]  通りをはさんで家が向かい合う
+const XS = [13.8, 17.2, 20.6, 24, 32, 35.4, 38.8, 42.2];
+const LOTS = [...XS.map((x) => [x, 103.5, false]), ...XS.map((x) => [x, 109.3, true])];
 
 export function buildVillage(parent, block, blockers) {
   const parts = new Map();
-  let X = 0, Z = 0;
+  let X = 0, Z = 0, flip = false;
   const add = (color, geometry, x, y, z) => {
     const g = geometry.index ? geometry.toNonIndexed() : geometry;
-    g.translate(X + x, y, Z + z);
+    g.translate(x, y, z);
+    if (flip) g.rotateY(Math.PI);
+    g.translate(X, 0, Z);
     if (!parts.has(color)) parts.set(color, []);
     parts.get(color).push(g);
   };
@@ -20,11 +22,31 @@ export function buildVillage(parent, block, blockers) {
   const ball = (c, r, x, y, z) => add(c, new THREE.IcosahedronGeometry(r, 1), x, y, z);
   const arch = (c, r, x, y, z) => add(c, new THREE.CylinderGeometry(r, r, 0.06, 20, 1, false, -Math.PI / 2, Math.PI).rotateX(-Math.PI / 2), x, y, z);
 
-  LOTS.forEach(([x, z], i) => {
-    X = x; Z = z;
+  // ===== 石畳の街、遊歩道、噴水 =====
+  box(0xbfb3a0, 33, 0.012, 11.8, 28, 0.004, 106.4);
+  box(STONE, 33, 0.014, 2.4, 28, 0.008, 106.4);                 // 中央の通り
+  box(STONE, 4, 0.016, 11.8, 28, 0.008, 106.4);                 // 海へ下りる道
+  for (let x = 12.5; x <= 43.5; x += 0.8) {                     // 海沿いの手すり
+    if (Math.abs(x - 28) < 2.2) continue;
+    box(WHITE, 0.14, 0.3, 0.14, x, 0.15, 112.2);
+    box(WHITE, 0.8, 0.07, 0.2, x, 0.32, 112.2);
+    block(x, 112.2, 0.8, 0.2, false, -1, 0.36);                 // ジャンプで越えられる
+  }
+  add(WHITE, new THREE.CylinderGeometry(0.9, 1, 0.3, 24), 28, 0.15, 106.4);
+  add(0x57b5d6, new THREE.CylinderGeometry(0.75, 0.75, 0.05, 24), 28, 0.31, 106.4);
+  add(WHITE, new THREE.CylinderGeometry(0.1, 0.16, 0.8, 12), 28, 0.6, 106.4);
+  ball(0x57b5d6, 0.2, 28, 1.1, 106.4);
+  block(28, 106.4, 1.8, 1.8);
+  for (const x of [15.5, 22.3, 33.7, 40.5]) for (const z of [105.3, 107.5]) {   // 街灯
+    box(DARK, 0.07, 1.5, 0.07, x, 0.75, z);
+    ball(0xfff0c0, 0.12, x, 1.56, z);
+    block(x, z, 0.1, 0.1);
+  }
+
+  LOTS.forEach(([x, z, north], i) => {
+    X = x; Z = z; flip = north;
     const h = 2.1 + (i % 3) * 0.5, F = 1.35;
     const wall = [WHITE, WHITE, 0xf6dfc0, WHITE, 0xf3c9b0][i % 5];
-    box(STONE, 3.2, 0.03, 3.6, 0, 0.015, 0.3);                  // 石畳
     box(wall, 2.8, h, 2.7, 0, h / 2, 0);
     if (i % 3 === 0) {                                          // 青いドーム
       add(WHITE, new THREE.CylinderGeometry(0.85, 0.85, 0.35, 24), 0, h + 0.17, 0);
