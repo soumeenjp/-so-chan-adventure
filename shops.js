@@ -102,7 +102,7 @@ export function createShops({ scene, game, spend, addCoins, onOpen }) {
   }
   SERIES.forEach((series, s) => series.items.forEach((_, i) => { if (figures[`${s}-${i}`]) show(s, i); }));
   // ガチャ台の上の札
-  const MACHINES = SERIES.map((series, s) => ({ type: 'gacha', s, x: -10.95, z: 26.6 + s * 0.8 }));
+  const MACHINES = SERIES.map((series, s) => ({ type: 'gacha', s, x: -10.95, z: 9.6 + s * 0.8 }));
   SERIES.forEach((series, s) => {
     const c = document.createElement('canvas');
     c.width = 128; c.height = 64;
@@ -205,7 +205,7 @@ export function createShops({ scene, game, spend, addCoins, onOpen }) {
   function update(p, height, playing) {
     near = null;
     if (playing && !open && height < 0.5) {
-      if (Math.abs(p.x + 41) < 2.5 && p.z > 4.8 && p.z < 6.9) near = { type: 'fish' };
+      if (Math.abs(p.x + 27.3) < 2.5 && p.z > 4.8 && p.z < 6.9) near = { type: 'fish' };
       else near = MACHINES.find((m) => Math.abs(p.x - m.x) < 0.45 && Math.abs(p.z - m.z) < 0.4) || null;
     }
     start.style.display = near ? 'block' : 'none';
