@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { block, cameraBlockers } from './map.js';
 
-const DZ = 17;                                   // 建物の南へのずれ
+const DZ = 0;                                   // 建物の南へのずれ
 const COST = 3;                                  // 1回のコイン
 const KEY = 'sochan-prizes';
 // rate: アームの真下で止めたときに取れる確率
@@ -377,21 +377,5 @@ export function createArcade({ scene, game, spend, achieve, onOpen }) {
       draw(delta);
       return;
     }
-   const gap = Math.min(...CRANES.map((m) =>
-  Math.hypot(
-    Math.max(0, Math.abs(p.x - m.x) - 0.55),
-    Math.max(0, Math.abs(p.z - m.z - DZ) - 0.45)
-  )
-));     
-    if (gap > 0.35) armed = true;               // 一度はなれると、また遊べる
-    if (enabled && armed && height < 0.3 && gap < 0.2) {
-      armed = false;
-      open = true;
-      onOpen();
-      overlay.style.display = 'block';
-      start();
-    }
-  }
-
-  return { update, isOpen: () => open };
-}
+    const gap = Math.min(...CRANES.map((m) => Math.hypot(Math.max(0, Math.abs(p.x - m.x) - 0.55), Math.max(0, Math.abs(p.z - m.z - DZ) - 0.45))));
+    if (gap > 0.35) arme
