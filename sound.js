@@ -151,7 +151,7 @@ export function createSound({ game }) {
   let last = null, walked = 0, rising = false;
   function update(delta, p, height, playing) {
     const next = p.z > 90 ? (p.x > 6 ? 'sea' : p.x < -8 ? 'island' : 'sewer')
-      : Math.abs(p.x + 15.5) < 5.5 && Math.abs(p.z - 29) < 4.5 ? 'arcade' : 'town';
+      : Math.abs(p.x + 15.5) < 5.5 && Math.abs(p.z - 12) < 4.5 ? 'arcade' : 'town';
     if (next !== song) { song = next; step = 0; }
     if (last && playing) {
       const moved = Math.hypot(p.x - last.x, p.z - last.z), up = height - last.h;
