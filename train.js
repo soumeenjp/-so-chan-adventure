@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { block, surface, cameraBlockers } from './map.js';
 import { buildVillage } from './village.js';
+import { createMuseum } from './museum.js';
 
 // z は線路の位置。ホームはその南側
 const TOWN = { x: 18, z: -23.5, name: 'そうちゃん駅', next: '海へ行く' };
@@ -199,6 +200,8 @@ export function createTrain({ scene, game, teleport, onOpen }) {
   rod(boat, 0.03, 0.03, 2.4, 0x6b4a32, 0, 1.4, 0);
   mesh(boat, new THREE.ConeGeometry(0.8, 1.9, 3), 0xffffff, 0.4, 1.6, 0).scale.z = 0.08;
 
+  const museum = createMuseum({ scene, beach, game, teleport, onOpen });
+
   // ===== 乗る =====
   const make = (tag, style) => {
     const e = document.createElement(tag);
@@ -224,6 +227,7 @@ export function createTrain({ scene, game, teleport, onOpen }) {
 
   function update(delta, p, height, playing) {
     time += delta;
+    museum.update(p, height, playing);
     beach.visible = p.z > 90 && p.x > 6;
     if (beach.visible) {
       waves.forEach((w, i) => { w.position.z = 121.8 + i * 2.5 + Math.sin(time * 1.2 + i * 2) * 0.6; });
@@ -240,5 +244,5 @@ export function createTrain({ scene, game, teleport, onOpen }) {
     button.style.display = near ? 'block' : 'none';
     if (near) button.textContent = `🚃 電車に乗って${near.next}`;
   }
-  return { update, isActive: () => ride !== null };
+  return { update, isActive: () => ride !== null || museum.isDrawing() };
 }
