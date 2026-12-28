@@ -16,6 +16,7 @@ import { createShops } from './shops.js';
 import { createCabinets } from './cabinets.js';
 import { createIsland } from './island.js';
 import { createMulti } from './multi.js';
+import { createWorldMap } from './worldmap.js';
 
 // ===== 調整用 =====
 const CAT_SCALE = 0.22;                                  // そうちゃんの大きさ（現実の猫くらい）
@@ -200,7 +201,11 @@ const island = createIsland({
   addCoins: (n) => pc.addCoins(n),
   achieve: (id) => achievements.unlock(id),
 });
-const busy = () => pc.isOpen() || swing.isActive() || fishing.isActive() || achievements.isOpen() || arcade.isOpen() || train.isActive() || shops.isOpen() || cabinets.isOpen()|| island.isActive();
+const worldMap = createWorldMap({
+  game, camera,
+  onOpen: () => { releaseStick(); for (const code in keys) keys[code] = false; },
+});
+const busy = () => pc.isOpen() || swing.isActive() || fishing.isActive() || achievements.isOpen() || arcade.isOpen() || train.isActive() || shops.isOpen() || cabinets.isOpen()|| island.isActive() || worldMap.isOpen();
 const sound = createSound({ game });
 const home = createHome({ scene, game, camera });
 const multi = createMulti({ scene, game, start: () => document.getElementById('new-game').click() });
@@ -811,7 +816,8 @@ function animate() {
   updateCamera(delta);
   if (mixer) mixer.update(delta);
   if (soChan) extras.update(delta, soChan, height, pose, playing && !pc.isOpen() && !swing.isActive());
- multi.update(delta, soChan, height, pose);
+ if (soChan) worldMap.update(delta, soChan, height, playing && (!busy() || worldMap.isOpen()));
+  multi.update(delta, soChan, height, pose);
   renderer.render(scene, camera);
 }
 animate();
