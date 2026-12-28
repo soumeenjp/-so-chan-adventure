@@ -6,6 +6,7 @@ const SONGS = {
   sea: { step: 0.36, wave: 'sine', notes: [76,0,79,0,83,81,79,0, 74,0,78,0,81,0,0,0, 72,0,76,79,0,76,74,0, 71,74,0,79,0,0,0,0], bass: [40,38,45,43] },
   arcade: { step: 0.16, wave: 'square', notes: [72,76,79,84,79,76,72,0, 74,77,81,86,81,77,74,0, 76,79,83,88,83,79,76,0, 79,77,76,74,72,0,84,0], bass: [48,50,52,43] },
   sewer: { step: 0.5, wave: 'sine', notes: [57,0,0,60,0,0,59,0, 0,52,0,0,0,0,0,0, 57,0,0,64,0,0,62,0, 0,0,56,0,0,0,0,0], bass: [33,28,33,32] },
+  farm: { step: 0.34, wave: 'triangle', notes: [74,0,76,79,81,0,79,0, 76,74,0,69,0,0,0,0, 69,0,74,76,79,0,76,74, 76,0,74,69,74,0,0,0], bass: [50,45,43,50] },
   island: { step: 0.2, wave: 'triangle', notes: [67,72,0,76,0,74,72,0, 69,74,0,77,0,76,74,0, 71,74,0,79,0,77,76,74, 72,0,76,0,72,0,0,0], bass: [48,50,43,48] },
 };
 // 8音ごとの和音
@@ -13,6 +14,7 @@ const CHORDS = {
   town: [[60,64,67], [57,60,64], [53,57,60], [55,59,62]], sea: [[64,67,71], [62,66,69], [60,64,67], [59,62,67]],
   arcade: [[60,64,67], [62,65,69], [64,67,71], [55,59,62]], sewer: [[57,60,64], [52,55,59], [57,60,65], [56,59,64]],
   island: [[60,64,67], [62,65,69], [55,59,62], [60,64,67]],
+  farm: [[62,66,69], [57,61,64], [55,59,62], [62,66,69]],
 };
 
 export function createSound({ game }) {
@@ -85,6 +87,7 @@ export function createSound({ game }) {
         if (i % 2 === 1) noise(0.03, 7000, 0.035, delay);
       }
       if ((song === 'sea' || song === 'island') && i % 16 === 0) noise(4, 600, 0.12, nextTime - ctx.currentTime);  // 波の音
+      if (song === 'farm' && i % 12 === 6) for (let k = 0; k < 3; k++) tone(2600, 0.07, { to: 3400, volume: 0.03, at: nextTime + k * 0.11 });   // 鳥の声
       nextTime += s.step;
       step++;
     }
@@ -93,6 +96,7 @@ export function createSound({ game }) {
   // ===== 効果音 =====
   const notes = (list, gap, options) => list.forEach((n, i) => tone(hz(n), gap * 2, { ...options, delay: i * gap }));
   const SFX = {
+    dig: () => { noise(0.12, 900, 0.3); noise(0.12, 700, 0.25, 0.14); },
     click: () => tone(660, 0.07, { to: 880, volume: 0.1 }),
     jump: () => tone(300, 0.18, { to: 700, wave: 'triangle', volume: 0.14 }),
     step: () => noise(0.05, 500, 0.09),
@@ -129,8 +133,11 @@ export function createSound({ game }) {
         if (money !== null && money !== text) play('coin');
         money = text;
       } else if (text.includes('ガタンゴトン')) play('train');
+      else if (text.includes('種をまいた')) play('dig');
+      else if (text.includes('いただきます')) play('meow');
+      else if (text.includes('買い取った')) play('coin');
       else if (text.includes('❗')) play('bite');
-      else if (/実績を達成|釣れた|ゲット！|クリア！/.test(text) && text.length < 80) play('fanfare');
+      else if (/実績を達成|釣れた|ゲット！|クリア！|収穫した/.test(text) && text.length < 80) play('fanfare');
       else if (/にげられた|切れちゃった|落ちちゃった|おしい|からぶり/.test(text) && text.length < 80) play('fail');
     }
   }).observe(game, { subtree: true, childList: true, characterData: true });
@@ -150,7 +157,7 @@ export function createSound({ game }) {
   // ===== 毎フレーム: 場所でBGMを変え、足音とジャンプ音を鳴らす =====
   let last = null, walked = 0, rising = false;
   function update(delta, p, height, playing) {
-    const next = p.z > 90 ? (p.x > 6 ? 'sea' : p.x < -8 ? 'island' : 'sewer')
+    const next = height > 50 ? 'farm' : p.z > 90 ? (p.x > 6 ? 'sea' : p.x < -8 ? 'island' : 'sewer')
       : Math.abs(p.x + 15.5) < 5.5 && Math.abs(p.z - 12) < 4.5 ? 'arcade' : 'town';
     if (next !== song) { song = next; step = 0; }
     if (last && playing) {
