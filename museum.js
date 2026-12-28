@@ -163,7 +163,7 @@ export function createMuseum({ scene, beach, game, teleport, onOpen }) {
   window.addEventListener('keydown', (e) => { if (e.code === 'KeyG' && !e.repeat) use(); });
 
   function update(p, height, playing) {
-    hall.visible = height > 30;
+    hall.visible = height > 30 && height < 50;
     exit.style.display = playing && hall.visible && !drawing ? 'block' : 'none';
     near = null;
     if (playing && !drawing) {
