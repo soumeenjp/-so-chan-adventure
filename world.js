@@ -9,7 +9,7 @@ const STAGES = {
     spots: [['🏠', 'おうち', -8.45, -5.8], ['🏪', 'そうちゃんマート', 14, -5.6], ['🎮', 'ゲームセンター', -15.5, 6.3], ['🎣', '釣り堀', -15, 23.4], ['🐟', '魚屋', -27.3, 5.6], ['🎠', 'ブランコ', 13.5, 15.2], ['🚉', 'そうちゃん駅', 18, -20], ['🕳', '地下アスレチック', 1.6, -12]] },
   beach: { name: '海辺', bounds: [10, 92, 46, 134], bg: '#ecd6a0',
     r: [['#555', 10, 94.5, 46, 96.5], ['#b9b4aa', 16, 96.8, 40, 100.5], ['#cfc4b0', 11.5, 100.5, 44.5, 112.4], ['#3f8fa0', 10, 121, 46, 134], ['#9a7048', 20, 119.5, 22, 129.5]],
-    spots: [['🚉', 'うみべ駅', 28, 98.2], ['⛲', '噴水広場', 28, 104.8], ['🏖', '海の家', 39, 114.6], ['⛵', '島への船', 21, 126], ['🎣', '桟橋の釣り場', 21, 128.6]] },
+    spots: [['🚉', 'うみべ駅', 28, 98.2], ['⛲', '噴水広場', 28, 104.8], ['🏛', '美術館', 40.5, 105.8], ['🏖', '海の家', 39, 114.6], ['⛵', '島への船', 21, 126], ['🎣', '桟橋の釣り場', 21, 128.6]] },
   island: { name: '島', bounds: [-44, 100, -8, 130], bg: '#3f8fa0',
     r: [['#ecd6a0', -40, 103, -16, 127], ['#86a866', -36, 108, -22, 122], ['#9a7048', -17, 114, -10.7, 116]],
     spots: [['⛵', '港への船', -12.6, 115], ['🕳', '洞窟', -29, 122], ['🎁', '岩山の宝箱', -33, 117.3]] },
@@ -18,7 +18,7 @@ const STAGES = {
   cave: { name: '洞窟', bounds: [-7, 98, 7, 114], bg: '#222', r: [['#55483c', -4.95, 100, 4.95, 112.1]],
     spots: [['☀', '入口', -4.4, 100.55]] },
 };
-const stageOf = (p, height) => height > 15 ? 'cave' : p.z <= 90 ? 'town' : p.x > 6 ? 'beach' : p.x < -8 ? 'island' : 'sewer';
+const stageOf = (p, height) => height > 30 ? 'museum' : height > 15 ? 'cave' : p.z <= 90 ? 'town' : p.x > 6 ? 'beach' : p.x < -8 ? 'island' : 'sewer';
 // 別のステージへ行くときに、まず向かう場所
 const VIA = { town: { beach: 'そうちゃん駅', island: 'そうちゃん駅' }, beach: { town: 'うみべ駅', island: '島への船' }, island: { town: '港への船', beach: '港への船' } };
 const find = (stage, name) => STAGES[stage].spots.find((s) => s[1] === name);
@@ -125,7 +125,7 @@ export function createWorldMap({ game, camera, onOpen }) {
     open = true;
     onOpen();
     overlay.style.display = 'block';
-    show(here);
+    show(STAGES[here] ? here : 'beach');
   });
   canvas.addEventListener('click', (e) => {
     const rect = canvas.getBoundingClientRect(), { X, Z } = view();
