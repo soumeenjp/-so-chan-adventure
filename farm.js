@@ -1,6 +1,7 @@
 // 田舎ステージ（高さ60に作る）: 畑、料理、八百屋で販売
 import * as THREE from 'three';
 import { block, surface } from './map.js';
+import { crop, buildCountry } from './farmscene.js';
 
 const Y = 60, KEY = 'sochan-farm';
 const CROPS = {
@@ -96,6 +97,8 @@ export function createFarm({ scene, game, teleport, onOpen, spend, addCoins, ach
   rod(0.04, 0.04, 1.2, 0x8a6240, -0.9 - 0.2, 0.6, 118.2); box(0.9, 0.08, 0.08, 0x8a6240, -1.1, 0.9, 118.2);
   box(0.4, 0.45, 0.2, 0x3f5f8a, -1.1, 0.8, 118.2); ball(0.18, 0xf3e3c3, -1.1, 1.25, 118.2); cone(0.36, 0.25, 0xe2c477, -1.1, 1.47, 118.2);
 
+  buildCountry(stage);
+
   // ===== 畑 =====
   const plots = save.plots.map((_, i) => {
     const x = -6 + (i % 3) * 1.6, z = 108.5 + Math.floor(i / 3) * 2.2;
@@ -109,21 +112,16 @@ export function createFarm({ scene, game, teleport, onOpen, spend, addCoins, ach
     const state = data ? `${data.id}${Math.floor(rate * 3)}` : '';
     if (state === plot.shown) return rate;
     plot.shown = state;
-    if (plot.plants) stage.remove(plot.plants);
+    if (plot.plants) {
+      stage.remove(plot.plants);
+      plot.plants.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
+    }
     plot.plants = null;
     if (!data) return 0;
     const g = plot.plants = new THREE.Group();
     g.position.set(plot.x, 0.12, plot.z);
     stage.add(g);
-    const size = 0.35 + rate * 0.65;
-    for (const [dx, dz] of [[-0.35, -0.45], [0.35, -0.45], [-0.35, 0.45], [0.35, 0.45]]) {
-      const p = new THREE.Group();
-      p.position.set(dx, 0, dz);
-      p.scale.setScalar(size);
-      g.add(p);
-      for (let k = 0; k < 5; k++) ball(0.1, 0x4f9a3f, Math.cos(k * 1.26) * 0.1, 0.1 + (k % 2) * 0.08, Math.sin(k * 1.26) * 0.1, p).scale.y = 0.6;
-      if (rate >= 1) ball(data.id === 'pumpkin' ? 0.17 : 0.09, CROPS[data.id].color, 0, data.id === 'tomato' ? 0.28 : 0.14, 0.12, p);
-    }
+    crop(g, data.id, Math.floor(rate * 3));
     return rate;
   }
 
