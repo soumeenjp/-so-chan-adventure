@@ -13,14 +13,17 @@ const STAGES = {
   island: { name: '島', bounds: [-44, 100, -8, 130], bg: '#3f8fa0',
     r: [['#ecd6a0', -40, 103, -16, 127], ['#86a866', -36, 108, -22, 122], ['#9a7048', -17, 114, -10.7, 116]],
     spots: [['⛵', '港への船', -12.6, 115], ['🕳', '洞窟', -29, 122], ['🎁', '岩山の宝箱', -33, 117.3]] },
+  farm: { name: '田舎', bounds: [-11, 98, 11, 129], bg: '#7fa650',
+    r: [['#cbb084', -0.8, 103, 0.8, 127], ['#b9b4aa', -6, 100.8, 6, 103.2], ['#6b4a32', -6.7, 107.6, -2.1, 116.2], ['#6a8f8a', 2.3, 115, 9.2, 125.5], ['#a8894a', 4, 109.5, 8, 112.5]],
+    spots: [['🚉', '田舎駅', 0, 101.3], ['🌱', '畑', -4.4, 111], ['⛩', '神社', -5, 122]] },
   sewer: { name: '地下', bounds: [-16, 95, 16, 133], bg: '#222', r: [['#2f6f78', -4.5, 95.5, 4.5, 132.5]],
     spots: [['⭐', 'ゴール', 0, 99], ['🪜', '出口', 0, 128.8]] },
   cave: { name: '洞窟', bounds: [-7, 98, 7, 114], bg: '#222', r: [['#55483c', -4.95, 100, 4.95, 112.1]],
     spots: [['☀', '入口', -4.4, 100.55]] },
 };
-const stageOf = (p, height) => height > 30 ? 'museum' : height > 15 ? 'cave' : p.z <= 90 ? 'town' : p.x > 6 ? 'beach' : p.x < -8 ? 'island' : 'sewer';
+const stageOf = (p, height) => height > 50 ? 'farm' : height > 30 ? 'museum' : height > 15 ? 'cave' : p.z <= 90 ? 'town' : p.x > 6 ? 'beach' : p.x < -8 ? 'island' : 'sewer';
 // 別のステージへ行くときに、まず向かう場所
-const VIA = { town: { beach: 'そうちゃん駅', island: 'そうちゃん駅' }, beach: { town: 'うみべ駅', island: '島への船' }, island: { town: '港への船', beach: '港への船' } };
+const VIA = { town: { farm: 'そうちゃん駅', beach: 'そうちゃん駅', island: 'そうちゃん駅' }, beach: { farm: 'うみべ駅', town: 'うみべ駅', island: '島への船' }, farm: { town: '田舎駅', beach: '田舎駅', island: '田舎駅' }, island: { town: '港への船', beach: '港への船' } };
 const find = (stage, name) => STAGES[stage].spots.find((s) => s[1] === name);
 
 // 壁をよける道を探す（A*）。見つからなければ直線
