@@ -106,7 +106,7 @@ export function createCave({ scene, island, game, teleport, addCoins, achieve })
   function update(delta, p, height, playing) {
     noteTime -= delta;
     if (noteTime <= 0) note.style.display = 'none';
-    cave.visible = height > 15;
+    cave.visible = height > 15 && height < 30;
     exit.style.display = playing && cave.visible ? 'block' : 'none';
     near = null;
     if (playing && cave.visible) {
