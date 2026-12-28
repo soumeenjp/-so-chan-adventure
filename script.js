@@ -18,6 +18,7 @@ import { createIsland } from './island.js';
 import { createMulti } from './multi.js';
 import { createWorldMap } from './worldmap.js';
 import { createFarm } from './farm.js';
+import { createNPC } from './npc.js';
 
 // ===== 調整用 =====
 const CAT_SCALE = 0.22;                                  // そうちゃんの大きさ（現実の猫くらい）
@@ -214,7 +215,11 @@ const farm = createFarm({
   addCoins: (n) => pc.addCoins(n),
   achieve: (id) => achievements.unlock(id),
 });
-const busy = () => pc.isOpen() || swing.isActive() || fishing.isActive() || achievements.isOpen() || arcade.isOpen() || train.isActive() || shops.isOpen() || cabinets.isOpen()|| island.isActive() || worldMap.isOpen()|| farm.isActive();
+const npc = createNPC({
+  scene, game,
+  onOpen: () => { releaseStick(); for (const code in keys) keys[code] = false; },
+});
+const busy = () => pc.isOpen() || swing.isActive() || fishing.isActive() || achievements.isOpen() || arcade.isOpen() || train.isActive() || shops.isOpen() || cabinets.isOpen()|| island.isActive() || worldMap.isOpen()|| farm.isActive()|| npc.isOpen();
 const sound = createSound({ game });
 const home = createHome({ scene, game, camera });
 const multi = createMulti({ scene, game, start: () => document.getElementById('new-game').click() });
@@ -816,6 +821,7 @@ function animate() {
     sewer.update(delta, soChan.position, height, playing && !busy());
     shops.update(soChan.position, height, playing && !busy());
     train.update(delta, soChan.position, height, playing && (!busy() || train.isActive()));
+    npc.update(delta, soChan.position, height, playing && (!busy() || npc.isOpen()));
     farm.update(delta, soChan.position, height, playing && (!busy() || farm.isActive()));
     island.update(delta, soChan.position, height, playing && (!busy() || island.isActive()));
     arcade.update(delta, soChan.position, height, playing && !busy());
