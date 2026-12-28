@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 const WHITE = 0xfbf8f1, BLUE = 0x2467a8, TERRA = 0xc4683f, STONE = 0xd8cdb8, PINK = 0xd94a86, GREEN = 0x4f8a45, DARK = 0x23394d;
 // [x, z, 北向き]  通りをはさんで家が向かい合う
 const XS = [13.8, 17.2, 20.6, 24, 32, 35.4, 38.8, 42.2];
-const LOTS = [...XS.map((x) => [x, 103.5, false]), ...XS.map((x) => [x, 109.3, true])];
+const LOTS = [...XS.filter((x) => x < 37).map((x) => [x, 103.5, false]), ...XS.map((x) => [x, 109.3, true])];
 
 export function buildVillage(parent, block, blockers) {
   const parts = new Map();
@@ -37,7 +37,7 @@ export function buildVillage(parent, block, blockers) {
   add(WHITE, new THREE.CylinderGeometry(0.1, 0.16, 0.8, 12), 28, 0.6, 106.4);
   ball(0x57b5d6, 0.2, 28, 1.1, 106.4);
   block(28, 106.4, 1.8, 1.8);
-  for (const x of [15.5, 22.3, 33.7, 40.5]) for (const z of [105.3, 107.5]) {   // 街灯
+  for (const x of [15.5, 22.3, 33.7, 36.6]) for (const z of [105.3, 107.5]) {   // 街灯
     box(DARK, 0.07, 1.5, 0.07, x, 0.75, z);
     ball(0xfff0c0, 0.12, x, 1.56, z);
     block(x, z, 0.1, 0.1);
