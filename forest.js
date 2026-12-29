@@ -33,7 +33,9 @@ export function createForest({ scene, game, teleport, onOpen, addCoins, achieve 
 
   // 地面、川、木
   box(0x4d6b38, 140, 0.1, 140, 0, Y - 0.06, 114);
-  surface(0, 114, 22, 36, Y, Y, false, Y - 0.2);
+  // 森の地面全体を「乗れる面」として登録（見た目の地面と同じ140×140）
+  // floorAt() はこの surface を使って着地位置を判定する
+  surface(0, 114, 140, 140, Y, Y, false, Y - 0.2);
   box(0xa8956a, 3.6, 0.02, 38, 5.2, Y + 0.005, 114);
   box(0x3f8fb5, 2.8, 0.02, 38, 5.2, Y + 0.015, 114);
   wall(5.2, 114, 2.8, 36);
@@ -48,6 +50,7 @@ export function createForest({ scene, game, teleport, onOpen, addCoins, achieve 
   for (let i = 0; i < 520; i++) {
     const x = -62 + ((i * 37.7) % 124);
     const z = 48 + ((i * 53.9) % 132);
+    // スタート地点・キャンプ・畑・川沿いの通路は空ける
     const nearBase = Math.hypot(x + 3, z - 108) < 13;
     const nearRiver = Math.abs(x - 5.2) < 5.2 && z > 94 && z < 134;
     if (nearBase || nearRiver) continue;
@@ -246,6 +249,7 @@ export function createForest({ scene, game, teleport, onOpen, addCoins, achieve 
       say(`${fish.name}が釣れた！`, 2.5);
     },
   });
+
   function use() {
     if (!near || level === null) return;
     if (near.chest !== undefined) {
@@ -257,7 +261,7 @@ export function createForest({ scene, game, teleport, onOpen, addCoins, achieve 
         if (id === 'seed') items.seed += value;
         else items[id] = value;
       }
-      say(`宝箱を開けた！\n${chest.label}を手に入れた`, 3);
+      say(`宝箱を開けた！\\n${chest.label}を手に入れた`, 3);
     } else if (near === 'needRod') {
       say('釣りをするには、森の宝箱にある釣り竿が必要だよ');
     } else if (near === 'needWateringCan') {
@@ -295,10 +299,8 @@ export function createForest({ scene, game, teleport, onOpen, addCoins, achieve 
     fire.scale.y = 1 + Math.sin(clock * 11) * 0.2;
     if (level === null) return;
     if (!playing || (height < 75 && time > 1)) {
-      level = null; night = null; fishing = null;
-      forestFishing.close?.();
-      hud.style.display = hudToggle.style.display = action.style.display = 'none';
-      dark.style.opacity = 0; return;
+      level = null; night = null; hud.style.display = hudToggle.style.display = action.style.display = 'none';
+      dark.style.opacity = 0; forestFishing.close?.(); return;
     }
     const set = LEVELS[level];
     time += delta;
