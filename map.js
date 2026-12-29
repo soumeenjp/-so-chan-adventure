@@ -30,7 +30,7 @@ function flat(scene, w, d, color, x, z, y) {
   mesh.rotation.x = -Math.PI / 2;
 }
 // crawl: true は「くぐる」ときだけ通れる
-export function block(x, z, w, d, crawl = false, y1 = -1, y2 = 100) {
+export function block(x, z, w, d, crawl = false, y1 = -1, y2 = 50) {
   colliders.push({ x1: x - w / 2, x2: x + w / 2, z1: z - d / 2, z2: z + d / 2, crawl, y1, y2 });
 }
 
