@@ -29,62 +29,72 @@ function builder(parent) {
   };
 }
 
-// stage 0:芽 1:小 2:中 3:収穫できる
+// stage 0:芽 1:小 2:中 3:収穫できる（y=0 が畝の上。実や葉はかならず茎でつなぐ）
 export function crop(parent, id, stage) {
   const b = builder(parent);
-  const size = [0.35, 0.6, 0.85, 1][stage];
-  [[-0.35, -0.45], [0.35, -0.45], [-0.35, 0.45], [0.35, 0.45]].forEach(([x, z], n) => {
+  const size = [0.35, 0.55, 0.8, 1][stage];
+  const UP = new THREE.Vector3(0, 1, 0);
+  const stem = (color, r, from, to) => {                    // 2点を結ぶ茎
+    const d = new THREE.Vector3(...to).sub(new THREE.Vector3(...from)), length = d.length();
+    const g = new THREE.CylinderGeometry(r * 0.7, r, length, 6).translate(0, length / 2, 0)
+      .applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, d.normalize()));
+    b.add(color, g, ...from);
+  };
+  const spots = id === 'pumpkin' && stage > 0 ? [[0, -0.36], [0, 0.36]] : [[-0.35, -0.45], [0.35, -0.45], [-0.35, 0.45], [0.35, 0.45]];
+  spots.forEach(([x, z], n) => {
     if (stage === 0) {
-      b.rod(0x8fcf5a, 0.008, 0.008, 0.08, x, 0.04, z);
-      for (const t of [0, Math.PI]) b.leaf(0x8fcf5a, 0.09, 0.05, x, 0.08, z, t + n, 0.4);
+      stem(0x8fcf5a, 0.008, [x, 0, z], [x, 0.07, z]);
+      for (const t of [0, Math.PI]) b.leaf(0x8fcf5a, 0.08, 0.05, x, 0.07, z, t + n, 0.35);
     } else if (id === 'komatsuna') {
-      for (let k = 0; k < 11; k++) {
-        const turn = k * 2.4 + n, lift = 0.42 + (k % 4) * 0.3;
-        const length = (0.26 + (k % 3) * 0.035) * size;
-        b.leaf(0xcfe8a0, length, 0.025 * size, x, 0.025, z, turn, lift);
-        b.leaf(k % 2 ? 0x3f8a35 : 0x55a344, length, 0.12 * size, x, 0.045, z, turn, lift);
+      for (let k = 0; k < 9; k++) {
+        const turn = k * 2.4 + n, lift = 0.7 + (k % 3) * 0.3;
+        const end = [x + Math.cos(turn) * Math.cos(lift) * 0.09 * size, Math.sin(lift) * 0.09 * size, z - Math.sin(turn) * Math.cos(lift) * 0.09 * size];
+        stem(0xcfe8a0, 0.014 * size, [x, 0, z], end);
+        b.leaf(k % 2 ? 0x3f8a35 : 0x55a344, 0.2 * size, 0.13 * size, ...end, turn, lift);
       }
     } else if (id === 'carrot') {
-      for (let k = 0; k < 7; k++) {
-        const turn = k * 0.9 + n;
-        for (let j = 1; j <= 5; j++) b.leaf(0x5f9f3f, 0.13 * size, 0.035, x + Math.cos(turn) * j * 0.025, j * 0.075 * size, z - Math.sin(turn) * j * 0.025, turn + (j % 2 ? 0.7 : -0.7), 0.6);
+      if (stage === 3) {                                    // 土から少しだけ出たにんじん
+        b.rod(0xf08a2a, 0.055, 0.065, 0.06, x, 0.02, z);
+        b.ball(0xf08a2a, 0.055, x, 0.05, z, 1, 0.45, 1);
       }
-      if (stage === 3) {
-        const root = new THREE.ConeGeometry(0.11, 0.3, 9).rotateZ(Math.PI);
-        b.add(0xf08a2a, root, x, 0.16, z);
-        b.rod(0xd9721f, 0.018, 0.025, 0.08, x, 0.33, z);
+      for (let k = 0; k < 6; k++) {
+        const turn = k * 1.05 + n, at = (t) => [x + Math.cos(turn) * t * 0.14 * size, 0.05 + t * 0.26 * size, z - Math.sin(turn) * t * 0.14 * size];
+        stem(0x6aa843, 0.008, at(0), at(1));
+        for (const t of [0.45, 0.65, 0.85, 1]) {
+          for (const side of [-0.9, 0.9]) b.leaf(0x5f9f3f, 0.07 * size, 0.022, ...at(t), turn + side, 0.5);
+        }
       }
     } else if (id === 'tomato') {
-      b.rod(0x7e633d, 0.018, 0.026, 0.76, x + 0.06, 0.38, z);
-      for (let k = 0; k < 14 * size; k++) {
-        const turn = k * 2.4;
-        b.leaf(k % 2 ? 0x3f8a35 : 0x4f9a3f, 0.22, 0.1, x + Math.cos(turn) * 0.07, 0.07 + k * 0.04, z + Math.sin(turn) * 0.07, turn, 0.12);
+      const h = 0.55 * size;
+      b.rod(0xb08a5a, 0.01, 0.01, h + 0.06, x + 0.03, (h + 0.06) / 2, z);      // 支柱
+      stem(0x4f8a35, 0.016, [x, 0, z], [x, h, z]);
+      for (let k = 0; k < 6; k++) {
+        const turn = k * 2.4 + n, y = h * (0.2 + k * 0.15), end = [x + Math.cos(turn) * 0.09 * size, y + 0.03, z - Math.sin(turn) * 0.09 * size];
+        stem(0x4f8a35, 0.007, [x, y, z], end);
+        for (const side of [-0.7, 0, 0.7]) b.leaf(k % 2 ? 0x3f8a35 : 0x4f9a3f, 0.11 * size, 0.06 * size, ...end, turn + side, -0.15);
       }
-      if (stage > 1) for (let k = 0; k < 6; k++) {
-        const fruitY = 0.18 + k * 0.065;
-        const fruitX = x + Math.cos(k * 2.1) * 0.13, fruitZ = z + Math.sin(k * 2.1) * 0.13;
-        b.ball(stage === 3 ? 0xe0332a : 0x9ac04a, stage === 3 ? 0.068 : 0.04, fruitX, fruitY, fruitZ, 1, 0.9, 1);
-        if (stage === 3) for (let leaf = 0; leaf < 4; leaf++) {
-          const angle = leaf * Math.PI / 2;
-          b.leaf(0x397b35, 0.07, 0.025, fruitX, fruitY + 0.055, fruitZ, angle, 0.5);
-        }
+      if (stage > 1) for (let k = 0; k < 4; k++) {
+        const turn = k * 2.4 + 1.2 + n, y = h * (0.3 + k * 0.17);
+        const fx = x + Math.cos(turn) * 0.055, fz = z - Math.sin(turn) * 0.055, r = stage === 3 ? 0.038 : 0.024;
+        stem(0x4f8a35, 0.005, [x, y + 0.04, z], [fx, y + r, fz]);
+        b.ball(stage === 3 ? 0xe0332a : 0x9ac04a, r, fx, y, fz);
+        b.cone(0x3f7a30, r * 0.6, 0.014, fx, y + r, fz, 5);
       }
     } else {
-      for (let k = 0; k < 6; k++) {
-        const turn = k * 1.1 + n;
-        b.leaf(k % 2 ? 0x3f7a30 : 0x5a963c, 0.3 * size, 0.24 * size, x, 0.05 + (k % 3) * 0.05, z, turn, 0.15);
+      for (let k = 0; k < 7; k++) {
+        const turn = k * 0.9 + n, reach = 0.17 * size;
+        const end = [x + Math.cos(turn) * reach, 0.05 + (k % 3) * 0.03, z - Math.sin(turn) * reach];
+        stem(0x5a7a30, 0.01, [x, 0.01, z], end);
+        b.leaf(k % 2 ? 0x3f7a30 : 0x5a963c, 0.17 * size, 0.17 * size, ...end, turn, 0.12);
       }
-      if (stage === 2) b.ball(0x7fae3f, 0.08, x, 0.07, z, 1, 0.8, 1);
-      if (stage === 3) {
-        b.ball(0xe28a2d, 0.14, x, 0.15, z, 1.1, 0.92, 1.1);
-        for (let k = 0; k < 9; k++) {
-          const angle = (k * Math.PI * 2) / 9;
-          b.ball(k % 2 ? 0xf29a37 : 0xe8862a, 0.09, x + Math.cos(angle) * 0.1, 0.14, z + Math.sin(angle) * 0.1, 0.75, 1.15, 0.75);
+      if (stage >= 2) {
+        const r = stage === 3 ? 0.065 : 0.038;
+        for (let k = 0; k < 8; k++) {
+          b.ball(stage === 3 ? (k % 2 ? 0xe8862a : 0xd9721f) : 0x7fae3f, r, x + Math.cos(k * 0.785) * r * 0.7, r * 1.05, z + Math.sin(k * 0.785) * r * 0.7, 1, 1.05, 1);
         }
-        b.rod(0x5a6a2a, 0.025, 0.035, 0.13, x, 0.29, z);
+        stem(0x5a6a2a, 0.014, [x, r * 1.8, z], [x + 0.02, r * 1.8 + 0.07, z]);
       }
     }
-    if (stage === 3) b.ball(0xfff6a0, 0.025, x + 0.14, 0.5, z + 0.1);      // 収穫のきらきら
   });
   b.finish();
 }
@@ -113,21 +123,11 @@ export function buildCountry(stage) {
   for (let i = 0; i < 22; i++) b.cone(0xd9b64a, 0.13, 0.55, 2.45 + i * 0.26, 0.76, 114.4);
   // ひまわりとコスモス
   for (let i = 0; i < 10; i++) {
-    const x = 2.6 + i * 0.7, z = 108 + (i % 2) * 0.18, height = 1.15 + (i % 3) * 0.12;
-    b.rod(0x4f8a35, 0.025, 0.04, height, x, height / 2, z);
-    for (const side of [-1, 1]) {
-      b.leaf(0x4f8a35, 0.34, 0.14, x + side * 0.06, height * 0.48, z, side * 0.25, 0.3);
-    }
-    const headY = height + 0.08;
-    for (let petal = 0; petal < 12; petal++) {
-      const angle = (petal * Math.PI * 2) / 12;
-      b.ball(petal % 3 ? 0xf6c825 : 0xffd83d, 0.13, x + Math.cos(angle) * 0.18, headY + Math.sin(angle) * 0.18, z, 0.82, 0.58, 0.45);
-    }
-    b.ball(0x6b4a32, 0.14, x, headY, z + 0.015, 0.9, 0.9, 0.38);
-    for (let seed = 0; seed < 7; seed++) {
-      const angle = seed * 2.4;
-      b.ball(0xb18a42, 0.018, x + Math.cos(angle) * 0.07, headY + Math.sin(angle) * 0.07, z + 0.07, 1, 1, 0.6);
-    }
+    const x = 2.6 + i * 0.7, z = 108;
+    b.rod(0x4f8a35, 0.02, 0.025, 0.9, x, 0.45, z);
+    b.ball(0xf6c825, 0.17, x, 0.95, z, 1, 1, 0.3);
+    b.ball(0x6b4a32, 0.07, x, 0.95, z - 0.05, 1, 1, 0.4);
+    b.leaf(0x4f8a35, 0.24, 0.12, x, 0.4, z, i, 0.3);
   }
   for (let i = 0; i < 160; i++) {
     const x = ((i * 3.73) % 19) - 9.5, z = 104 + ((i * 7.31) % 23);
