@@ -5,7 +5,7 @@ import { isBlocked } from './map.js';
 const STAGES = {
   forest: { name: '森', bounds: [-70, 44, 70, 184], bg: '#4d6b38',
     r: [['#5a3d28', -70, 44, 70, 184], ['#3f8fb5', 3.8, 96, 6.6, 132], ['#a8956a', 5.2, 96, 5.2, 132], ['#806044', -33.8, 92.2, -26.2, 99.8], ['#806044', 26.2, 92.2, 33.8, 99.8], ['#806044', -33.8, 124.2, -26.2, 131.8], ['#806044', 26.2, 124.2, 33.8, 131.8], ['#806044', 13.2, 110.2, 20.8, 117.8]],
-    spots: [['⛺', 'キャンプ', -2.5, 105], ['🌲', '森の入口', -1, 102], ['🏚', '管理小屋', -30, 96], ['🏡', '山小屋', 30, 96], ['📦', '廃倉庫', -30, 128], ['🔬', '研究小屋', 30, 128], ['🛖', '見張り小屋', 17, 114]] },
+    spots: [['⛺', 'キャンプ', -2.5, 105], ['🌲', '森の入口', -1, 102], ['🏚', '管理小屋', -30, 96], ['🏡', '山小屋', 30, 96], ['📦', '廃倉庫', -30, 128], ['🔬', '研究小屋', 30, 128], ['🛖', '見張り小屋', 17, 114], ['🪵', '炭焼き小屋', -46, 70], ['🏹', '猟師小屋', 46, 70], ['⛪', '古い教会', -46, 160], ['⚡', '発電小屋', 46, 160], ['🌙', '夜の道', -18, 142]] },
   town: { name: '街', bounds: [-46, -46, 46, 46], bg: '#86a866',
     r: [['#777', -46, -4, 46, 4], ['#777', -3.5, -46, 3.5, 46], ['#999', -45, -37.5, 45, -34.5], ['#999', -45, 39.5, -3.5, 42], ['#999', 3.5, 36.5, 45, 39], ['#999', -45, 25, -22.6, 27], ['#999', -24.4, 4, -22.6, 27], ['#999', 34, 4, 36.4, 30],
       ['#555', -46, -24.5, 46, -22.5], ['#d9b98c', -19, -17, -7, -8], ['#e9a35f', 7, -17, 21, -7], ['#d65f6f', -21, 7.5, -10, 16.5], ['#c9a374', 6, 6.1, 32, 29], ['#3f8fa0', -20, 24, -10, 32]],
@@ -30,7 +30,7 @@ const VIA = { town: { farm: 'そうちゃん駅', beach: 'そうちゃん駅', i
 const find = (stage, name) => STAGES[stage].spots.find((s) => s[1] === name);
 
 // 壁をよける道を探す（A*）。見つからなければ直線
-function route(from, to) {
+function route(from, to, y) {
   const G = 0.7, key = (x, z) => `${x},${z}`;
   const world = (i, k) => [from.x + i * G, from.z + k * G];
   const rest = (i, k) => Math.hypot(from.x + i * G - to[0], from.z + k * G - to[1]);
@@ -50,7 +50,7 @@ function route(from, to) {
       if (seen.get(key(i, k)) <= cost) continue;
       let blocked = false;
       for (let t = 0; t < 4 && !blocked; t++) {
-        blocked = isBlocked(x + di * G * t / 4, z + dk * G * t / 4, x + di * G * (t + 1) / 4, z + dk * G * (t + 1) / 4, 0, false);
+        blocked = isBlocked(x + di * G * t / 4, z + dk * G * t / 4, x + di * G * (t + 1) / 4, z + dk * G * (t + 1) / y, false);
       }
       if (blocked) continue;
       seen.set(key(i, k), cost);
@@ -168,7 +168,7 @@ export function createWorldMap({ game, camera, onOpen }) {
     timer -= delta;
     if (timer <= 0) {
       timer = 1.5;
-      path = here === 'sewer' ? [[x, z]] : route(p, [x, z]);
+      path = here === 'sewer' ? [[x, z]] : route(p, [x, z], height);
     }
     while (path.length > 1 && Math.hypot(p.x - path[0][0], p.z - path[0][1]) < 1.1) path.shift();
     const [nx, nz] = path[Math.min(2, path.length - 1)] || [x, z];
