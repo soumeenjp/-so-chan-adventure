@@ -401,4 +401,57 @@ export function createForest({ scene, game, teleport, onOpen, addCoins, achieve 
     noteTime -= delta;
     if (noteTime <= 0) note.style.display = 'none';
     stage.visible = level !== null || menu.style.display === 'block';
-    if (level === null) r
+    if (level === null) return;
+
+    time += delta;
+    clock += delta;
+    night = time >= NIGHT;
+    dark.style.opacity = night ? '0.72' : '0';
+    hunger = Math.max(0, hunger - LEVELS[level].drain * delta);
+
+    plots.forEach((q) => {
+      if (q.at !== null && time - q.at >= LEVELS[level].grow) q.plant.visible = true;
+      else q.plant.visible = false;
+    });
+
+    updateCourse(p, height);
+    updateWolves(delta, p, height);
+    forestFishing.update(delta, p, height, playing);
+
+    let found = null;
+    if (Math.hypot(p.x - CAMP.x, p.z - CAMP.z) < 1.8) found = { camp: true };
+    if (Math.hypot(p.x - 5.2, p.z - 114) < 2.5) found = items.rod ? { fish: true } : { needRod: true };
+    if (items.fish > 0 && Math.hypot(p.x - CAMP.x, p.z - (CAMP.z + 1.6)) < 1.8) found = { cook: true };
+
+    chests.forEach((chest, i) => {
+      if (!found && Math.hypot(p.x - chest.x, p.z - chest.z) < 1.2) found = { chest: i };
+    });
+    mushrooms.forEach((mushroom, i) => {
+      if (mushroom.visible && !found && Math.hypot(p.x - mushroom.position.x, p.z - mushroom.position.z) < 0.8) found = { mushroom: i };
+    });
+    plots.forEach((q, i) => {
+      if (!found && Math.hypot(p.x - q.x, p.z - q.z) < 1.1) found = { plot: i };
+    });
+    near = found;
+    action.style.display = found ? 'block' : 'none';
+
+    if (dirty) {
+      dirty = false;
+      info.textContent = `🌙${night ? '夜' : `第${Math.min(DAYS, Math.floor(time / DAY) + 1)}日`}　⏱️${Math.max(0, Math.ceil(DAYS * DAY - time))}秒　🍗${Math.ceil(hunger)}　🗝️${items.escapeItems.length}/5`;
+      fill.style.width = `${hunger}%`;
+      fill.style.background = hunger < 25 ? '#d95b4f' : '#7fc95b';
+      showBag();
+    }
+    if (hunger <= 0) {
+      end('おなかがすいて倒れてしまった…');
+    } else if (time >= DAYS * DAY) {
+      end('時間切れ！森から脱出できなかった');
+    }
+  }
+
+  return {
+    isActive: () => level !== null,
+    isSurviving: () => level !== null,
+    update,
+  };
+}
