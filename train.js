@@ -7,6 +7,7 @@ import { createMuseum } from './museum.js';
 // z は線路の位置。ホームはその南側
 const TOWN = { x: 18, z: -23.5, name: 'そうちゃん駅', next: '海へ行く' };
 const SEA = { x: 28, z: 95.5, name: 'うみべ駅', next: '街へもどる' };
+const FOREST = { x: -1, y: 80.3, z: 102, name: '森', next: '森へ行く' };
 
 export function createTrain({ scene, game, teleport, onOpen }) {
   const materials = {};
@@ -211,19 +212,40 @@ export function createTrain({ scene, game, teleport, onOpen }) {
   };
   const button = make('button', 'position:absolute;left:50%;bottom:170px;transform:translateX(-50%);z-index:7;display:none;padding:12px 18px;border-radius:12px;font-size:15px;white-space:nowrap;');
   const fade = make('div', 'position:absolute;inset:0;z-index:12;display:none;align-items:center;justify-content:center;background:#14231f;color:#fff;font-size:20px;');
+  const destinations = make('div', 'position:absolute;left:50%;bottom:220px;transform:translateX(-50%);z-index:13;display:none;gap:8px;padding:10px;border-radius:14px;background:rgba(10,30,18,.96);');
   let near = null, ride = null, timer = 0, moved = false, time = 0;
 
-  function board() {
+  function board(destination) {
     if (!near || ride) return;
-    ride = near === TOWN ? SEA : TOWN;
+    ride = destination || (near === TOWN ? SEA : TOWN);
     timer = 0;
     moved = false;
+    destinations.style.display = 'none';
     onOpen();
     fade.textContent = `🚃 ガタンゴトン… ${ride.name}へ`;
     fade.style.display = 'flex';
   }
-  button.addEventListener('click', board);
-  window.addEventListener('keydown', (e) => { if (e.code === 'KeyG' && !e.repeat) board(); });
+  for (const destination of [SEA, FOREST]) {
+    const choice = document.createElement('button');
+    choice.style.cssText = 'border:none;border-radius:10px;padding:10px 14px;font-size:14px;';
+    choice.textContent = destination === SEA ? '🌊 海辺へ行く' : '🌲 森へ行く';
+    choice.addEventListener('click', () => board(destination));
+    destinations.appendChild(choice);
+  }
+
+  function boardFromTown() {
+    if (!near || ride) return;
+    if (near === TOWN) {
+      destinations.style.display = 'flex';
+    } else {
+      board();
+    }
+  }
+  button.addEventListener('click', boardFromTown);
+  window.addEventListener('keydown', (e) => { if (e.code === 'KeyG' && !e.repeat) {
+    if (destinations.style.display === 'flex') return;
+    boardFromTown();
+  } });
 
   function update(delta, p, height, playing) {
     time += delta;
@@ -235,8 +257,20 @@ export function createTrain({ scene, game, teleport, onOpen }) {
     }
     if (ride) {
       timer += delta;
-      if (timer > 1 && !moved) { moved = true; teleport({ x: ride.x, y: 0.3, z: ride.z + 2.4, angle: 0 }); }
-      if (timer > 2.2) { ride = null; fade.style.display = 'none'; }
+      if (timer > 1 && !moved) {
+        moved = true;
+        teleport(ride === FOREST
+          ? { x: FOREST.x, y: FOREST.y, z: FOREST.z, angle: 0 }
+          : { x: ride.x, y: 0.3, z: ride.z + 2.4, angle: 0 });
+      }
+      if (timer > 2.2) {
+        const destination = ride;
+        ride = null;
+        fade.style.display = 'none';
+        if (destination === FOREST) {
+          window.dispatchEvent(new CustomEvent('sochan-ride', { detail: 'forest' }));
+        }
+      }
     }
     near = playing && !ride && height < 0.6
       ? [TOWN, SEA].find((s) => Math.abs(p.x - s.x) < 10 && p.z > s.z + 0.8 && p.z < s.z + 2.6) || null
