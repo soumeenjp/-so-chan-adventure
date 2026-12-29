@@ -211,7 +211,7 @@ export function createTrain({ scene, game, teleport, onOpen }) {
     return e;
   };
   const button = make('button', 'position:absolute;left:50%;bottom:170px;transform:translateX(-50%);z-index:7;display:none;padding:12px 18px;border-radius:12px;font-size:15px;white-space:nowrap;');
-  const forestButton = make('button', 'position:absolute;left:50%;bottom:225px;transform:translateX(-50%);z-index:7;display:none;padding:12px 18px;border-radius:12px;font-size:15px;white-space:nowrap;');
+  const forestButton = make('button', 'position:absolute;left:50%;bottom:280px;transform:translateX(-50%);z-index:7;display:none;padding:12px 18px;border-radius:12px;font-size:15px;white-space:nowrap;');
   const fade = make('div', 'position:absolute;inset:0;z-index:12;display:none;align-items:center;justify-content:center;background:#14231f;color:#fff;font-size:20px;');
   let near = null, ride = null, timer = 0, moved = false, time = 0;
 
