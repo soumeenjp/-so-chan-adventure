@@ -211,8 +211,8 @@ export function createTrain({ scene, game, teleport, onOpen }) {
     return e;
   };
   const button = make('button', 'position:absolute;left:50%;bottom:170px;transform:translateX(-50%);z-index:7;display:none;padding:12px 18px;border-radius:12px;font-size:15px;white-space:nowrap;');
+  const forestButton = make('button', 'position:absolute;left:50%;bottom:225px;transform:translateX(-50%);z-index:7;display:none;padding:12px 18px;border-radius:12px;font-size:15px;white-space:nowrap;');
   const fade = make('div', 'position:absolute;inset:0;z-index:12;display:none;align-items:center;justify-content:center;background:#14231f;color:#fff;font-size:20px;');
-  const destinations = make('div', 'position:absolute;left:50%;bottom:220px;transform:translateX(-50%);z-index:13;display:none;gap:8px;padding:10px;border-radius:14px;background:rgba(10,30,18,.96);');
   let near = null, ride = null, timer = 0, moved = false, time = 0;
 
   function board(destination) {
@@ -220,32 +220,13 @@ export function createTrain({ scene, game, teleport, onOpen }) {
     ride = destination || (near === TOWN ? SEA : TOWN);
     timer = 0;
     moved = false;
-    destinations.style.display = 'none';
     onOpen();
     fade.textContent = `🚃 ガタンゴトン… ${ride.name}へ`;
     fade.style.display = 'flex';
   }
-  for (const destination of [SEA, FOREST]) {
-    const choice = document.createElement('button');
-    choice.style.cssText = 'border:none;border-radius:10px;padding:10px 14px;font-size:14px;';
-    choice.textContent = destination === SEA ? '🌊 海辺へ行く' : '🌲 森へ行く';
-    choice.addEventListener('click', () => board(destination));
-    destinations.appendChild(choice);
-  }
-
-  function boardFromTown() {
-    if (!near || ride) return;
-    if (near === TOWN) {
-      destinations.style.display = 'flex';
-    } else {
-      board();
-    }
-  }
-  button.addEventListener('click', boardFromTown);
-  window.addEventListener('keydown', (e) => { if (e.code === 'KeyG' && !e.repeat) {
-    if (destinations.style.display === 'flex') return;
-    boardFromTown();
-  } });
+  button.addEventListener('click', () => board());
+  forestButton.addEventListener('click', () => board(FOREST));
+  window.addEventListener('keydown', (e) => { if (e.code === 'KeyG' && !e.repeat) board(); });
 
   function update(delta, p, height, playing) {
     time += delta;
@@ -276,7 +257,12 @@ export function createTrain({ scene, game, teleport, onOpen }) {
       ? [TOWN, SEA].find((s) => Math.abs(p.x - s.x) < 10 && p.z > s.z + 0.8 && p.z < s.z + 2.6) || null
       : null;
     button.style.display = near ? 'block' : 'none';
+    forestButton.style.display = near === TOWN ? 'block' : 'none';
     if (near) button.textContent = `🚃 電車に乗って${near.next}`;
+    if (near === TOWN) {
+      button.textContent = '🌊 電車で海辺へ行く';
+      forestButton.textContent = '🌲 電車で森へ行く';
+    }
   }
   return { update, isActive: () => ride !== null || museum.isDrawing() };
 }
