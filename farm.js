@@ -54,8 +54,28 @@ export function createFarm({ scene, game, teleport, onOpen, spend, addCoins, ach
   box(30, 0.05, 1.6, 0x7b756c, 0, 0.02, 99.6);
   for (const s of [-0.45, 0.45]) box(30, 0.07, 0.08, 0x9aa3a6, 0, 0.08, 99.6 + s);
   for (const x of [-2, 2]) {
-    box(3.8, 1.3, 1.3, 0xe9d8a6, x, 1, 99.6); box(3.82, 0.2, 1.32, 0x8a3b2f, x, 0.7, 99.6);
-    for (const dx of [-1.2, -0.4, 0.4, 1.2]) box(0.5, 0.45, 1.34, 0x86b8d6, x + dx, 1.22, 99.6);
+    box(3.8, 1.3, 1.35, 0xe9d8a6, x, 1.02, 99.6);
+    box(3.82, 0.22, 1.38, 0x287e78, x, 0.7, 99.6);
+    box(3.5, 0.16, 1.25, 0xd2c49f, x, 1.75, 99.6);
+    for (const side of [-1, 1]) {
+      const z = 99.6 + side * 0.69;
+      box(3.55, 0.63, 0.035, 0x5a6461, x, 1.32, z);
+      for (const dx of [-1.2, -0.4, 0.4, 1.2]) {
+        box(0.48, 0.45, 0.045, 0x9bd0dc, x + dx, 1.35, z + side * 0.025);
+        box(0.035, 0.49, 0.055, 0xe9d8a6, x + dx, 1.35, z + side * 0.055);
+      }
+      box(0.48, 0.78, 0.05, 0xd6caa9, x, 1.08, z + side * 0.025);
+      box(0.06, 0.72, 0.06, 0x8a3b2f, x, 1.08, z + side * 0.06);
+    }
+    box(0.4, 0.11, 0.32, 0x4b5552, x, 0.51, 99.6);
+    for (const dx of [-1.25, 1.25]) for (const side of [-1, 1]) {
+      rod(0.23, 0.23, 0.12, 0x25282a, x + dx, 0.36, 99.6 + side * 0.56).rotation.x = Math.PI / 2;
+      rod(0.11, 0.11, 0.125, 0xb6b8b3, x + dx, 0.36, 99.6 + side * 0.56).rotation.x = Math.PI / 2;
+    }
+  }
+  for (const x of [-4.1, 4.1]) {
+    ball(0.32, 0xe9d8a6, x, 1.12, 99.6).scale.set(0.65, 1.7, 1.7);
+    for (const side of [-1, 1]) ball(0.09, 0xffe7a0, x, 0.92, 99.6 + side * 0.48);
   }
   wall(0, 99.6, 8, 1.4);
   box(12, 0.3, 2.4, 0xb9b4aa, 0, 0.15, 102);
@@ -83,16 +103,41 @@ export function createFarm({ scene, game, teleport, onOpen, spend, addCoins, ach
   const wheel = new THREE.Group();
   wheel.position.set(8.4, 1, 105.5);
   stage.add(wheel);
-  mesh(wheel, new THREE.TorusGeometry(0.9, 0.08, 8, 24), 0x6e4630, 0, 0, 0);
-  for (let i = 0; i < 6; i++) box(1.8, 0.07, 0.22, 0x8a6240, 0, 0, 0, wheel).rotation.z = (i * Math.PI) / 6;
-  wall(8.4, 105.5, 1.9, 0.6);
+  box(2.6, 0.08, 5.2, 0x669eaa, 8.4, 0.04, 105.5);
+  box(2.2, 0.025, 4.8, 0x8bc5c2, 8.4, 0.09, 105.5);
+  mesh(wheel, new THREE.TorusGeometry(1.2, 0.09, 10, 32), 0x6e4630, 0, 0, 0);
+  mesh(wheel, new THREE.TorusGeometry(0.78, 0.055, 8, 28), 0x8a6240, 0, 0, 0);
+  for (let i = 0; i < 8; i++) {
+    const angle = (i * Math.PI) / 4;
+    box(2.2, 0.1, 0.14, 0x8a6240, 0, 0, 0, wheel).rotation.z = angle;
+    const paddle = box(0.46, 0.14, 0.2, 0xa87748, Math.cos(angle) * 1.05, Math.sin(angle) * 1.05, 0, wheel);
+    paddle.rotation.z = angle;
+  }
+  rod(0.16, 0.16, 0.3, 0x6b4a32, 0, 0, 0, wheel).rotation.x = Math.PI / 2;
+  for (const side of [-1, 1]) {
+    box(0.16, 1.75, 0.2, 0x6e4630, 8.4 + side * 1.48, 0.88, 105.5);
+  }
+  wall(8.4, 105.5, 2.8, 1.1);
   for (const [x, z] of [[-8.3, 106], [8.5, 126.5], [-8.5, 121]]) {
     rod(0.15, 0.22, 1.8, 0x6b4a32, x, 0.9, z); ball(1.1, 0x55853a, x, 2.4, z); wall(x, z, 0.4, 0.4);
     for (let i = 0; i < 12; i++) ball(0.11, 0xf08a2a, x + Math.cos(i * 2.4) * 0.95, 2 + (i % 4) * 0.3, z + Math.sin(i * 2.4) * 0.95);
   }
-  for (let i = 0; i < 24; i++) {
-    const x = -9.4 + (i % 3) * 0.3, z = 108 + i * 0.45;
-    rod(0.04, 0.05, 2.6, 0x7faa3f, x, 1.3, z); ball(0.25, 0x6f9a3c, x, 2.6, z).scale.y = 0.5;
+  for (let i = 0; i < 18; i++) {
+    const x = -9.4 + (i % 3) * 0.58, z = 107.5 + Math.floor(i / 3) * 2.05;
+    const height = 3.1 + (i % 4) * 0.48;
+    for (let segment = 0; segment < 4; segment++) {
+      const y = (segment + 0.5) * height / 4;
+      rod(0.075 - segment * 0.008, 0.09 - segment * 0.008, height / 4 + 0.03,
+        segment % 2 ? 0x5d8a3a : 0x6f9d43, x, y, z);
+      if (segment > 0) rod(0.105 - segment * 0.008, 0.105 - segment * 0.008, 0.07, 0x9cbd5a, x, segment * height / 4, z);
+    }
+    for (let leaf = 0; leaf < 4; leaf++) {
+      const angle = leaf * Math.PI / 2 + (i % 2) * 0.35;
+      const blade = ball(0.085, 0x4f7f36, x + Math.cos(angle) * 0.22, height - 0.35, z + Math.sin(angle) * 0.22);
+      blade.scale.set(3.4, 0.38, 0.62);
+      blade.rotation.y = -angle;
+      blade.rotation.z = Math.cos(angle) * -0.3;
+    }
   }
   rod(0.04, 0.04, 1.2, 0x8a6240, -0.9 - 0.2, 0.6, 118.2); box(0.9, 0.08, 0.08, 0x8a6240, -1.1, 0.9, 118.2);
   box(0.4, 0.45, 0.2, 0x3f5f8a, -1.1, 0.8, 118.2); ball(0.18, 0xf3e3c3, -1.1, 1.25, 118.2); cone(0.36, 0.25, 0xe2c477, -1.1, 1.47, 118.2);
