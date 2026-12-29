@@ -27,7 +27,7 @@ export const FISH = [
 const KEY = 'sochan-fish';
 const WATER = { x: -15, z: 28, w: 10, d: 8 };
 
-export function createFishing({ scene, game, sit, stand, onCarry, onBite, onCatch }) {
+export function createFishing({ scene, game, sit, stand, onCarry, onBite, onCatch, water = WATER, groundY = 0, createEnvironment = true, customChairs = null, canFish = () => true, onNeedRod = () => {} }) {
   // ===== 池 =====
   const solid = (geometry, color, x, y, z, extra) => {
     const m = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color, roughness: 0.8, ...extra }));
@@ -37,7 +37,7 @@ export function createFishing({ scene, game, sit, stand, onCarry, onBite, onCatc
     return m;
   };
   const box = (w, h, d, color, x, y, z) => solid(new THREE.BoxGeometry(w, h, d), color, x, y, z);
-  const { x: X, z: Z, w: W, d: D } = WATER;
+  const { x: X, z: Z, w: W, d: D } = water;
   // 角の丸い、少しゆがんだ形（角度 t の位置）
   const edge = (t, grow = 0) => {
     const c = Math.cos(t), s = Math.sin(t), wobble = 1 + Math.sin(t * 7) * 0.012;
@@ -48,6 +48,8 @@ export function createFishing({ scene, game, sit, stand, onCarry, onBite, onCatc
     const shape = new THREE.Shape([...Array(72).keys()].map((i) => new THREE.Vector2(...edge((i / 72) * Math.PI * 2, grow))));
     return solid(new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2), color, X, y, Z, extra);
   };
+  const swimmers = [];
+  if (createEnvironment) {
   surfaceOf(1.3, 0x5f7f3e, 0.006);                                      // 草の岸
   surfaceOf(0.25, 0x8a7a5c, 0.012);                                     // 砂地
   surfaceOf(0, 0x2d6f6a, 0.018, { roughness: 0.12, metalness: 0.25 });  // 水面
@@ -81,34 +83,46 @@ export function createFishing({ scene, game, sit, stand, onCarry, onBite, onCatc
     const reed = solid(new THREE.ConeGeometry(0.035, h, 5), 0x6f9a3c, x, h / 2, z);
     reed.rotation.z = Math.sin(i) * 0.18;
   }
-    const swimmers = [0xf07030, 0xf2f2ee, 0xe0432f, 0xf0b030, 0xf07030].map((color, i) => {
-    const koi = makeFish(0.11, color);
-    koi.scale.y = 0.3;
-    scene.add(koi);
-    return { koi, rx: 1.4 + i * 0.6, rz: 1 + i * 0.4, speed: (i % 2 ? 1 : -1) * (0.35 - i * 0.03), phase: i * 2.1 };
-  });
+    for (const color of [0xf07030, 0xf2f2ee, 0xe0432f, 0xf0b030, 0xf07030]) {
+      const koi = makeFish(0.11, color);
+      koi.scale.y = 0.3;
+      scene.add(koi);
+      swimmers.push({ koi, rx: 1.4 + swimmers.length * 0.6, rz: 1 + swimmers.length * 0.4, speed: (swimmers.length % 2 ? 1 : -1) * (0.35 - swimmers.length * 0.03), phase: swimmers.length * 2.1 });
+    }
+
+  }
   let clock = 0;
   function swim(delta) {
+    if (!createEnvironment) return;
     clock += delta;
     for (const s of swimmers) {
       const a = clock * s.speed + s.phase;
-      s.koi.position.set(X + Math.cos(a) * s.rx, 0.03, Z + Math.sin(a) * s.rz);
+      s.koi.position.set(X + Math.cos(a) * s.rx, groundY + 0.03, Z + Math.sin(a) * s.rz);
       s.koi.rotation.y = Math.atan2(-Math.cos(a) * s.rz * Math.sign(s.speed), -Math.sin(a) * s.rx * Math.sign(s.speed)) + Math.sin(clock * 8 + s.phase) * 0.12;
     }
   }
 
   // 切り株の椅子（手前と奥に3つずつ）。x, z はそうちゃんが座る位置
-  const chairs = [];
-  for (const [z, angle] of [[Z - D / 2 - 0.4, 0], [Z + D / 2 + 0.4, Math.PI]]) {
-    for (const x of [X - 3, X, X + 3]) {
-      const back = -Math.cos(angle);                                    // 後ろの向き
-      solid(new THREE.CylinderGeometry(0.14, 0.17, 0.19, 18), 0x6e4a2c, x, 0.095, z + back * 0.12).castShadow = true;
-      solid(new THREE.CylinderGeometry(0.135, 0.135, 0.01, 18), 0xc99a66, x, 0.195, z + back * 0.12);
-      solid(new THREE.TorusGeometry(0.07, 0.005, 6, 20).rotateX(Math.PI / 2), 0x8a6240, x, 0.202, z + back * 0.12);
-      chairs.push({ x, z, angle });
+  const chairs = customChairs ? customChairs.map((c) => ({ ...c })) : [];
+  if (customChairs) {
+    for (const c of chairs) {
+      const stool = solid(new THREE.CylinderGeometry(0.18, 0.22, 0.22, 16), 0x805332, c.x, groundY + 0.11, c.z);
+      stool.castShadow = true;
+      solid(new THREE.CylinderGeometry(0.19, 0.19, 0.025, 16), 0xc99a66, c.x, groundY + 0.235, c.z);
     }
   }
-  chairs.push({ x: 21, z: 128.6, angle: 0, height: 0.2, sea: true });   // 桟橋の先
+  if (!customChairs) {
+    for (const [z, angle] of [[Z - D / 2 - 0.4, 0], [Z + D / 2 + 0.4, Math.PI]]) {
+      for (const x of [X - 3, X, X + 3]) {
+        const back = -Math.cos(angle);
+        solid(new THREE.CylinderGeometry(0.14, 0.17, 0.19, 18), 0x6e4a2c, x, groundY + 0.095, z + back * 0.12).castShadow = true;
+        solid(new THREE.CylinderGeometry(0.135, 0.135, 0.01, 18), 0xc99a66, x, groundY + 0.195, z + back * 0.12);
+        solid(new THREE.TorusGeometry(0.07, 0.005, 6, 20).rotateX(Math.PI / 2), 0x8a6240, x, groundY + 0.202, z + back * 0.12);
+        chairs.push({ x, z, angle, height: groundY });
+      }
+    }
+    chairs.push({ x: 21, z: 128.6, angle: 0, height: 0.2, sea: true });
+  }
   // ===== 記録（図鑑） =====
   let record = {};
   try { record = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* 記録なし */ }
@@ -184,6 +198,7 @@ export function createFishing({ scene, game, sit, stand, onCarry, onBite, onCatc
   }
   function open() {
     if (!near || chair) return;
+    if (!canFish()) { onNeedRod(); return; }
     chair = near;
     start.style.display = 'none';
     overlay.style.display = 'block';
@@ -193,7 +208,9 @@ export function createFishing({ scene, game, sit, stand, onCarry, onBite, onCatc
   function close() {
     onBite(false);
     overlay.style.display = 'none';
+    start.style.display = 'none';
     chair = null;
+    holding = false;
     stand();
   }
   start.addEventListener('click', open);
@@ -214,7 +231,7 @@ export function createFishing({ scene, game, sit, stand, onCarry, onBite, onCatc
 
   function update(delta, p, height, enabled) {
     swim(delta);
-    near = enabled && !chair && height < 0.5
+    near = enabled && !chair && height < groundY + 0.5 && canFish()
       ? chairs.find((s) => Math.hypot(p.x - s.x, p.z - s.z) < 0.7) || null
       : null;
     start.style.display = near ? 'block' : 'none';
@@ -245,5 +262,5 @@ export function createFishing({ scene, game, sit, stand, onCarry, onBite, onCatc
       }
     }
   }
-  return { update, isActive: () => chair !== null, last: () => FISH.filter((f) => record[f.id]).at(-1) || null };
+  return { update, close, isActive: () => chair !== null, last: () => FISH.filter((f) => record[f.id]).at(-1) || null };
 }

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { block, surface } from './map.js';
+import { createFishing } from './fishing.js';
 
 const Y = 80, UP = 90, DAY = 300, NIGHT = 210, DAYS = 3;
 const START = { x: -1, y: Y, z: 102, angle: 0 };
@@ -31,22 +32,34 @@ export function createForest({ scene, game, teleport, onOpen, addCoins, achieve 
   const wall = (x, z, w, d) => block(x, z, w, d, false, Y - 1, Y + 6);
 
   // 地面、川、木
-  box(0x4d6b38, 90, 0.1, 90, 0, Y - 0.06, 114);
+  box(0x4d6b38, 140, 0.1, 140, 0, Y - 0.06, 114);
   surface(0, 114, 22, 36, Y, Y, false, Y - 0.2);
   box(0xa8956a, 3.6, 0.02, 38, 5.2, Y + 0.005, 114);
   box(0x3f8fb5, 2.8, 0.02, 38, 5.2, Y + 0.015, 114);
   wall(5.2, 114, 2.8, 36);
   for (let i = 0; i < 60; i++) ball(i % 2 ? 0x8d8a82 : 0x76736c, 0.14, 5.2 + (i % 2 ? 1.5 : -1.5), Y + 0.05, 96 + i * 0.6);
-  for (const [x, z, w, d] of [[-11, 114, 0.3, 36], [11, 114, 0.3, 36], [0, 96, 22, 0.3], [0, 132, 22, 0.3]]) wall(x, z, w, d);
+  // 川の両岸は水に入れないようにする
+  for (const [x, z, w, d] of [[3.6, 114, 0.25, 36], [6.8, 114, 0.25, 36]]) wall(x, z, w, d);
   const tree = (x, z, h) => {
     rod(0x5a3d28, 0.14, 0.24, 1.2, x, Y + 0.6, z);
     for (let k = 0; k < 3; k++) cone(k % 2 ? 0x25573a : 0x2f6a42, 1 - k * 0.24, h * 0.5, x, Y + 1.2 + k * h * 0.25, z);
   };
-  for (let i = 0; i < 150; i++) {
-    const side = i % 2 ? 1 : -1;
-    tree(side * (11.4 + (i * 1.7) % 9), 92 + (i * 5.3) % 46, 2.4 + (i % 4) * 0.7);
+  // 森を広大にし、探索できる範囲全体に木を配置
+  for (let i = 0; i < 520; i++) {
+    const x = -62 + ((i * 37.7) % 124);
+    const z = 48 + ((i * 53.9) % 132);
+    const nearBase = Math.hypot(x + 3, z - 108) < 13;
+    const nearRiver = Math.abs(x - 5.2) < 5.2 && z > 94 && z < 134;
+    if (nearBase || nearRiver) continue;
+    const h = 2.8 + (i % 6) * 0.55;
+    tree(x, z, h);
+    wall(x, z, 0.55, 0.55);
   }
-  for (let i = 0; i < 24; i++) tree(-11 + (i % 12) * 2, i < 12 ? 94.5 : 133.5, 3);
+  // 森の外周
+  for (const [x, z, w, d] of [
+    [0, 44, 140, 0.8], [0, 184, 140, 0.8],
+    [-70, 114, 0.8, 140], [70, 114, 0.8, 140],
+  ]) wall(x, z, w, d);
   for (const [x, z] of [[-8, 101], [-9, 108], [-8.5, 122], [-4, 126], [0.5, 120], [-6.5, 129], [1.5, 128], [9, 104], [8.6, 118], [1, 111]]) {
     tree(x, z, 3);
     wall(x, z, 0.4, 0.4);
@@ -111,6 +124,34 @@ export function createForest({ scene, game, teleport, onOpen, addCoins, achieve 
   fire.position.set(CAMP.x, Y + 0.34, CAMP.z);
   stage.add(fire);
 
+  // ===== 森の宝箱 =====
+  const chestData = [
+    { x: -42, z: 76, reward: { seed: 6 }, label: '芋の種 ×6' },
+    { x: 42, z: 78, reward: { rod: true }, label: '釣り竿' },
+    { x: -43, z: 151, reward: { wateringCan: true }, label: 'じょうろ' },
+    { x: 43, z: 151, reward: { seed: 6 }, label: '芋の種 ×6' },
+    { x: 0, z: 171, reward: { seed: 4 }, label: '芋の種 ×4' },
+  ];
+  const chests = chestData.map((data) => {
+    const group = new THREE.Group();
+    const wood = new THREE.MeshStandardMaterial({ color: 0x80502b, roughness: 0.8 });
+    const gold = new THREE.MeshStandardMaterial({ color: 0xd6a83c, metalness: 0.55, roughness: 0.35 });
+    const base = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.48, 0.62), wood);
+    base.position.y = 0.25;
+    group.add(base);
+    const lid = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.2, 0.68), wood);
+    lid.position.y = 0.58;
+    group.add(lid);
+    const band = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.62, 0.7), gold);
+    band.position.set(0, 0.36, 0);
+    group.add(band);
+    group.position.set(data.x, Y, data.z);
+    group.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    stage.add(group);
+    wall(data.x, data.z, 0.9, 0.7);
+    return { ...data, group, opened: false };
+  });
+
   // ===== 画面 =====
   const make = (tag, parent, style, text = '') => {
     const e = document.createElement(tag);
@@ -121,7 +162,14 @@ export function createForest({ scene, game, teleport, onOpen, addCoins, achieve 
   };
   const BUTTON = 'border:none;border-radius:12px;padding:10px 14px;margin:3px;font-size:14px;';
   const dark = make('div', game, 'position:absolute;inset:0;z-index:1;pointer-events:none;background:#081030;opacity:0;');
-  const hud = make('div', game, 'position:absolute;left:104px;right:74px;top:78px;z-index:5;display:none;text-align:center;font-size:12px;color:#fff;background:rgba(0,0,0,.6);border-radius:12px;padding:6px;');
+  const hud = make('div', game, 'position:absolute;left:104px;right:74px;top:78px;z-index:5;display:none;text-align:center;font-size:12px;color:#fff;background:rgba(0,0,0,.72);border-radius:12px;padding:6px;');
+  const hudToggle = make('button', game, BUTTON + 'position:absolute;left:104px;top:16px;z-index:8;display:none;padding:7px 10px;font-size:12px;', '📊 状態を閉じる');
+  let hudOpen = true;
+  hudToggle.addEventListener('click', () => {
+    hudOpen = !hudOpen;
+    hud.style.display = hudOpen ? 'block' : 'none';
+    hudToggle.textContent = hudOpen ? '📊 状態を閉じる' : '📊 状態を見る';
+  });
   const info = make('p', hud, '');
   const bar = make('div', hud, 'height:10px;margin:4px 0;border-radius:5px;background:#555;overflow:hidden;');
   const fill = make('div', bar, 'height:100%;');
@@ -137,7 +185,8 @@ export function createForest({ scene, game, teleport, onOpen, addCoins, achieve 
   const say = (text, sec = 3) => { note.textContent = text; note.style.display = 'block'; noteTime = sec; };
   function end(message) {
     level = null; night = null; fishing = null;
-    hud.style.display = action.style.display = 'none';
+    forestFishing.close();
+    hud.style.display = hudToggle.style.display = action.style.display = 'none';
     dark.style.opacity = 0;
     courses.forEach((c) => { c.group.visible = false; });
     teleport();                                                // 自分の部屋へ
@@ -145,10 +194,13 @@ export function createForest({ scene, game, teleport, onOpen, addCoins, achieve 
   }
   function begin(i) {
     menu.style.display = 'none';
-    level = i; time = 0; hunger = 100; cleared = 0; night = null; fishing = null; dirty = true;
-    items = { fish: 0, grilled: [2, 1, 0][i], potato: 1, seed: [6, 4, 3][i] };
+    level = i; time = 0; hunger = 100; cleared = 0; night = null; fishing = null; dirty = true; hudOpen = true;
+    items = { fish: 0, grilled: [2, 1, 0][i], potato: 1, seed: 0, rod: false, wateringCan: false };
     plots.forEach((q) => { q.at = null; });
+    chests.forEach((c) => { c.opened = false; c.group.rotation.x = 0; });
     teleport(START);
+    hudToggle.style.display = 'block';
+    hudToggle.textContent = '📊 状態を閉じる';
     say('森に迷いこんでしまった！\nまずは食べ物を用意しよう', 4);
   }
   LEVELS.forEach((l, i) => make('button', menu, BUTTON + 'display:block;width:220px;margin:8px auto;', l.name).addEventListener('click', () => begin(i)));
@@ -169,20 +221,66 @@ export function createForest({ scene, game, teleport, onOpen, addCoins, achieve 
         say(`${name}を食べた（+${value}）`, 1.5);
       });
     }
-    make('span', bag, 'margin-left:4px;', `🌱種 ${items.seed}`);
+    make('span', bag, 'display:block;margin-top:5px;', `🌱芋の種 ${items.seed}　🎣釣り竿 ${items.rod ? 'あり' : 'なし'}　🚿じょうろ ${items.wateringCan ? 'あり' : 'なし'}`);
   }
+  // 池と同じ釣りミニゲームを森の川岸でも使用
+  const forestFishing = createFishing({
+    scene, game,
+    water: { x: 5.2, z: 114, w: 2.8, d: 38 },
+    groundY: Y,
+    createEnvironment: false,
+    customChairs: [
+      { x: 2.7, z: 101, angle: Math.PI / 2, height: Y },
+      { x: 2.7, z: 114, angle: Math.PI / 2, height: Y },
+      { x: 2.7, z: 127, angle: Math.PI / 2, height: Y },
+    ],
+    canFish: () => !!items.rod,
+    onNeedRod: () => say('釣りをするには、森の宝箱にある釣り竿が必要だよ'),
+    sit: () => {},
+    stand: () => {},
+    onCarry: () => {},
+    onBite: () => {},
+    onCatch: (fish) => {
+      items.fish = (items.fish || 0) + 1;
+      dirty = true;
+      say(`${fish.name}が釣れた！`, 2.5);
+    },
+  });
   function use() {
     if (!near || level === null) return;
-    if (near === 'fish') fishing = { phase: 'wait', t: 1.5 + Math.random() * 3 };
-    else if (near === 'pull') {
-      if (fishing.phase === 'bite') { items.fish++; say('魚が釣れた！'); } else say('早すぎた！ にげられた');
-      fishing = null;
-    } else if (near === 'cook') { items.fish--; items.grilled++; say('こんがり焼き魚ができた'); }
-    else if (near.plot !== undefined) {
+    if (near.chest !== undefined) {
+      const chest = chests[near.chest];
+      if (chest.opened) return;
+      chest.opened = true;
+      chest.group.rotation.x = -0.35;
+      for (const [id, value] of Object.entries(chest.reward)) {
+        if (id === 'seed') items.seed += value;
+        else items[id] = value;
+      }
+      say(`宝箱を開けた！\n${chest.label}を手に入れた`, 3);
+    } else if (near === 'needRod') {
+      say('釣りをするには、森の宝箱にある釣り竿が必要だよ');
+    } else if (near === 'needWateringCan') {
+      say('畑を使うには、森の宝箱にあるじょうろが必要だよ');
+    } else if (near.plot !== undefined) {
       const q = plots[near.plot];
-      if (q.at === null) { items.seed--; q.at = time; say('いもを植えた'); }
-      else if (time - q.at >= LEVELS[level].grow) { q.at = null; items.potato += 2; items.seed++; say('いもを2つ収穫した！'); }
-      else say(`収穫まであと${Math.ceil(LEVELS[level].grow - (time - q.at))}秒`, 1.5);
+      if (!items.wateringCan) {
+        say('畑を使うには、じょうろが必要だよ');
+      } else if (q.at === null && items.seed > 0) {
+        items.seed--;
+        q.at = time;
+        say('じょうろで水をあげて、芋を植えた');
+      } else if (q.at === null) {
+        say('芋の種がないよ。森の宝箱を探そう');
+      } else if (time - q.at >= LEVELS[level].grow) {
+        q.at = null;
+        items.potato += 2;
+        say('芋を2つ収穫した！');
+      } else {
+        say(`収穫まであと${Math.ceil(LEVELS[level].grow - (time - q.at))}秒`, 1.5);
+      }
+    } else if (near === 'cook') {
+      if (items.fish > 0) { items.fish--; items.grilled++; say('こんがり焼き魚ができた'); }
     }
     dirty = true;
   }
@@ -192,11 +290,16 @@ export function createForest({ scene, game, teleport, onOpen, addCoins, achieve 
   function update(delta, p, height, playing) {
     noteTime -= delta;
     if (noteTime <= 0) note.style.display = 'none';
-    stage.visible = height > 75;
+    stage.visible = level !== null;
     clock += delta;
     fire.scale.y = 1 + Math.sin(clock * 11) * 0.2;
     if (level === null) return;
-    if (!playing || (height < 75 && time > 1)) { level = null; night = null; hud.style.display = action.style.display = 'none'; dark.style.opacity = 0; return; }
+    if (!playing || (height < 75 && time > 1)) {
+      level = null; night = null; fishing = null;
+      forestFishing.close?.();
+      hud.style.display = hudToggle.style.display = action.style.display = 'none';
+      dark.style.opacity = 0; return;
+    }
     const set = LEVELS[level];
     time += delta;
     const before = Math.ceil(hunger / 5);
@@ -236,7 +339,7 @@ export function createForest({ scene, game, teleport, onOpen, addCoins, achieve 
       q.plant.visible = q.at !== null;
       if (q.at !== null) q.plant.scale.setScalar(0.3 + 0.7 * Math.min(1, (time - q.at) / set.grow));
     });
-    hud.style.display = 'block';
+    hud.style.display = hudOpen ? 'block' : 'none';
     const left = Math.ceil((night ? night.left : (dusk ? DAY : NIGHT) - inDay));
     info.textContent = `${day + 1}日目 ${night ? '🌙ゴールまで' : dusk ? '🌙朝まで' : '☀夜まで'} ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}　おなか ${Math.ceil(hunger)}`;
     fill.style.width = `${hunger}%`;
@@ -245,24 +348,30 @@ export function createForest({ scene, game, teleport, onOpen, addCoins, achieve 
 
     near = null;
     let label = '';
-    if (fishing) {
-      fishing.t -= delta;
-      if (Math.hypot(p.x - 3.6, 0) > 1.2) fishing = null;
-      else {
-        if (fishing.t <= 0 && fishing.phase === 'wait') fishing = { phase: 'bite', t: set.bite };
-        else if (fishing.t <= 0) { fishing = null; say('にげられた…', 1.5); }
-        if (fishing) { near = 'pull'; label = fishing.phase === 'bite' ? '❗ いまだ！あわせる' : '🎣 まっている…'; }
+    if (!night) {
+      const chestIndex = chests.findIndex((c) => !c.opened && Math.hypot(p.x - c.x, p.z - c.z) < 1.7);
+      const plotIndex = plots.findIndex((q) => Math.hypot(p.x - q.x, p.z - q.z) < 0.8);
+      const byRiver = Math.abs(p.x - 2.7) < 1.0 && p.z > 96 && p.z < 132;
+      if (chestIndex >= 0) {
+        near = { chest: chestIndex };
+        label = '🎁 宝箱を開ける';
+      } else if (plotIndex >= 0) {
+        near = { plot: plotIndex };
+        const q = plots[plotIndex];
+        label = !items.wateringCan ? '🚿 じょうろが必要' :
+          q.at === null ? (items.seed > 0 ? '🌱 芋を植える' : '🌱 種が必要') :
+          time - q.at >= set.grow ? '🧺 収穫する' : '👀 育ちぐあい';
+      } else if (byRiver && !items.rod) {
+        near = 'needRod';
+        label = '🎣 釣り竿が必要';
+      } else if (items.fish > 0 && Math.hypot(p.x - CAMP.x, p.z - CAMP.z) < 1) {
+        near = 'cook';
+        label = '🔥 魚を焼く';
       }
-    } else if (!night) {
-      const i = plots.findIndex((q) => Math.hypot(p.x - q.x, p.z - q.z) < 0.8);
-      if (p.x > 3 && p.x < 3.9) { near = 'fish'; label = '🎣 川で釣る'; }
-      else if (i >= 0 && (plots[i].at !== null || items.seed > 0)) {
-        near = { plot: i };
-        label = plots[i].at === null ? '🌱 いもを植える' : time - plots[i].at >= set.grow ? '🧺 収穫する' : '👀 育ちぐあい';
-      } else if (items.fish > 0 && Math.hypot(p.x - CAMP.x, p.z - CAMP.z) < 1) { near = 'cook'; label = '🔥 魚を焼く'; }
     }
+    forestFishing.update(delta, p, height, level !== null && !night && playing);
     action.style.display = near ? 'block' : 'none';
     if (near && action.textContent !== label) action.textContent = label;
   }
-  return { update, isActive: () => menu.style.display === 'block' };
+  return { update, isActive: () => menu.style.display === 'block' || forestFishing.isActive(), isSurviving: () => level !== null };
 }
