@@ -733,9 +733,14 @@ function updatePlayer(delta) {
     // 左右と前後を別々に調べると、壁に沿ってすべるように動ける
     const crawling = pose === 'crawl';
     const p = soChan.position;
-    const nextX = THREE.MathUtils.clamp(p.x + (x / power) * speed * delta, -LIMIT, LIMIT);
+    const forestMode = forest.isSurviving();
+    const minX = forestMode ? -66 : -LIMIT;
+    const maxX = forestMode ? 66 : LIMIT;
+    const minZ = forestMode ? 46 : -LIMIT;
+    const maxZ = forestMode ? 182 : (p.z > 90 ? 135 : LIMIT);
+    const nextX = THREE.MathUtils.clamp(p.x + (x / power) * speed * delta, minX, maxX);
     if (!isBlocked(p.x, p.z, nextX, p.z, height, crawling)) p.x = nextX;
-    const nextZ = THREE.MathUtils.clamp(p.z + (z / power) * speed * delta, -LIMIT, p.z > 90 ? 135 : LIMIT);   // 90より奥は地下
+    const nextZ = THREE.MathUtils.clamp(p.z + (z / power) * speed * delta, minZ, maxZ);
     if (!isBlocked(p.x, p.z, p.x, nextZ, height, crawling)) p.z = nextZ;
     const difference = Math.atan2(x, z) - soChan.rotation.y;
     soChan.rotation.y += Math.atan2(Math.sin(difference), Math.cos(difference)) * Math.min(1, delta * 10);
@@ -828,9 +833,9 @@ function animate() {
     pc.update(soChan.position, height, playing && !swing.isActive() && !fishing.isActive());
     sewer.update(delta, soChan.position, height, playing && !busy());
     shops.update(soChan.position, height, playing && !busy());
-    train.update(delta, soChan.position, height, playing && (!busy() || train.isActive()));
+    train.update(delta, soChan.position, height, playing && !forest.isSurviving() && (!busy() || train.isActive()));
     npc.update(delta, soChan.position, height, playing && (!busy() || npc.isOpen()));
-    farm.update(delta, soChan.position, height, playing && (!busy() || farm.isActive()));
+    farm.update(delta, soChan.position, height, playing && !forest.isSurviving() && (!busy() || farm.isActive()));
     island.update(delta, soChan.position, height, playing && (!busy() || island.isActive()));
     forest.update(delta, soChan.position, height, playing && (!busy() || forest.isActive()));
     arcade.update(delta, soChan.position, height, playing && !busy());
