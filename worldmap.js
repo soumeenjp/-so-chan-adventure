@@ -3,6 +3,9 @@ import { isBlocked } from './map.js';
 
 // r: 四角 [色, x1, z1, x2, z2]　spots: [絵, 名前, x, z]
 const STAGES = {
+  forest: { name: '森', bounds: [-12, 92, 12, 134], bg: '#4d6b38',
+    r: [['#5a3d28', -11, 114, 11, 132], ['#3f8fb5', 3.8, 96, 6.6, 132], ['#a8956a', 5.2, 96, 5.2, 132]],
+    spots: [['⛺', 'キャンプ', -2.5, 105], ['🌲', '森の入口', -1, 102]] },
   town: { name: '街', bounds: [-46, -46, 46, 46], bg: '#86a866',
     r: [['#777', -46, -4, 46, 4], ['#777', -3.5, -46, 3.5, 46], ['#999', -45, -37.5, 45, -34.5], ['#999', -45, 39.5, -3.5, 42], ['#999', 3.5, 36.5, 45, 39], ['#999', -45, 25, -22.6, 27], ['#999', -24.4, 4, -22.6, 27], ['#999', 34, 4, 36.4, 30],
       ['#555', -46, -24.5, 46, -22.5], ['#d9b98c', -19, -17, -7, -8], ['#e9a35f', 7, -17, 21, -7], ['#d65f6f', -21, 7.5, -10, 16.5], ['#c9a374', 6, 6.1, 32, 29], ['#3f8fa0', -20, 24, -10, 32]],
@@ -21,9 +24,9 @@ const STAGES = {
   cave: { name: '洞窟', bounds: [-7, 98, 7, 114], bg: '#222', r: [['#55483c', -4.95, 100, 4.95, 112.1]],
     spots: [['☀', '入口', -4.4, 100.55]] },
 };
-const stageOf = (p, height) => height > 50 ? 'farm' : height > 30 ? 'museum' : height > 15 ? 'cave' : p.z <= 90 ? 'town' : p.x > 6 ? 'beach' : p.x < -8 ? 'island' : 'sewer';
+const stageOf = (p, height) => height > 75 ? 'forest' : height > 50 ? 'farm' : height > 30 ? 'museum' : height > 15 ? 'cave' : p.z <= 90 ? 'town' : p.x > 6 ? 'beach' : p.x < -8 ? 'island' : 'sewer';
 // 別のステージへ行くときに、まず向かう場所
-const VIA = { town: { farm: 'そうちゃん駅', beach: 'そうちゃん駅', island: 'そうちゃん駅' }, beach: { farm: 'うみべ駅', town: 'うみべ駅', island: '島への船' }, farm: { town: '田舎駅', beach: '田舎駅', island: '田舎駅' }, island: { town: '港への船', beach: '港への船' } };
+const VIA = { town: { farm: 'そうちゃん駅', beach: 'そうちゃん駅', island: 'そうちゃん駅', forest: 'そうちゃん駅' }, beach: { farm: 'うみべ駅', town: 'うみべ駅', island: '島への船', forest: 'うみべ駅' }, farm: { town: '田舎駅', beach: '田舎駅', island: '田舎駅', forest: '田舎駅' }, island: { town: '港への船', beach: '港への船', forest: '港への船' }, forest: { town: '森の入口', beach: '森の入口', farm: '森の入口', island: '森の入口' } };
 const find = (stage, name) => STAGES[stage].spots.find((s) => s[1] === name);
 
 // 壁をよける道を探す（A*）。見つからなければ直線
