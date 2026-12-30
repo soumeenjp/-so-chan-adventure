@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { FISH } from './fishing.js';
 
 const COST = 2;                                   // ガチャ1回のコイン
-const PRICE = { medaka: 1, iwashi: 1, aji: 2, saba: 2, kingyo: 3, koi: 4, masu: 4, fugu: 5, unagi: 6, tai: 8, maguro: 12, gold: 50, kisu: 3, kasago: 4, hirame: 9, ika: 6, tako: 7, manbou: 30 };
+const PRICE = { medaka: 1, iwashi: 1, aji: 2, saba: 2, kingyo: 3, koi: 4, masu: 4, fugu: 5, unagi: 6, tai: 8, maguro: 12, gold: 50, kisu: 3, kasago: 4, hirame: 9, ika: 6, tako: 7, manbou: 30, hata: 7, katsuo: 8, shiira: 6, kajiki: 10, uzu: 5, jinbe: 40 };
 // 部品: [形, 色, x, y, z, 幅, 高さ, 奥行]  形 s:球 b:箱 c:円柱 k:円すい（単位cm）
 const eyes = (y, z) => [-1.3, 1.3].flatMap((x) => [['s', 0x222222, x, y, z, 1, 1.2, 0.6], ['s', 0xffffff, x - 0.2, y + 0.3, z + 0.35, 0.35, 0.35, 0.2]]);
 const cat = (body) => [['s', body, 0, 3.8, 0, 7, 7.4, 6], ['s', 0xfff6e8, 0, 3.4, 1.8, 4.4, 5, 3], ['s', body, 0, 9.2, 0, 7.6, 6.4, 6.4],
