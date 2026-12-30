@@ -492,7 +492,7 @@ const fingers = new Map();
 let pinchDistance = 0;
 
 game.addEventListener('pointerdown', (event) => {
-  if (!playing || event.target !== game) return;
+  if (!playing || event.target !== renderer.domElement) return;
   fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
   pinchDistance = 0;
 });
