@@ -35,7 +35,10 @@ canvas {
   z-index: 0;
   pointer-events: none;
 }
-
+#game > canvas {
+  pointer-events: auto;
+  touch-action: none;
+}
 .hidden { display: none !important; }
 
 /* ===== ボタン共通（大きさと形は各ボタンの設定のまま） ===== */
