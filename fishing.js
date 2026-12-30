@@ -23,6 +23,12 @@ export const FISH = [
   { id: 'tako', name: 'タコ', color: 0xd0605a, size: 1.2, long: 1.2, fat: 1.2, weight: 7, hard: 1.3, sea: true },
   { id: 'hirame', name: 'ヒラメ', color: 0x8a7a55, size: 1.5, long: 1.7, fat: 1.1, weight: 5, hard: 1.5, sea: true },
   { id: 'manbou', name: 'マンボウ', color: 0x9aaab8, size: 2, long: 1.1, fat: 1.4, weight: 1, hard: 2, sea: true },
+    { id: 'hata', name: 'ハタ', color: 0x8a4a3a, size: 1.3, long: 1.6, fat: 1.0, weight: 9, hard: 1.2, island: true },
+  { id: 'katsuo', name: 'カツオ', color: 0x3a5a8a, size: 1.1, long: 2.0, fat: 0.7, weight: 9, hard: 1.1, island: true },
+  { id: 'shiira', name: 'シイラ', color: 0xe8c23a, size: 1.3, long: 2.1, fat: 0.6, weight: 7, hard: 1.3, island: true },
+  { id: 'kajiki', name: 'カジキ', color: 0x4a6a9a, size: 1.6, long: 2.6, fat: 0.55, weight: 4, hard: 1.8, island: true },
+  { id: 'uzu', name: 'ウツボ', color: 0x6a7a3a, size: 0.9, long: 3.4, fat: 0.5, weight: 6, hard: 1.5, island: true },
+  { id: 'jinbe', name: 'ジンベエザメ', color: 0x5a6a7a, size: 2.0, long: 1.6, fat: 1.2, weight: 1, hard: 2.0, island: true },
 ];
 const KEY = 'sochan-fish';
 const WATER = { x: -15, z: 28, w: 10, d: 8 };
@@ -184,7 +190,7 @@ export function createFishing({ scene, game, sit, stand, onCarry, onBite, onCatc
     layout();
   }
     function pick() {
-    const pool = FISH.filter((f) => !!f.sea === !!chair.sea);
+    const pool = FISH.filter((f) => (chair.pool ? !!f[chair.pool] : !f.island && !!f.sea === !!chair.sea));
     let r = Math.random() * pool.reduce((sum, f) => sum + f.weight, 0);
     return pool.find((f) => (r -= f.weight) < 0) || pool[0];
     }
