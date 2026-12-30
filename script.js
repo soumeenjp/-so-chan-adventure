@@ -710,7 +710,11 @@ document.getElementById('back-title').addEventListener('click', () => {
 
 // ===== 移動 =====
 function updatePlayer(delta) {
-  if (!soChan || !playing || inputBlocked()) return;
+  if (!soChan || !playing) return;
+if (inputBlocked()) {
+  if (forest.isSurviving()) playAction('idle');
+  return;
+}
 
   let x = stickInput.x;
   let z = stickInput.y;
