@@ -51,7 +51,19 @@
     }
   }
   </script>
-  <script type="module" src="script.js"></script>
+  <script>
+window.addEventListener('error', (event) => {
+  document.getElementById('loading').textContent =
+    'エラー: ' + event.message;
+});
+
+window.addEventListener('unhandledrejection', (event) => {
+  document.getElementById('loading').textContent =
+    '読み込みエラー: ' + event.reason;
+});
+</script>
+
+<script type="module" src="script.js"></script>
 
 </body>
 </html>
