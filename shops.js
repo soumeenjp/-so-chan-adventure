@@ -218,6 +218,35 @@ export function createShops({ scene, game, spend, addCoins, onOpen }) {
     start.style.display = near ? 'block' : 'none';
     if (near) start.textContent = near.type === 'fish' ? '🐟 魚を売る' : `🔴 ガチャ「${SERIES[near.s].name}」`;
   }
-  const addFish = (fish) => { basket[fish.id] = (basket[fish.id] || 0) + 1; store('sochan-basket', basket); };
-  return { update, addFish, isOpen: () => open };
+    const addFish = (fish) => {
+    basket[fish.id] = (basket[fish.id] || 0) + 1;
+    store('sochan-basket', basket);
+  };
+
+  // レストラン用：持っている魚の合計数を確認
+  const fishCount = () =>
+    Object.values(basket).reduce((a, n) => a + n, 0);
+
+  // レストラン用：魚を指定数だけ消費する
+  // 値段の安い魚から順番に使用する
+  const takeFish = (n) => {
+    for (const id of Object.keys(PRICE).sort(
+      (a, b) => PRICE[a] - PRICE[b]
+    )) {
+      while (n > 0 && basket[id] > 0) {
+        basket[id]--;
+        n--;
+      }
+    }
+
+    store('sochan-basket', basket);
+  };
+
+  return {
+    update,
+    addFish,
+    fishCount,
+    takeFish,
+    isOpen: () => open
+  };
 }
