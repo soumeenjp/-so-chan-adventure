@@ -4,7 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { block } from './map.js';
 import { FISH } from './fishing.js';
-import { makeFish } from './fish.js';
+import { makeFish, decorateFish } from './fish.js';
 
 const NPCS = [
   { name: 'とらじい', coat: 'gray', x: 11, y: 0.73, z: 9, angle: Math.PI / 2, pose: 'sleep', talk: [
@@ -135,6 +135,7 @@ export function createNPC({ scene, game, onOpen }) {
     sun.position.set(1, 2, 3);
     studio.add(sun, new THREE.AmbientLight(0xffffff, 1.3));
     const model = makeFish(1, fish.color);
+    decorateFish(model, fish.id);
     model.scale.set(fish.long / 1.8, fish.fat / 0.75, 1);
     model.rotation.y = 0.25;
     studio.add(model);
