@@ -52,6 +52,8 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 game.appendChild(renderer.domElement);
+renderer.domElement.style.pointerEvents = 'auto';
+renderer.domElement.style.touchAction = 'none';
 
 // ===== ライト（影はそうちゃんについていく） =====
 const SUN_OFFSET = new THREE.Vector3(-12, 10, 6);
