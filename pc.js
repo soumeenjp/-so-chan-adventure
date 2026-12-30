@@ -33,7 +33,6 @@ const SAVE_KEY = 'sochan-save';
 
 export function createPC(game, onOpen, achieve = () => {}) {
   // ===== 保存データ =====
-  let save = { coins: 10, koka: 0, food: {}, owned: [], on: [] };
   let save = { coins: 10, koka: 0, food: {}, owned: [], on: [], outfits: [null, null, null, null] };
   try { save = { ...save, ...JSON.parse(localStorage.getItem(SAVE_KEY)) }; } catch { /* 保存なし */ }
   // 画面の上に、コインと硬貨をいつも表示
