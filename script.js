@@ -19,6 +19,7 @@ import { createMulti } from './multi.js';
 import { createWorldMap } from './worldmap.js';
 import { createFarm } from './farm.js';
 import { createNPC } from './npc.js';
+import { createRestaurant } from './restaurant.js';
 import { createForest } from './forest.js';
 
 // ===== 調整用 =====
@@ -147,7 +148,7 @@ function place(spot, name) {
   grounded = true;
   jumpVelocity = 0;
   soChan.position.set(spot.x, groundY + height, spot.z);
-  soChan.rotation.set(0, spot.angle, 0);
+    soChan.rotation.set(0, spot.angle, 0);
   playAction(name);
 }
 
@@ -219,6 +220,11 @@ const farm = createFarm({
   addCoins: (n) => pc.addCoins(n),
   achieve: (id) => achievements.unlock(id),
 });
+const restaurant = createRestaurant({
+  scene, game, farm, shops, pc,
+  onOpen: () => { releaseStick(); for (const code in keys) keys[code] = false; },
+  achieve: (id) => achievements.unlock(id),
+});
 const npc = createNPC({
   scene, game,
   onOpen: () => { releaseStick(); for (const code in keys) keys[code] = false; },
@@ -230,7 +236,7 @@ const forest = createForest({
   addCoins: (n) => pc.addCoins(n),
   achieve: (id) => achievements.unlock(id),
 });
-const busy = () => pc.isOpen() || swing.isActive() || fishing.isActive() || achievements.isOpen() || arcade.isOpen() || train.isActive() || shops.isOpen() || cabinets.isOpen()|| island.isActive() || worldMap.isOpen()|| farm.isActive()|| npc.isOpen() || forest.isMenuOpen();
+const busy = () => pc.isOpen() || swing.isActive() || fishing.isActive() || achievements.isOpen() || arcade.isOpen() || train.isActive() || shops.isOpen() || cabinets.isOpen()|| island.isActive() || worldMap.isOpen()|| farm.isActive()|| npc.isOpen() || forest.isMenuOpen() || restaurant.isOpen();
 const inputBlocked = () => forest.isSurviving()
   ? forest.isActive() || worldMap.isOpen()
   : busy();
@@ -292,7 +298,7 @@ new GLTFLoader().load(
   },
   undefined,
   (error) => {
-    console.error('そうちゃんの読み込みに失敗しました:', error);
+        console.error('そうちゃんの読み込みに失敗しました:', error);
     loading.textContent = 'そうちゃんを読み込めませんでした';
   }
 );
@@ -441,8 +447,8 @@ function rotateView(dx, dy) {
 }
 
 function resetView() {
-  yaw = soChan ? soChan.rotation.y + Math.PI : 0;          // そうちゃんの真後ろから
-  pitch = START_PITCH;
+  yaw = soChan ? soChan.rotation.y + Math.PI : 0;
+    pitch = START_PITCH;
 }
 
 // ===== 画面のボタン =====
@@ -742,7 +748,38 @@ if (inputBlocked()) {
     if (!grounded && soChan.position.z > 90) {          // 地下のジャンプは遠くまで届く
       speed = Math.max(power, 0.8) * (dashing ? 2.7 : 1.3);
     }
-    // 左右と前後を別々に調べると、壁に沿ってすべるように動ける
+    // ===== 移動 =====
+function updatePlayer(delta) {
+  if (!soChan || !playing) return;
+  if (inputBlocked()) {
+    if (forest.isSurviving()) playAction('idle');
+    return;
+  }
+
+  let x = stickInput.x;
+  let z = stickInput.y;
+  if (keys.ArrowLeft || keys.KeyA) x -= 1;
+  if (keys.ArrowRight || keys.KeyD) x += 1;
+  if (keys.ArrowUp || keys.KeyW) z -= 1;
+  if (keys.ArrowDown || keys.KeyS) z += 1;
+
+  let power = Math.hypot(x, z);
+  const moving = power >= 0.15;
+  const airborne = !grounded;
+  let moveSpeed = 0;
+
+  if (moving) {
+    if (power > 1) { x /= power; z /= power; power = 1; }
+    const sin = Math.sin(yaw);
+    const cos = Math.cos(yaw);
+    [x, z] = [x * cos + z * sin, -x * sin + z * cos];
+    if (pose !== 'crawl') pose = null;
+    const dashing = dashOn || keys.ShiftLeft || keys.ShiftRight;
+    let speed = power * (pose === 'crawl' ? 0.22 : dashing ? DASH_SPEED : MOVE_SPEED);
+    moveSpeed = speed;
+    if (!grounded && soChan.position.z > 90) {
+      speed = Math.max(power, 0.8) * (dashing ? 2.7 : 1.3);
+    }
     const crawling = pose === 'crawl';
     const p = soChan.position;
     const forestMode = forest.isSurviving();
@@ -775,12 +812,11 @@ if (inputBlocked()) {
     playAction(pose);
     if (pose === 'pickup' && actions.pickup && !actions.pickup.isRunning()) pose = null;
   } else if (moving) {
-    // 速さに合わせて歩きと走りを切り替え、足の運びも合わせる
     if (moveSpeed > 1.0 && actions.run) {
       playAction('run');
       actions.run.timeScale = moveSpeed / 1.2;
     } else {
-            playAction('walk');
+      playAction('walk');
       if (actions.walk) actions.walk.timeScale = moveSpeed / 0.28;
     }
   } else {
@@ -789,7 +825,7 @@ if (inputBlocked()) {
 }
 
 // ===== カメラ追従 =====
-const focus = new THREE.Vector3();    // カメラが追いかける地面の位置
+const focus = new THREE.Vector3();
 const focusGoal = new THREE.Vector3();
 let smoothZoom = 1;
 
@@ -800,7 +836,7 @@ const toCamera = new THREE.Vector3();
 function updateCamera(delta) {
   if (!soChan) return;
   const ease = 1 - Math.exp(-5 * delta);
-  focusGoal.set(soChan.position.x, grounded ? height : focus.y, soChan.position.z);   // 跳んでいる間は高さを追わない
+  focusGoal.set(soChan.position.x, grounded ? height : focus.y, soChan.position.z);
   focus.lerp(focusGoal, ease);
   smoothZoom += (zoom - smoothZoom) * ease;
 
@@ -816,7 +852,6 @@ function updateCamera(delta) {
   );
   camera.lookAt(focus.x, focus.y + LOOK_HEIGHT, focus.z);
 
-  // 壁や天井の手前までカメラを寄せる
   lookPoint.set(focus.x, focus.y + LOOK_HEIGHT, focus.z);
   toCamera.copy(camera.position).sub(lookPoint);
   const length = toCamera.length();
@@ -851,6 +886,7 @@ function animate() {
     island.update(delta, soChan.position, height, playing && (!busy() || island.isActive()));
     forest.update(delta, soChan.position, height, playing && (!busy() || forest.isActive()));
     arcade.update(delta, soChan.position, height, playing && !busy());
+    restaurant.update(soChan.position, height, playing && !busy());
     cabinets.update(delta, soChan.position, height, playing && !busy());
     home.update(delta, soChan.position, playing && !busy());
   }
@@ -858,7 +894,7 @@ function animate() {
   updateCamera(delta);
   if (mixer) mixer.update(delta);
   if (soChan) extras.update(delta, soChan, height, pose, playing && !pc.isOpen() && !swing.isActive());
- if (soChan) worldMap.update(delta, soChan, height, playing && (!busy() || worldMap.isOpen() || forest.isSurviving()));
+  if (soChan) worldMap.update(delta, soChan, height, playing && (!busy() || worldMap.isOpen() || forest.isSurviving()));
   multi.update(delta, soChan, height, pose);
   renderer.render(scene, camera);
 }
