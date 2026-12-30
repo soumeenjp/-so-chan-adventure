@@ -1,6 +1,6 @@
 // パソコンとレジの買い物画面（カード形式）
 export function createShopUI({ overlay, save, store, refresh, wear, close, miniGame, stopGame, achieve, ITEMS, KOKA_ITEMS, FOODS }) {
-  const ICONS = { collar: '📿', bell: '🔔', ribbon: '🎀', glasses: '👓', hat: '👒', bandana: '🧣', shades: '🕶', cape: '🦸', crown: '👑', kibble: '🥣', tuna: '🥫', treat: '🍱' };
+  const ICONS = { collar: '📿', bell: '🔔', ribbon: '🎀', glasses: '👓', hat: '👒', bandana: '🧣', shades: '🕶', cape: '🦸', crown: '👑', mustache: '🥸', bowtie: '🎗', halo: '😇', wings: '🪽', kibble: '🥣', tuna: '🥫', treat: '🍱' };
   const make = (tag, parent, style, text = '') => {
     const e = document.createElement(tag);
     e.style.cssText = style;
