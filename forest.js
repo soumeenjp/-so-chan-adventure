@@ -451,6 +451,7 @@ export function createForest({ scene, game, teleport, onOpen, addCoins, achieve 
 
   return {
     isActive: () => level !== null,
+    isMenuOpen: () => menu.style.display === 'block',
     isSurviving: () => level !== null,
     update,
   };
