@@ -221,5 +221,5 @@ export function createIsland({ scene, game, teleport, onOpen, addCoins, achieve,
     button.style.display = near ? 'block' : 'none';
     if (near) button.textContent = { toIsland: '⛵ 船で島へ行く', toPort: '⛵ 船で港へもどる', chest: '🎁 宝箱を開ける' }[near];
   }
-  return { update, isActive: () => ride !== null };
+    return { update, isActive: () => ride !== null || islandFishing.isActive() };
 }
