@@ -207,7 +207,12 @@ export function createForest({ scene, game, teleport, onOpen, addCoins, achieve 
   const hudToggle = make('button', game, 'position:absolute;left:16px;top:214px;z-index:4;display:none;width:72px;height:52px;border-radius:14px;font-size:12px;white-space:pre-line;');
   let hudOpen = true;
   const toggleLabel = () => { hudToggle.textContent = hudOpen ? '📊\n閉じる' : '📊\n状態'; };
-  hudToggle.addEventListener('click', () => { hudOpen = !hudOpen; toggleLabel(); });
+  const setHudOpen = (open) => {
+    hudOpen = open;
+    hud.style.display = open ? 'block' : 'none';
+    toggleLabel();
+  };
+  hudToggle.addEventListener('click', () => setHudOpen(!hudOpen));
   const info = make('p', hud, '');
   const bar = make('div', hud, 'height:10px;margin:4px 0;border-radius:5px;background:#555;overflow:hidden;');
   const fill = make('div', bar, 'height:100%;');
@@ -237,7 +242,7 @@ export function createForest({ scene, game, teleport, onOpen, addCoins, achieve 
   }
   function begin(i) {
     menu.style.display = 'none';
-    level = i; time = 0; hunger = 100; dirty = true; hudOpen = true; night = cleared = running = false; hints = [];
+    level = i; time = 0; hunger = 100; dirty = true; night = cleared = running = false; hints = [];
     items = { fish: 0, grilled: [2, 1, 0][i], potato: 1, seed: 0, rod: false, wateringCan: false, escapeItems: [] };
     plots.forEach((q) => { q.at = null; });
     const inside = chests.filter((c) => c.building);
@@ -247,7 +252,7 @@ export function createForest({ scene, game, teleport, onOpen, addCoins, achieve 
     mushrooms.forEach((m) => { m.visible = true; });
     teleport(START);
     hudToggle.style.display = 'block';
-    toggleLabel();
+    setHudOpen(true);
     say('森に迷いこんでしまった！\nまずは食べ物を用意しよう', 4);
   }
   LEVELS.forEach((l, i) => make('button', menu, BUTTON + 'display:block;width:220px;margin:8px auto;', l.name).addEventListener('click', () => begin(i)));
@@ -437,11 +442,11 @@ export function createForest({ scene, game, teleport, onOpen, addCoins, achieve 
 
     if (dirty) {
       dirty = false;
-      info.textContent = `🌙${night ? '夜' : `第${Math.min(DAYS, Math.floor(time / DAY) + 1)}日`}　⏱️${Math.max(0, Math.ceil(DAYS * DAY - time))}秒　🍗${Math.ceil(hunger)}　🗝️${items.escapeItems.length}/5`;
-      fill.style.width = `${hunger}%`;
-      fill.style.background = hunger < 25 ? '#d95b4f' : '#7fc95b';
       showBag();
     }
+    info.textContent = `🌙${night ? '夜' : `第${Math.min(DAYS, Math.floor(time / DAY) + 1)}日`}　⏱️${Math.max(0, Math.ceil(DAYS * DAY - time))}秒　🍗${Math.ceil(hunger)}　🗝️${items.escapeItems.length}/5`;
+    fill.style.width = `${hunger}%`;
+    fill.style.background = hunger < 25 ? '#d95b4f' : '#7fc95b';
     if (hunger <= 0) {
       end('おなかがすいて倒れてしまった…');
     } else if (time >= DAYS * DAY) {

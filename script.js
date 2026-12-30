@@ -126,7 +126,7 @@ const swing = createSwing({
 const extras = createExtras({
   scene, game,
   onSelect: (name, prepare) => {
-    if (!playing || !grounded || busy()) return;
+    if (!playing || !grounded || inputBlocked()) return;
     if (pose === name && name !== 'pickup') { pose = null; return; }
     if (prepare && !prepare()) return;
     pose = name;
@@ -228,6 +228,9 @@ const forest = createForest({
   achieve: (id) => achievements.unlock(id),
 });
 const busy = () => pc.isOpen() || swing.isActive() || fishing.isActive() || achievements.isOpen() || arcade.isOpen() || train.isActive() || shops.isOpen() || cabinets.isOpen()|| island.isActive() || worldMap.isOpen()|| farm.isActive()|| npc.isOpen() || forest.isMenuOpen();
+const inputBlocked = () => forest.isSurviving()
+  ? forest.isMenuOpen() || worldMap.isOpen()
+  : busy();
 const sound = createSound({ game });
 const home = createHome({ scene, game, camera });
 const multi = createMulti({ scene, game, start: () => document.getElementById('new-game').click() });
@@ -354,7 +357,7 @@ const keys = {};
 window.addEventListener('keydown', (event) => {
   keys[event.code] = true;
   if (event.code.startsWith('Arrow')) event.preventDefault();
-  if (!playing || busy()) return;
+  if (!playing || inputBlocked()) return;
   if (event.code === 'Space') {
     event.preventDefault();
     if (!event.repeat) jump();
@@ -702,7 +705,7 @@ document.getElementById('back-title').addEventListener('click', () => {
 
 // ===== 移動 =====
 function updatePlayer(delta) {
-  if (!soChan || !playing || busy()) return;
+  if (!soChan || !playing || inputBlocked()) return;
 
   let x = stickInput.x;
   let z = stickInput.y;
@@ -846,7 +849,7 @@ function animate() {
   updateCamera(delta);
   if (mixer) mixer.update(delta);
   if (soChan) extras.update(delta, soChan, height, pose, playing && !pc.isOpen() && !swing.isActive());
- if (soChan) worldMap.update(delta, soChan, height, playing && (!busy() || worldMap.isOpen()));
+ if (soChan) worldMap.update(delta, soChan, height, playing && (!busy() || worldMap.isOpen() || forest.isSurviving()));
   multi.update(delta, soChan, height, pose);
   renderer.render(scene, camera);
 }
