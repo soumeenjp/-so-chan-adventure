@@ -1,7 +1,7 @@
 // 釣り・ごはん・爪とぎ・魚をくわえる（道具とボタン）
 import * as THREE from 'three';
 import { block } from './map.js';
-import { makeFish } from './fish.js';
+import { makeFish, decorateFish } from './fish.js';
 
 export const EXTRA_POSES = ['fish', 'eat', 'claw', 'pickup'];
 
@@ -149,6 +149,7 @@ function fishModel(parent, size) {
       model.userData.base ||= model.scale.clone();
       model.userData.size = [f.size * f.long / 1.8, f.size * f.fat / 0.75, f.size];
       model.scale.copy(model.userData.base).multiply(new THREE.Vector3(...model.userData.size));
+      decorateFish(model, f.id);
     }
   }
   const note = document.createElement('div');
