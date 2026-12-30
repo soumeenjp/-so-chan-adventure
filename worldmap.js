@@ -50,7 +50,14 @@ function route(from, to, y) {
       if (seen.get(key(i, k)) <= cost) continue;
       let blocked = false;
       for (let t = 0; t < 4 && !blocked; t++) {
-        blocked = isBlocked(x + di * G * t / 4, z + dk * G * t / 4, x + di * G * (t + 1) / 4, z + dk * G * (t + 1) / y, false);
+        blocked = isBlocked(
+          x + di * G * t / 4,
+          z + dk * G * t / 4,
+          x + di * G * (t + 1) / 4,
+          z + dk * G * (t + 1) / 4,
+          y,
+          false,
+        );
       }
       if (blocked) continue;
       seen.set(key(i, k), cost);
