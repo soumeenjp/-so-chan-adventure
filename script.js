@@ -232,7 +232,7 @@ const forest = createForest({
 });
 const busy = () => pc.isOpen() || swing.isActive() || fishing.isActive() || achievements.isOpen() || arcade.isOpen() || train.isActive() || shops.isOpen() || cabinets.isOpen()|| island.isActive() || worldMap.isOpen()|| farm.isActive()|| npc.isOpen() || forest.isMenuOpen();
 const inputBlocked = () => forest.isSurviving()
-  ? forest.isMenuOpen() || worldMap.isOpen()
+  ? forest.isActive() || worldMap.isOpen()
   : busy();
 const sound = createSound({ game });
 const home = createHome({ scene, game, camera });
@@ -389,6 +389,7 @@ let airTime = 0;       // 足場を離れてからの時間
 
 function jump() {
   // 足場の端から出た直後（0.18秒以内）なら、まだ跳べる
+  if (!soChan || !playing || inputBlocked() || !(grounded || (airTime < 0.18 && jumpVelocity <= 0))) return;
   if (!soChan || !playing || !(grounded || (airTime < 0.18 && jumpVelocity <= 0))) return;
   airTime = 1;
   pose = null;
