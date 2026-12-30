@@ -523,6 +523,7 @@ for (const type of ['pointerup', 'pointercancel']) {
 let pose = null;   // 'curl' / 'scratch' / 'crawl'
 
 function togglePose(name) {
+  if (!playing || !grounded || inputBlocked()) return;
   if (!playing || !grounded) return;
   pose = pose === name ? null : name;
 }
