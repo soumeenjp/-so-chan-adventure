@@ -121,7 +121,11 @@ export function createFishing({ scene, game, sit, stand, onCarry, onBite, onCatc
         chairs.push({ x, z, angle, height: groundY });
       }
     }
-    chairs.push({ x: 21, z: 128.6, angle: 0, height: 0.2, sea: true });
+    for (const z of [119.6, 122.6, 125.6, 128.6]) {
+  solid(new THREE.CylinderGeometry(0.18, 0.2, 0.2, 16), 0x805332, 21, 0.3, z).castShadow = true;
+  solid(new THREE.CylinderGeometry(0.19, 0.19, 0.025, 16), 0xc99a66, 21, 0.41, z);
+  chairs.push({ x: 21, z, angle: 0, height: 0.2, sea: true });
+    }
   }
   // ===== 記録（図鑑） =====
   let record = {};
