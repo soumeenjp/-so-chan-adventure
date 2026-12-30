@@ -202,9 +202,9 @@ export function createForest({ scene, game, teleport, onOpen, addCoins, achieve 
   };
   const BUTTON = 'border:none;border-radius:12px;padding:10px 14px;margin:3px;font-size:14px;';
   const dark = make('div', game, 'position:absolute;inset:0;z-index:1;pointer-events:none;background:#081030;opacity:0;');
-  const hud = make('div', game, 'position:absolute;left:96px;right:74px;top:112px;z-index:5;display:none;text-align:center;font-size:12px;color:#fff;background:rgba(0,0,0,.72);border-radius:12px;padding:6px;');
+  const hud = make('div', game, 'position:absolute;left:96px;right:74px;top:112px;z-index:20;display:none;text-align:center;font-size:12px;color:#fff;background:rgba(0,0,0,.72);border-radius:12px;padding:6px;pointer-events:auto;');
   // 左列の「地図」ボタンの下に置いて、重ならないようにする
-  const hudToggle = make('button', game, 'position:absolute;left:16px;top:214px;z-index:4;display:none;width:72px;height:52px;border-radius:14px;font-size:12px;white-space:pre-line;');
+  const hudToggle = make('button', game, 'position:absolute;right:16px;top:194px;z-index:21;display:none;width:72px;height:52px;border-radius:14px;font-size:12px;white-space:pre-line;pointer-events:auto;touch-action:none;');
   let hudOpen = true;
   const toggleLabel = () => { hudToggle.textContent = hudOpen ? '📊\n閉じる' : '📊\n状態'; };
   const setHudOpen = (open) => {
@@ -218,7 +218,7 @@ export function createForest({ scene, game, teleport, onOpen, addCoins, achieve 
   const fill = make('div', bar, 'height:100%;');
   const bag = make('div', hud, '');
   const quit = make('button', hud, BUTTON + 'padding:4px 10px;font-size:11px;', 'リタイア');
-  const action = make('button', game, BUTTON + 'position:absolute;left:50%;bottom:170px;transform:translateX(-50%);z-index:7;display:none;white-space:nowrap;');
+  const action = make('button', game, BUTTON + 'position:absolute;left:50%;bottom:170px;transform:translateX(-50%);z-index:20;display:none;min-width:150px;max-width:calc(100% - 180px);white-space:nowrap;pointer-events:auto;touch-action:none;');
   const note = make('div', game, 'position:absolute;left:50%;bottom:230px;transform:translateX(-50%);z-index:12;display:none;width:min(80%,300px);padding:10px;background:rgba(0,0,0,.8);color:#fff;text-align:center;border-radius:14px;white-space:pre-line;pointer-events:none;');
   const menu = make('div', game, 'position:absolute;inset:0;z-index:13;display:none;overflow-y:auto;background:rgba(10,30,18,.96);color:#fff;text-align:center;padding:60px 20px;');
   make('h2', menu, 'margin-bottom:12px;', '🌲 森に迷いこんだ…');
@@ -260,7 +260,13 @@ export function createForest({ scene, game, teleport, onOpen, addCoins, achieve 
     menu.style.display = 'none';
     teleport(STATION);                                     // 街の駅へもどる
   });
-  window.addEventListener('sochan-ride', (e) => { if (e.detail === 'forest') { onOpen(); menu.style.display = 'block'; } });
+  window.addEventListener('sochan-ride', (e) => {
+    if (e.detail === 'forest') {
+      onOpen();
+      hideUI();
+      menu.style.display = 'block';
+    }
+  });
   quit.addEventListener('click', () => end('森からぬけ出して家に帰った'));
 
   function showBag() {
@@ -424,12 +430,11 @@ export function createForest({ scene, game, teleport, onOpen, addCoins, achieve 
     forestFishing.update(delta, p, height, playing);
 
     let found = null;
-    if (Math.hypot(p.x - CAMP.x, p.z - CAMP.z) < 1.8) found = { camp: true };
-    if (Math.hypot(p.x - 5.2, p.z - 114) < 2.5) found = items.rod ? { fish: true } : { needRod: true };
+    if (Math.hypot(p.x - 5.2, p.z - 114) < 2.5 && !items.rod) found = { needRod: true };
     if (items.fish > 0 && Math.hypot(p.x - CAMP.x, p.z - (CAMP.z + 1.6)) < 1.8) found = { cook: true };
 
     chests.forEach((chest, i) => {
-      if (!found && Math.hypot(p.x - chest.x, p.z - chest.z) < 1.2) found = { chest: i };
+      if (!found && !chest.opened && Math.hypot(p.x - chest.x, p.z - chest.z) < 1.2) found = { chest: i };
     });
     mushrooms.forEach((mushroom, i) => {
       if (mushroom.visible && !found && Math.hypot(p.x - mushroom.position.x, p.z - mushroom.position.z) < 0.8) found = { mushroom: i };
@@ -439,6 +444,21 @@ export function createForest({ scene, game, teleport, onOpen, addCoins, achieve 
     });
     near = found;
     action.style.display = found ? 'block' : 'none';
+    if (found?.chest !== undefined) {
+      action.textContent = chests[found.chest].building ? '📦 宝箱を開ける' : '📦 箱を開ける';
+    } else if (found?.mushroom !== undefined) {
+      action.textContent = '🍄 キノコを食べる';
+    } else if (found?.plot !== undefined) {
+      action.textContent = '🌱 畑を使う';
+    } else if (found?.cook) {
+      action.textContent = '🍳 焼き魚を作る';
+    } else if (found?.fish) {
+      action.textContent = '🎣 釣りをする';
+    } else if (found?.needRod) {
+      action.textContent = '🎣 釣り竿が必要';
+    } else {
+      action.textContent = '';
+    }
 
     if (dirty) {
       dirty = false;
