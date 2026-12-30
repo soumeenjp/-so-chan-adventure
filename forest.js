@@ -179,7 +179,7 @@ export function createForest({ scene, game, teleport, onOpen, addCoins, achieve 
     return g;
   });
   // 夜のオオカミ
-  const wolves = [[-24, 92], [24, 140]].map(([x, z]) => {
+  const wolves = [[-24, 92], [24, 140], [-30, 150], [30, 100]].map(([x, z]) => {
     const g = new THREE.Group();
     stage.add(g);
     mesh(g, new THREE.BoxGeometry(0.24, 0.22, 0.55), 0x555a66, 0, 0.3, 0);
@@ -202,23 +202,18 @@ export function createForest({ scene, game, teleport, onOpen, addCoins, achieve 
   };
   const BUTTON = 'border:none;border-radius:12px;padding:10px 14px;margin:3px;font-size:14px;';
   const dark = make('div', game, 'position:absolute;inset:0;z-index:1;pointer-events:none;background:#081030;opacity:0;');
-  const hud = make('div', game, 'position:absolute;left:96px;right:74px;top:112px;z-index:20;display:none;text-align:center;font-size:12px;color:#fff;background:rgba(0,0,0,.72);border-radius:12px;padding:6px;pointer-events:auto;');
+  const hud = make('div', game, 'position:absolute;left:96px;right:74px;top:112px;z-index:5;display:none;text-align:center;font-size:12px;color:#fff;background:rgba(0,0,0,.72);border-radius:12px;padding:6px;');
   // 左列の「地図」ボタンの下に置いて、重ならないようにする
-  const hudToggle = make('button', game, 'position:absolute;right:16px;top:194px;z-index:21;display:none;width:72px;height:52px;border-radius:14px;font-size:12px;white-space:pre-line;pointer-events:auto;touch-action:none;');
+  const hudToggle = make('button', game, 'position:absolute;left:16px;top:214px;z-index:4;display:none;width:72px;height:52px;border-radius:14px;font-size:12px;white-space:pre-line;');
   let hudOpen = true;
   const toggleLabel = () => { hudToggle.textContent = hudOpen ? '📊\n閉じる' : '📊\n状態'; };
-  const setHudOpen = (open) => {
-    hudOpen = open;
-    hud.style.display = open ? 'block' : 'none';
-    toggleLabel();
-  };
-  hudToggle.addEventListener('click', () => setHudOpen(!hudOpen));
+  hudToggle.addEventListener('click', () => { hudOpen = !hudOpen; toggleLabel(); });
   const info = make('p', hud, '');
   const bar = make('div', hud, 'height:10px;margin:4px 0;border-radius:5px;background:#555;overflow:hidden;');
   const fill = make('div', bar, 'height:100%;');
   const bag = make('div', hud, '');
   const quit = make('button', hud, BUTTON + 'padding:4px 10px;font-size:11px;', 'リタイア');
-  const action = make('button', game, BUTTON + 'position:absolute;left:50%;bottom:170px;transform:translateX(-50%);z-index:20;display:none;min-width:150px;max-width:calc(100% - 180px);white-space:nowrap;pointer-events:auto;touch-action:none;');
+  const action = make('button', game, BUTTON + 'position:absolute;left:50%;bottom:170px;transform:translateX(-50%);z-index:7;display:none;white-space:nowrap;');
   const note = make('div', game, 'position:absolute;left:50%;bottom:230px;transform:translateX(-50%);z-index:12;display:none;width:min(80%,300px);padding:10px;background:rgba(0,0,0,.8);color:#fff;text-align:center;border-radius:14px;white-space:pre-line;pointer-events:none;');
   const menu = make('div', game, 'position:absolute;inset:0;z-index:13;display:none;overflow-y:auto;background:rgba(10,30,18,.96);color:#fff;text-align:center;padding:60px 20px;');
   make('h2', menu, 'margin-bottom:12px;', '🌲 森に迷いこんだ…');
@@ -242,7 +237,7 @@ export function createForest({ scene, game, teleport, onOpen, addCoins, achieve 
   }
   function begin(i) {
     menu.style.display = 'none';
-    level = i; time = 0; hunger = 100; dirty = true; night = cleared = running = false; hints = [];
+    level = i; time = 0; hunger = 100; dirty = true; hudOpen = true; night = cleared = running = false; hints = [];
     items = { fish: 0, grilled: [2, 1, 0][i], potato: 1, seed: 0, rod: false, wateringCan: false, escapeItems: [] };
     plots.forEach((q) => { q.at = null; });
     const inside = chests.filter((c) => c.building);
@@ -252,7 +247,7 @@ export function createForest({ scene, game, teleport, onOpen, addCoins, achieve 
     mushrooms.forEach((m) => { m.visible = true; });
     teleport(START);
     hudToggle.style.display = 'block';
-    setHudOpen(true);
+    toggleLabel();
     say('森に迷いこんでしまった！\nまずは食べ物を用意しよう', 4);
   }
   LEVELS.forEach((l, i) => make('button', menu, BUTTON + 'display:block;width:220px;margin:8px auto;', l.name).addEventListener('click', () => begin(i)));
@@ -260,13 +255,7 @@ export function createForest({ scene, game, teleport, onOpen, addCoins, achieve 
     menu.style.display = 'none';
     teleport(STATION);                                     // 街の駅へもどる
   });
-  window.addEventListener('sochan-ride', (e) => {
-    if (e.detail === 'forest') {
-      onOpen();
-      hideUI();
-      menu.style.display = 'block';
-    }
-  });
+  window.addEventListener('sochan-ride', (e) => { if (e.detail === 'forest') { onOpen(); menu.style.display = 'block'; } });
   quit.addEventListener('click', () => end('森からぬけ出して家に帰った'));
 
   function showBag() {
@@ -350,8 +339,13 @@ export function createForest({ scene, game, teleport, onOpen, addCoins, achieve 
       else if (q.at === null) say('芋の種がないよ。宝箱を探そう');
       else if (time - q.at >= LEVELS[level].grow) { q.at = null; items.potato += 2; say('芋を2つ収穫した！'); }
       else say(`収穫まであと${Math.ceil(LEVELS[level].grow - (time - q.at))}秒`, 1.5);
-    } else if (near === 'cook' && items.fish > 0) {
-      items.fish--; items.grilled++; say('こんがり焼き魚ができた');
+    } else if (near === 'cook') {
+      if (items.fish > 0) {
+        const n = items.fish;
+        items.fish = 0;
+        items.grilled += n;
+        say(`焼き魚が${n}個できた！`);
+      } else say('まずは川で魚を釣ってこよう');
     }
     dirty = true;
   }
@@ -393,7 +387,7 @@ export function createForest({ scene, game, teleport, onOpen, addCoins, achieve 
       if (!night) continue;
       w.rest -= delta;
       const dx = p.x - w.x, dz = p.z - w.z, d = Math.hypot(dx, dz);
-      const chasing = !safe && w.rest <= 0 && d < 12;
+      const chasing = !safe && w.rest <= 0 && d < 25;
       const angle = chasing ? Math.atan2(dx, dz) : clock * 0.3 + w.rest;
       const speed = chasing ? LEVELS[level].wolf : 0.3;
       w.x = THREE.MathUtils.clamp(w.x + Math.sin(angle) * speed * delta, -60, 60);
@@ -413,71 +407,72 @@ export function createForest({ scene, game, teleport, onOpen, addCoins, achieve 
     if (noteTime <= 0) note.style.display = 'none';
     stage.visible = level !== null || menu.style.display === 'block';
     if (level === null) return;
+    if (height < 75) { stop(); return; }                   // 森から出たら終了
+    if (!playing) { action.style.display = 'none'; return; } // 地図などを開いている間は一時停止
 
-    time += delta;
     clock += delta;
-    night = time >= NIGHT;
-    dark.style.opacity = night ? '0.72' : '0';
-    hunger = Math.max(0, hunger - LEVELS[level].drain * delta);
-
-    plots.forEach((q) => {
-      if (q.at !== null && time - q.at >= LEVELS[level].grow) q.plant.visible = true;
-      else q.plant.visible = false;
-    });
-
+    time += delta;
+    fire.scale.y = 1 + Math.sin(clock * 11) * 0.2;
+    const set = LEVELS[level];
+    const day = Math.floor(time / DAY);
+    const isNight = time % DAY >= NIGHT;
+    if (isNight && !night) {
+      cleared = false; checkpoint = 0;
+      wolves.forEach((w, i) => {
+        const a = i * 1.57 + 0.8;
+        w.x = THREE.MathUtils.clamp(p.x + Math.cos(a) * 18, -60, 60);
+        w.z = THREE.MathUtils.clamp(p.z + Math.sin(a) * 18, 50, 178);
+        w.rest = 3 + i;
+      });
+      say('🌙 夜になった。アスレチックが光りだした！\nオオカミに気をつけて', 4);
+    } else if (!isNight && night) {
+      mushrooms.forEach((m) => { m.visible = true; });
+      say('☀ 朝になった', 2);
+    }
+    night = isNight;
+    dark.style.opacity = night ? 0.32 : 0;
+    hunger -= set.drain * delta;
     updateCourse(p, height);
     updateWolves(delta, p, height);
-    forestFishing.update(delta, p, height, playing);
+    if (hunger <= 0) { end('おなかがすいて動けない…\n気がつくと家に戻っていた'); return; }
+    if (time >= DAYS * DAY) { end('時間切れ！\n脱出アイテムを集められなかった…'); return; }
 
-    let found = null;
-    if (Math.hypot(p.x - 5.2, p.z - 114) < 2.5 && !items.rod) found = { needRod: true };
-    if (items.fish > 0 && Math.hypot(p.x - CAMP.x, p.z - (CAMP.z + 1.6)) < 1.8) found = { cook: true };
+    plots.forEach((q) => {
+      q.plant.visible = q.at !== null;
+      if (q.at !== null) q.plant.scale.setScalar(0.3 + 0.7 * Math.min(1, (time - q.at) / set.grow));
+    });
+    for (const b of roofs) b.roof.visible = !(Math.abs(p.x - b.x) < 4.2 && Math.abs(p.z - b.z) < 4.2);
+    hud.style.display = hudOpen ? 'block' : 'none';
+    hudToggle.style.display = 'block';
+    const left = Math.max(0, Math.ceil(DAYS * DAY - time));
+    const next = night ? `朝まで${Math.ceil(DAY - (time % DAY))}秒` : `夜まで${Math.ceil(NIGHT - (time % DAY))}秒`;
+    info.textContent = `${day + 1}日目 ${night ? '🌙夜' : '☀昼'}（${next}）　残り ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}　おなか ${Math.ceil(hunger)}`;
+    fill.style.width = `${Math.max(0, hunger)}%`;
+    fill.style.background = hunger > 30 ? '#7ed06a' : '#e0433a';
+    const tick = Math.ceil(hunger / 5);
+    if (dirty || bag.dataset.tick !== String(tick)) { dirty = false; bag.dataset.tick = tick; showBag(); }
 
-    chests.forEach((chest, i) => {
-      if (!found && !chest.opened && Math.hypot(p.x - chest.x, p.z - chest.z) < 1.2) found = { chest: i };
-    });
-    mushrooms.forEach((mushroom, i) => {
-      if (mushroom.visible && !found && Math.hypot(p.x - mushroom.position.x, p.z - mushroom.position.z) < 0.8) found = { mushroom: i };
-    });
-    plots.forEach((q, i) => {
-      if (!found && Math.hypot(p.x - q.x, p.z - q.z) < 1.1) found = { plot: i };
-    });
-    near = found;
-    action.style.display = found ? 'block' : 'none';
-    if (found?.chest !== undefined) {
-      action.textContent = chests[found.chest].building ? '📦 宝箱を開ける' : '📦 箱を開ける';
-    } else if (found?.mushroom !== undefined) {
-      action.textContent = '🍄 キノコを食べる';
-    } else if (found?.plot !== undefined) {
-      action.textContent = '🌱 畑を使う';
-    } else if (found?.cook) {
-      action.textContent = '🍳 焼き魚を作る';
-    } else if (found?.fish) {
-      action.textContent = '🎣 釣りをする';
-    } else if (found?.needRod) {
-      action.textContent = '🎣 釣り竿が必要';
-    } else {
-      action.textContent = '';
+    near = null;
+    let label = '';
+    const chest = chests.findIndex((c) => !c.opened && Math.hypot(p.x - c.x, p.z - c.z) < 1.1);
+    const plot = plots.findIndex((q) => Math.hypot(p.x - q.x, p.z - q.z) < 0.8);
+    const mushroom = mushrooms.findIndex((m) => m.visible && Math.hypot(p.x - m.position.x, p.z - m.position.z) < 0.5);
+    if (chest >= 0) { near = { chest }; label = '🎁 宝箱を開ける'; }
+    else if (mushroom >= 0) { near = { mushroom }; label = '🍄 キノコを食べる'; }
+    else if (plot >= 0) {
+      near = { plot };
+      const q = plots[plot];
+      label = !items.wateringCan ? '🚿 じょうろが必要' :
+        q.at === null ? (items.seed > 0 ? '🌱 芋を植える' : '🌱 種が必要') :
+        time - q.at >= set.grow ? '🧺 収穫する' : '👀 育ちぐあい';
+    } else if (!items.rod && Math.abs(p.x - 2.9) < 0.6 && p.z > 96 && p.z < 132) { near = 'needRod'; label = '🎣 釣り竿が必要'; }
+    else if (Math.hypot(p.x - CAMP.x, p.z - CAMP.z) < 2.2) {
+      near = 'cook';
+      label = items.fish > 0 ? `🔥 魚${items.fish}匹を焼く` : '🐟 焼く魚がない（川で釣ろう）';
     }
-
-    if (dirty) {
-      dirty = false;
-      showBag();
-    }
-    info.textContent = `🌙${night ? '夜' : `第${Math.min(DAYS, Math.floor(time / DAY) + 1)}日`}　⏱️${Math.max(0, Math.ceil(DAYS * DAY - time))}秒　🍗${Math.ceil(hunger)}　🗝️${items.escapeItems.length}/5`;
-    fill.style.width = `${hunger}%`;
-    fill.style.background = hunger < 25 ? '#d95b4f' : '#7fc95b';
-    if (hunger <= 0) {
-      end('おなかがすいて倒れてしまった…');
-    } else if (time >= DAYS * DAY) {
-      end('時間切れ！森から脱出できなかった');
-    }
+    forestFishing.update(delta, p, height, true);
+    action.style.display = near ? 'block' : 'none';
+    if (near && action.textContent !== label) action.textContent = label;
   }
-
-  return {
-    isActive: () => level !== null,
-    isMenuOpen: () => menu.style.display === 'block',
-    isSurviving: () => level !== null,
-    update,
-  };
+  return { update, isActive: () => menu.style.display === 'block' || forestFishing.isActive(), isSurviving: () => level !== null };
 }
