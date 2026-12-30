@@ -1,5 +1,5 @@
 // ゲームセンターのガチャと、魚屋の買い取り
-import * as THREE from 'three';
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 import { FISH } from './fishing.js';
 
 const COST = 2;                                   // ガチャ1回のコイン
