@@ -188,7 +188,14 @@ export function createShops({ scene, game, spend, addCoins, onOpen }) {
         () => sell(`${f.name}を ${cash(f, 1)}コインで買い取ったよ`));
     }
     if (!have.length) make('p', overlay, 'margin:10px;', 'かごは空っぽ。池で釣ってきてね');
-    else button(overlay, 'ぜんぶ売る', () => sell(`ぜんぶで ${have.reduce((sum, f) => sum + cash(f, basket[f.id]), 0)}コイン！`));
+    else button(overlay, 'ぜんぶ売る', () => {
+  let total = 0;
+  for (const f of have) {
+    const count = basket[f.id] || 0;
+    if (count > 0) total += cash(f, count);
+  }
+  sell(`ぜんぶで ${total}コイン！`);
+});
     button(overlay, 'とじる', close);
   }
   function use() {
