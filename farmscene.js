@@ -52,48 +52,200 @@ function builder(parent) {
 export function crop(parent, id, stage) {
   const b = builder(parent);
   const size = [0.35, 0.55, 0.8, 1][stage];
-  const spots = id === 'pumpkin' && stage > 0 ? [[0, -0.38], [0, 0.38]] : [[-0.35, -0.45], [0.35, -0.45], [-0.35, 0.45], [0.35, 0.45]];
+  const spots = id === 'pumpkin' && stage > 0
+    ? [[0, -0.38], [0, 0.38]]
+    : [[-0.35, -0.45], [0.35, -0.45], [-0.35, 0.45], [0.35, 0.45]];
+
   spots.forEach(([x, z], n) => {
-    const dir = (turn, r, y) => [x + Math.cos(turn) * r, y, z - Math.sin(turn) * r];
+    const dir = (turn, r, y) => [
+      x + Math.cos(turn) * r,
+      y,
+      z - Math.sin(turn) * r
+    ];
+
     if (stage === 0) {
       b.stem(0x9ad65c, 0.009, [x, 0, z], [x, 0.07, z]);
-      for (const t of [0, Math.PI]) b.leaf(0x9ad65c, 0.08, 0.06, x, 0.07, z, t + n, 0.45);
-    } else if (id === 'komatsuna') {                         // 株の根元から広がる丸い葉
-      for (let k = 0; k < 11; k++) {
-        const turn = k * 2.4 + n, inner = k / 11;
-        const end = dir(turn, (0.09 - inner * 0.06) * size, (0.07 + inner * 0.1) * size);
-        b.stem(0xdcefb4, 0.015 * size, [x, 0, z], end);
-        b.leaf([0x2f7d32, 0x43973a, 0x63b348][k % 3], 0.2 * size, 0.14 * size, ...end, turn, 0.55 + inner * 0.8);
+      for (const t of [0, Math.PI]) {
+        b.leaf(0x9ad65c, 0.08, 0.06, x, 0.07, z, t + n, 0.45);
       }
-    } else if (id === 'carrot') {                            // ふさふさの葉と、肩を出したにんじん
+
+    } else if (id === 'komatsuna') {
+      for (let k = 0; k < 11; k++) {
+        const turn = k * 2.4 + n;
+        const inner = k / 11;
+        const end = dir(
+          turn,
+          (0.09 - inner * 0.06) * size,
+          (0.07 + inner * 0.1) * size
+        );
+        b.stem(0xdcefb4, 0.015 * size, [x, 0, z], end);
+        b.leaf(
+          [0x2f7d32, 0x43973a, 0x63b348][k % 3],
+          0.2 * size,
+          0.14 * size,
+          ...end,
+          turn,
+          0.55 + inner * 0.8
+        );
+      }
+
+    } else if (id === 'carrot') {
       if (stage >= 2) {
         const r = stage === 3 ? 0.07 : 0.045;
         b.rod(0xf5832a, r, r * 0.85, 0.08, x, 0.02, z);
         b.ball(0xf5832a, r, x, 0.06, z, 1, 0.5, 1);
-        for (const y of [0.025, 0.05]) b.rod(0xd9691c, r * 1.01, r * 1.01, 0.005, x, y, z);
+        for (const y of [0.025, 0.05]) {
+          b.rod(0xd9691c, r * 1.01, r * 1.01, 0.005, x, y, z);
+        }
       }
       for (let k = 0; k < 7; k++) {
-        const turn = k * 0.9 + n, at = (t) => dir(turn, t * 0.15 * size, 0.07 + Math.sin(t * 1.9) * 0.27 * size);
+        const turn = k * 0.9 + n;
+        const at = (t) => dir(
+          turn,
+          t * 0.15 * size,
+          0.07 + Math.sin(t * 1.9) * 0.27 * size
+        );
         b.stem(0x78b84a, 0.008, at(0), at(0.55));
         b.stem(0x78b84a, 0.005, at(0.55), at(1));
         for (const t of [0.4, 0.55, 0.7, 0.85, 1]) {
-          for (const side of [-1.1, 0, 1.1]) b.leaf(k % 2 ? 0x4f9a35 : 0x6db545, 0.065 * size, 0.018, ...at(t), turn + side, 0.4);
+          for (const side of [-1.1, 0, 1.1]) {
+            b.leaf(
+              k % 2 ? 0x4f9a35 : 0x6db545,
+              0.065 * size,
+              0.018,
+              ...at(t),
+              turn + side,
+              0.4
+            );
+          }
         }
       }
-    } else if (id === 'tomato') {                            // 支柱、黄色い花、房になった実
+
+    } else if (id === 'bean') {
+      // 豆：つると細長いさや
+      const h = 0.45 * size;
+      b.stem(0x4f8a35, 0.012, [x, 0, z], [x, h, z]);
+
+      for (let k = 0; k < 5; k++) {
+        const turn = k * 1.25 + n;
+        const y = h * (0.25 + k * 0.14);
+        const end = dir(turn, 0.13 * size, y);
+        b.stem(0x4f8a35, 0.006, [x, y, z], end);
+        b.leaf(
+          k % 2 ? 0x4c963d : 0x68ad4b,
+          0.13 * size,
+          0.085 * size,
+          ...end,
+          turn,
+          0.25
+        );
+      }
+
+      if (stage >= 2) {
+        for (let k = 0; k < 3; k++) {
+          const turn = k * 2.1 + n;
+          const y = h * (0.35 + k * 0.18);
+          const end = dir(turn, 0.2 * size, y);
+          b.stem(0x4f8a35, 0.005, [x, y, z], end);
+          b.ball(
+            0x75b94d,
+            0.075 * size,
+            ...end,
+            0.45,
+            1.8,
+            0.45
+          );
+        }
+      }
+
+    } else if (id === 'potato') {
+      // じゃがいも：地面に広がる葉と土の中のいも
+      for (let k = 0; k < 7; k++) {
+        const turn = k * 0.9 + n;
+        const end = dir(turn, 0.16 * size, 0.12 * size);
+        b.stem(0x4f8a35, 0.009, [x, 0, z], end);
+        b.leaf(
+          k % 2 ? 0x43823b : 0x5d9b42,
+          0.14 * size,
+          0.11 * size,
+          ...end,
+          turn,
+          0.35
+        );
+      }
+
+      if (stage >= 2) {
+        const r = stage === 3 ? 0.09 : 0.055;
+        b.ball(0xc9a46a, r, x, 0.035, z, 1.2, 0.65, 0.9);
+        b.ball(0xc9a46a, r * 0.75, x + 0.09, 0.03, z + 0.07, 1.1, 0.65, 0.9);
+      }
+
+    } else if (id === 'onion') {
+      // 玉ねぎ：根元の丸い球と上に伸びる葉
+      const r = stage === 3 ? 0.105 : 0.07;
+      if (stage >= 2) {
+        b.ball(
+          stage === 3 ? 0xd9a04a : 0xbca16d,
+          r,
+          x,
+          r * 0.75,
+          z,
+          1,
+          1.15,
+          1
+        );
+        b.rod(0x8b9b42, 0.008, 0.008, 0.035, x, r * 1.8, z);
+      }
+
+      for (let k = 0; k < 5; k++) {
+        const turn = k * 1.25 + n;
+        const end = dir(
+          turn,
+          0.07 * size,
+          0.25 * size + (k % 2) * 0.08
+        );
+        b.stem(0x6d9d43, 0.009, [x, 0.02, z], end);
+        b.leaf(
+          k % 2 ? 0x5a9139 : 0x78a94b,
+          0.22 * size,
+          0.035 * size,
+          ...end,
+          turn,
+          0.5
+        );
+      }
+
+    } else if (id === 'tomato') {
       const h = 0.6 * size;
       b.rod(0xc9a873, 0.011, 0.011, h + 0.1, x + 0.035, (h + 0.1) / 2, z);
       b.stem(0x4f8a35, 0.017, [x, 0, z], [x, h, z]);
+
       for (let k = 0; k < 7; k++) {
-        const turn = k * 2.4 + n, y = h * (0.15 + k * 0.13), end = dir(turn, 0.1 * size, y + 0.03);
+        const turn = k * 2.4 + n;
+        const y = h * (0.15 + k * 0.13);
+        const end = dir(turn, 0.1 * size, y + 0.03);
         b.stem(0x4f8a35, 0.007, [x, y, z], end);
-        for (const side of [-0.9, 0, 0.9]) b.leaf(k % 2 ? 0x357a30 : 0x4a9a3a, 0.11 * size, 0.055 * size, ...end, turn + side, 0.1);
+        for (const side of [-0.9, 0, 0.9]) {
+          b.leaf(
+            k % 2 ? 0x357a30 : 0x4a9a3a,
+            0.11 * size,
+            0.055 * size,
+            ...end,
+            turn + side,
+            0.1
+          );
+        }
       }
+
       if (stage === 1) return;
+
       for (let k = 0; k < 3; k++) {
-        const turn = k * 2.1 + 1.2 + n, y = h * (0.35 + k * 0.2), r = stage === 3 ? 0.036 : 0.022;
+        const turn = k * 2.1 + 1.2 + n;
+        const y = h * (0.35 + k * 0.2);
+        const r = stage === 3 ? 0.036 : 0.022;
         const hub = dir(turn, 0.065, y + 0.04);
         b.stem(0x4f8a35, 0.006, [x, y + 0.04, z], hub);
+
         for (const [dt, dy] of [[-0.5, -0.02], [0.5, -0.025], [0, -0.075]]) {
           const [fx, fy, fz] = dir(turn + dt, 0.085, y + 0.04 + dy);
           b.stem(0x4f8a35, 0.003, hub, [fx, fy + r, fz]);
@@ -102,22 +254,53 @@ export function crop(parent, id, stage) {
         }
       }
       b.ball(0xf7d93a, 0.022, x, h + 0.02, z, 1, 0.45, 1);
-    } else {                                                 // かぼちゃ: つる、大きな葉、筋のある実
+
+    } else {
+      // かぼちゃ：つる、大きな葉、筋のある実
       for (let k = 0; k < 8; k++) {
-        const turn = k * 0.8 + n, end = dir(turn, 0.22 * size, 0.07 + (k % 3) * 0.035);
+        const turn = k * 0.8 + n;
+        const end = dir(turn, 0.22 * size, 0.07 + (k % 3) * 0.035);
         b.stem(0x5f8a32, 0.011, [x, 0.01, z], end);
-        b.leaf(k % 2 ? 0x3d7a2e : 0x5c9a3a, 0.17 * size, 0.19 * size, ...end, turn, 0.15);
+        b.leaf(
+          k % 2 ? 0x3d7a2e : 0x5c9a3a,
+          0.17 * size,
+          0.19 * size,
+          ...end,
+          turn,
+          0.15
+        );
       }
-      if (stage === 1) { b.cone(0xf6c224, 0.045, 0.06, x, 0.1, z, 5); return; }
+
+      if (stage === 1) {
+        b.cone(0xf6c224, 0.045, 0.06, x, 0.1, z, 5);
+        return;
+      }
+
       const r = stage === 3 ? 0.085 : 0.048;
       for (let k = 0; k < 9; k++) {
         const a = k * Math.PI * 2 / 9;
-        b.ball(stage === 3 ? (k % 2 ? 0xee8c24 : 0xd96f16) : (k % 2 ? 0x86b544 : 0x6f9c36), r * 0.68,
-          x + Math.cos(a) * r * 0.6, r * 0.82, z + Math.sin(a) * r * 0.6, 1, 1.2, 1);
+        b.ball(
+          stage === 3
+            ? (k % 2 ? 0xee8c24 : 0xd96f16)
+            : (k % 2 ? 0x86b544 : 0x6f9c36),
+          r * 0.68,
+          x + Math.cos(a) * r * 0.6,
+          r * 0.82,
+          z + Math.sin(a) * r * 0.6,
+          1,
+          1.2,
+          1
+        );
       }
-      b.stem(0x6b5a2a, 0.018, [x, r * 1.55, z], [x + 0.025, r * 1.55 + 0.07, z]);
+      b.stem(
+        0x6b5a2a,
+        0.018,
+        [x, r * 1.55, z],
+        [x + 0.025, r * 1.55 + 0.07, z]
+      );
     }
   });
+
   b.finish();
 }
 
