@@ -152,14 +152,45 @@ export function createPC(game, onOpen, achieve = () => {}) {
       make('crown', 'head', new THREE.OctahedronGeometry(0.03), [0xe0243f, 0x2a7de1, 0x25a86a, 0x2a7de1][i % 4],
         x * 1.04, 1.882, 0.85 + Math.cos(a) * 0.192, { metalness: 0.2, roughness: 0.05, emissive: 0x220011 });
     }
-    // ----- メダルで交換する追加アクセサリー -----
-for (const s of [-1, 1]) {
-  make('mustache', 'head', new THREE.SphereGeometry(0.035, 10, 8).scale(1.6, 0.6, 0.6), 0x2a2222, s * 0.05, 1.44, 1.3);
-  make('bowtie', 'neck', new THREE.ConeGeometry(0.05, 0.1, 10).rotateZ(s * Math.PI / 2), 0xc8323c, s * 0.05, 1.03, 0.9);
-  make('wings', 'body', new THREE.ConeGeometry(0.18, 0.5, 6).rotateZ(s * 1.2), 0xfbf8f1, s * 0.3, 1.05, -0.1, { side: THREE.DoubleSide });
-}
-make('bowtie', 'neck', new THREE.SphereGeometry(0.03, 10, 8), 0xc8323c, 0, 1.03, 0.9);
-make('halo', 'head', new THREE.TorusGeometry(0.16, 0.012, 8, 32).rotateX(Math.PI / 2), 0xf2e28a, 0, 2.28, 0.85, GOLD);
+        // ----- メダルで交換する追加アクセサリー -----
+    for (const s of [-1, 1]) {
+      // ちょびひげ: 先が細くくるんと上がる
+      for (let k = 0; k <= 10; k++) {
+        const t = k / 10;
+        make('mustache', 'head', new THREE.SphereGeometry(0.028 * (1 - 0.75 * t), 10, 8), 0x3a2a22,
+          s * (0.012 + t * 0.13), 1.445 - Math.sin(t * Math.PI) * 0.025 + t * t * 0.055, 1.315 - t * t * 0.06);
+      }
+      // 蝶ネクタイ: ひだのある布と白い水玉
+      const bow = (u, v) => [s * (0.015 + u * 0.12), 1.03 + (0.5 - v) * (0.035 + u * 0.085),
+        0.915 - u * 0.025 + Math.sin(v * Math.PI * 3) * 0.01 * u];
+      make('bowtie', 'neck', cloth(bow, 10, 12), 0xc8323c, 0, 0, 0, both);
+      for (const [u, v] of [[0.45, 0.35], [0.75, 0.65], [0.8, 0.22]]) {
+        const [x, y, z] = bow(u, v);
+        make('bowtie', 'neck', new THREE.SphereGeometry(0.009, 8, 6), 0xffffff, x, y, z + 0.01);
+      }
+      // 天使の羽: 長さの違う羽根を2段に重ねる
+      for (const [count, scale, front, color] of [[8, 1, 0, 0xf4f6ff], [6, 0.6, 0.025, 0xffffff]]) {
+        for (let i = 0; i < count; i++) {
+          const t = i / (count - 1), a = 1.15 - t * 1.35;
+          const len = (0.55 - t * 0.27) * scale;
+          const feather = new THREE.SphereGeometry(1, 16, 10)
+            .scale(len / 2, 0.045, 0.014).rotateZ(s > 0 ? a : Math.PI - a);
+          make('wings', 'body', feather, color,
+            s * (0.2 + Math.cos(a) * len / 2), 1.32 + Math.sin(a) * len / 2, -0.08 + front - t * 0.05,
+            { emissive: 0x333844, roughness: 0.8 });
+        }
+      }
+    }
+    make('bowtie', 'neck', new THREE.SphereGeometry(0.032, 14, 10).scale(1, 1.2, 0.8), 0x9e1f2c, 0, 1.03, 0.92);
+    // 天使の輪: 本体、淡い光、きらめき
+    make('halo', 'head', new THREE.TorusGeometry(0.17, 0.018, 12, 48).rotateX(Math.PI / 2), 0xffe680,
+      0, 2.28, 0.85, { ...GOLD, emissive: 0xb08a10 });
+    make('halo', 'head', new THREE.TorusGeometry(0.17, 0.045, 12, 48).rotateX(Math.PI / 2), 0xfff3b0,
+      0, 2.28, 0.85, { transparent: true, opacity: 0.25, emissive: 0xffd84f, depthWrite: false });
+    for (const [x, y] of [[-0.21, 2.34], [0.2, 2.24], [0.08, 2.39]]) {
+      make('halo', 'head', new THREE.OctahedronGeometry(0.022).scale(0.5, 1.4, 0.5), 0xffffff,
+        x, y, 0.88, { emissive: 0xffe680 });
+    }
     refresh();
   }
 
