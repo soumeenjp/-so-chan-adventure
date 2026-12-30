@@ -3,11 +3,12 @@ import * as THREE from 'three';
 import { block, surface } from './map.js';
 import { makeBoat } from './boat.js';
 import { createCave } from './cave.js';
+import { createFishing } from './fishing.js';
 
 const C = { x: -28, z: 115 };
 const read = (key) => { try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; } };
 
-export function createIsland({ scene, game, teleport, onOpen, addCoins, achieve }) {
+export function createIsland({ scene, game, teleport, onOpen, addCoins, achieve, fishingHooks }) {
   const materials = {};
   const mat = (color) => materials[color] ||= new THREE.MeshStandardMaterial({ color, roughness: 0.8 });
   const mesh = (parent, geometry, color, x, y, z) => {
@@ -132,7 +133,14 @@ export function createIsland({ scene, game, teleport, onOpen, addCoins, achieve 
   block(23.1, 127.4, 1.4, 3);
 
   const cave = createCave({ scene, island, game, teleport, addCoins, achieve });
-
+  // 島の南の浜の椅子（海に向かって座る）
+  const islandFishing = createFishing({
+    scene, game, ...fishingHooks,
+    groundY: 0,
+    createEnvironment: false,
+    customChairs: [-31, -28, -25].map((x) => ({ x, z: 125.2, angle: 0, height: 0.22, pool: 'island' })),
+  });
+  
   // ===== 画面 =====
   const make = (tag, style) => {
     const e = document.createElement(tag);
@@ -174,6 +182,7 @@ export function createIsland({ scene, game, teleport, onOpen, addCoins, achieve 
     noteTime -= delta;
     if (noteTime <= 0) note.style.display = 'none';
     island.visible = p.z > 90 && p.x < -8;
+    islandFishing.update(delta, p, height, playing && island.visible);
     beachSide.visible = p.z > 90 && p.x > 6;
     boats.forEach((b, i) => { b.position.y = Math.sin(time * 1.6 + i) * 0.04; b.rotation.z = Math.sin(time + i) * 0.04; });
     fire.scale.y = 1 + Math.sin(time * 11) * 0.2;
