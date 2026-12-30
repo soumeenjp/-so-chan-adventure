@@ -15,6 +15,10 @@ const KOKA_ITEMS = [
   { id: 'shades', name: 'サングラス', price: 2, slot: 'eyes' },
   { id: 'cape', name: '赤いマント', price: 3, slot: 'back' },
   { id: 'crown', name: '金の王冠', price: 5, slot: 'head' },
+  { id: 'mustache', name: 'ちょびひげ', price: 2, slot: 'face' },
+  { id: 'bowtie', name: '蝶ネクタイ', price: 3, slot: 'chest' },
+  { id: 'halo', name: '天使の輪', price: 4, slot: 'halo' },
+  { id: 'wings', name: '天使の羽', price: 8, slot: 'wings' },
 ];
 const ALL = [...ITEMS, ...KOKA_ITEMS];
 const REGISTER = { x: 9.2, z: -9.4 };
@@ -23,12 +27,14 @@ const FOODS = [
   { id: 'tuna', name: 'まぐろ缶', price: 8, color: 0xc96a6a },
   { id: 'treat', name: 'とくせいごはん', price: 15, color: 0xf0c04a },
 ];
+const DRESSER = { x: -13.4, z: -15.4 };
 const SPOTS = [{ x: -9.4, z: -8.8 }, { x: -8.1, z: -11.7 }];   // 机のパソコンとゲーム機
 const SAVE_KEY = 'sochan-save';
 
 export function createPC(game, onOpen, achieve = () => {}) {
   // ===== 保存データ =====
   let save = { coins: 10, koka: 0, food: {}, owned: [], on: [] };
+  let save = { coins: 10, koka: 0, food: {}, owned: [], on: [], outfits: [null, null, null, null] };
   try { save = { ...save, ...JSON.parse(localStorage.getItem(SAVE_KEY)) }; } catch { /* 保存なし */ }
   // 画面の上に、コインと硬貨をいつも表示
   const hud = document.createElement('div');
@@ -147,6 +153,14 @@ export function createPC(game, onOpen, achieve = () => {}) {
       make('crown', 'head', new THREE.OctahedronGeometry(0.03), [0xe0243f, 0x2a7de1, 0x25a86a, 0x2a7de1][i % 4],
         x * 1.04, 1.882, 0.85 + Math.cos(a) * 0.192, { metalness: 0.2, roughness: 0.05, emissive: 0x220011 });
     }
+    // ----- メダルで交換する追加アクセサリー -----
+for (const s of [-1, 1]) {
+  make('mustache', 'head', new THREE.SphereGeometry(0.035, 10, 8).scale(1.6, 0.6, 0.6), 0x2a2222, s * 0.05, 1.44, 1.3);
+  make('bowtie', 'neck', new THREE.ConeGeometry(0.05, 0.1, 10).rotateZ(s * Math.PI / 2), 0xc8323c, s * 0.05, 1.03, 0.9);
+  make('wings', 'body', new THREE.ConeGeometry(0.18, 0.5, 6).rotateZ(s * 1.2), 0xfbf8f1, s * 0.3, 1.05, -0.1, { side: THREE.DoubleSide });
+}
+make('bowtie', 'neck', new THREE.SphereGeometry(0.03, 10, 8), 0xc8323c, 0, 1.03, 0.9);
+make('halo', 'head', new THREE.TorusGeometry(0.16, 0.012, 8, 32).rotateX(Math.PI / 2), 0xf2e28a, 0, 2.28, 0.85, GOLD);
     refresh();
   }
 
@@ -344,6 +358,47 @@ export function createPC(game, onOpen, achieve = () => {}) {
     loop = requestAnimationFrame(frame);
   }
 ({ screen, menu, registerShop, foodShop, shop } = createShopUI({ overlay, save, store, refresh, wear, close, miniGame, stopGame, achieve, ITEMS, KOKA_ITEMS, FOODS }));
+  // ===== ドレッサー（コーデを4つまで保存して着替える） =====
+function dresser(message = '好きなコーデに着替えよう') {
+  screen('👗 ドレッサー');
+  element('p', overlay, 'margin:6px;', message);
+  const worn = save.on.map((id) => ALL.find((i) => i.id === id)?.name).filter(Boolean);
+  element('p', overlay, 'margin:6px;font-size:13px;', `今のおしゃれ: ${worn.join('・') || 'なし'}`);
+  save.outfits.forEach((outfit, i) => {
+    const row = element('div', overlay, '');
+    if (outfit) {
+      button(row, `コーデ${i + 1}（${outfit.on.length}点）に着替える`, () => {
+        save.on = outfit.on.filter((id) => save.owned.includes(id));
+        store();
+        refresh();
+        dresser(`コーデ${i + 1}に着替えたよ`);
+      });
+      button(row, '上書き', () => {
+        save.outfits[i] = { on: [...save.on] };
+        store();
+        dresser(`コーデ${i + 1}を上書きしたよ`);
+      });
+      button(row, '消す', () => {
+        save.outfits[i] = null;
+        store();
+        dresser(`コーデ${i + 1}を消したよ`);
+      });
+    } else {
+      button(row, `コーデ${i + 1}（空き）に今の服を保存`, () => {
+        save.outfits[i] = { on: [...save.on] };
+        store();
+        dresser(`コーデ${i + 1}に保存したよ`);
+      });
+    }
+  });
+  button(overlay, '👕 ぜんぶ脱ぐ', () => {
+    save.on = [];
+    store();
+    refresh();
+    dresser('ぜんぶ脱いだ！');
+  });
+  button(overlay, 'とじる', close);
+}
   // ===== さわる =====
   let near = null;                           // 'pc' か 'register'
   function use() {
@@ -353,7 +408,8 @@ export function createPC(game, onOpen, achieve = () => {}) {
     overlay.style.display = 'block';
     touch.style.display = 'none';
     if (near === 'register') registerShop();
-    else menu();
+else if (near === 'dresser') dresser();
+else menu();
   }
   touch.addEventListener('click', use);
   window.addEventListener('keydown', (e) => { if (e.code === 'KeyG') use(); });
@@ -363,7 +419,8 @@ export function createPC(game, onOpen, achieve = () => {}) {
     near = null;
     if (playing && height > 2.5 && height < 3.9 && SPOTS.some((s) => distance(s) < 1.0)) near = 'pc';
     if (playing && height < 1.6 && distance(REGISTER) < 1.8) near = 'register';
-    touch.textContent = near === 'register' ? '🏪 レジを使う' : '💻 さわる';
+    if (playing && height > 2.5 && height < 3.9 && distance(DRESSER) < 1.4) near = 'dresser';
+    touch.textContent = near === 'register' ? '🏪 レジを使う' : near === 'dresser' ? '👗 ドレッサー' : '💻 さわる';
     touch.style.display = near && !open ? 'block' : 'none';
   }
 
