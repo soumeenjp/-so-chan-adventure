@@ -714,40 +714,6 @@ document.getElementById('back-title').addEventListener('click', () => {
   titleScreen.classList.remove('hidden');
 });
 
-// ===== 移動 =====
-function updatePlayer(delta) {
-  if (!soChan || !playing) return;
-if (inputBlocked()) {
-  if (forest.isSurviving()) playAction('idle');
-  return;
-}
-
-  let x = stickInput.x;
-  let z = stickInput.y;
-  if (keys.ArrowLeft || keys.KeyA) x -= 1;
-  if (keys.ArrowRight || keys.KeyD) x += 1;
-  if (keys.ArrowUp || keys.KeyW) z -= 1;
-  if (keys.ArrowDown || keys.KeyS) z += 1;
-
-  let power = Math.hypot(x, z);
-  const moving = power >= 0.15;       // スティックの小さな揺れは無視
-  const airborne = !grounded;
-
-  let moveSpeed = 0;
-
-  if (moving) {
-    if (power > 1) { x /= power; z /= power; power = 1; }
-    // 画面の向きに合わせて移動方向を回す
-    const sin = Math.sin(yaw);
-    const cos = Math.cos(yaw);
-    [x, z] = [x * cos + z * sin, -x * sin + z * cos];
-    if (pose !== 'crawl') pose = null;    // 動いたら丸まる・耳かきは終了
-    const dashing = dashOn || keys.ShiftLeft || keys.ShiftRight;
-    let speed = power * (pose === 'crawl' ? 0.22 : dashing ? DASH_SPEED : MOVE_SPEED);
-    moveSpeed = speed;
-    if (!grounded && soChan.position.z > 90) {          // 地下のジャンプは遠くまで届く
-      speed = Math.max(power, 0.8) * (dashing ? 2.7 : 1.3);
-    }
     // ===== 移動 =====
 function updatePlayer(delta) {
   if (!soChan || !playing) return;
