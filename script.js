@@ -151,8 +151,7 @@ function place(spot, name) {
 
 // ===== 釣り堀 =====
 let viewBefore = null;
-const fishing = createFishing({
-  scene, game,
+const fishingHooks = {
   sit: (chair) => {
     viewBefore = [yaw, pitch, zoom];
     place({ x: chair.x, z: chair.z, height: chair.height || 0, angle: chair.angle }, 'fish');
@@ -173,7 +172,8 @@ const fishing = createFishing({
   if (fish.id === 'gold') achievements.unlock('goldFish');
   if (Object.keys(record).length >= FISH.length) achievements.unlock('allFish');
 },
-});
+};
+const fishing = createFishing({ scene, game, ...fishingHooks });
 const arcade = createArcade({
   scene, game,
   spend: (n) => pc.spend(n),
@@ -203,6 +203,7 @@ const island = createIsland({
   onOpen: () => { releaseStick(); for (const code in keys) keys[code] = false; },
   addCoins: (n) => pc.addCoins(n),
   achieve: (id) => achievements.unlock(id),
+  fishingHooks,
 });
 const worldMap = createWorldMap({
   game, camera,
