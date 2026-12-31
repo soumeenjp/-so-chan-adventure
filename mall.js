@@ -65,6 +65,9 @@ export function buildMall({ city, stage: hall, Y, M }) {
   shield(6, 5.6, 0.3, 0, 2.8, -82);
 
   // ===== 床、天窓 =====
+  // 1階の床: 見た目のタイルだけでなく、floorAt が参照する歩行面も登録する
+  surface(0, -97, 32, 30, 0.02, 0.02, false, 0);
+
   for (let x = -15; x <= 15; x += 2) for (let z = -111; z <= -83; z += 2) {
     box((x + z) % 4 ? 0xf1e9da : 0xded2bd, 2, 0.012, 2, x, 0.012, z);
   }
