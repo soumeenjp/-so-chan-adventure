@@ -153,6 +153,8 @@ export function createSound({ game }) {
     try { localStorage.setItem(KEY, muted ? 'off' : 'on'); } catch { /* 保存できない */ }
   });
   game.appendChild(button);
+  button.style.display = 'none';
+  const setButtonVisible = (visible) => { button.style.display = visible ? 'block' : 'none'; };
 
   // ===== 毎フレーム: 場所でBGMを変え、足音とジャンプ音を鳴らす =====
   let last = null, walked = 0, rising = false;
@@ -172,5 +174,5 @@ export function createSound({ game }) {
     }
     last = { x: p.x, z: p.z, h: height };
   }
-  return { update };
+  return { update, setButtonVisible };
 }
