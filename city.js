@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { block, surface, cameraBlockers } from './map.js';
 import { decorate } from './citydecor.js';
+import { buildMall } from './mall.js';
 
 const Y = 100, M = 120, KEY = 'sochan-city';
 const FOODS = { milk: ['🥛', '牛乳', 4], cheese: ['🧀', 'チーズ', 7], rice: ['🍚', 'お米', 5] };
@@ -62,6 +63,7 @@ export function createCity({ scene, game, teleport, onOpen, spend, achieve }) {
   const COLORS = ['#3f5f8a', '#6a7480', '#2f6f78', '#8a6a60'];
   let n = 0;
   for (const x of [-24, -16, -8, 8, 16, 24]) for (const z of [106, 115, 124]) {
+    if (z === 124 && Math.abs(x) === 8) continue;
     const h = 8 + (n * 7) % 13;
     camBlock(box(city, 4.6, h, 4.6, windows(COLORS[n % 4], Math.round(h)), x, Y + h / 2, z));
     box(city, 4.9, 0.3, 4.9, 0xd8dde2, x, Y + h + 0.15, z);
@@ -90,45 +92,12 @@ export function createCity({ scene, game, teleport, onOpen, spend, achieve }) {
   box(city, 36, 0.25, 4, 0x2467a8, 0, Y + 8.3, 95.6);
   sign(city, '🚉 そうちゃんシティ駅', 9, 0, Y + 5.3, 98.9, '#2f6f66');
 
-  // ショッピングセンター外観
-  camBlock(box(city, 16, 6, 6, 0xf1e3c4, 0, Y + 3, 130));
-  wall(0, 130, 16, 6);
-  box(city, 3, 2.4, 0.1, 0x86b8d6, 0, Y + 1.2, 126.95);
-  sign(city, '🛍 そうちゃんモール', 9, 0, Y + 4.2, 126.6, '#a8432f');
-
-  // ===== 館内（1階: スーパー / 2階: アパレル） =====
+  // ショッピングモール（見た目は mall.js）
   const mall = new THREE.Group();
   mall.visible = false;
   scene.add(mall);
-  box(mall, 20, 0.1, 20, 0xe8e2d4, 0, M - 0.05, 110);
-  surface(0, 110, 20, 20, M, M, false, M - 0.2);
-  for (const [x, z, w, d] of [[0, 100, 20, 0.2], [0, 120, 20, 0.2], [-10, 110, 0.2, 20], [10, 110, 0.2, 20]]) {
-    camBlock(box(mall, w, 6, d, 0xf6dfc0, x, M + 3, z));
-    wall(x, z, w, d, M, 7);
-  }
-  camBlock(box(mall, 20, 0.2, 8, 0xc99a66, 0, M + 2.9, 104));
-  surface(0, 104, 20, 8, M + 3, M + 3, false, M + 2.8);
-  box(mall, 14.4, 0.8, 0.1, 0x86b8d6, -2.8, M + 3.4, 108);
-  wall(-2.8, 108, 14.4, 0.15, M + 3, 1);
-  // エスカレーター（左がのぼり、右がくだり）
-  const ESC = [{ x: 5.4, dir: -1 }, { x: 8.2, dir: 1 }], steps = [];
-  for (const e of ESC) {
-    surface(e.x, 111, 1.8, 6, M, M + 3, false, M).alongZ = true;
-    for (const s of [-0.95, 0.95]) box(mall, 0.08, 0.3, 6.7, 0x2c3034, e.x + s, M + 1.8, 111).rotation.x = Math.atan(0.5);
-    for (let i = 0; i < 16; i++) steps.push({ m: box(mall, 1.7, 0.06, 0.34, i % 2 ? 0x8d9296 : 0x6d6e72, e.x, M, 111), dir: e.dir, i });
-  }
-  // 商品棚と服
-  for (const [i, x] of [-7, -3.5, 0].entries()) {
-    box(mall, 1, 1, 3.6, 0x8a6240, x, M + 0.5, 104.5);
-    wall(x, 104.5, 1, 3.6, M, 1.2);
-    for (let k = 0; k < 8; k++) box(mall, 0.7, 0.3, 0.3, [0xfbf8f1, 0xf2c230, 0xd9b98c][i], x, M + 1.15, 103 + k * 0.43);
-    box(mall, 1.8, 0.08, 0.08, 0x2c3034, x, M + 4.3, 102);
-    for (let k = 0; k < 5; k++) box(mall, 0.25, 0.7, 0.5, [0xe85d75, 0x3f78b5, 0x4f9a63, 0xf2c230, 0x7b5aa6][(k + i) % 5], x - 0.7 + k * 0.35, M + 3.9, 102);
-  }
-  sign(mall, '🛒 スーパーマーケット（1階）', 6, -3.5, M + 2.35, 100.75, '#2f7a5a');
-  sign(mall, '👕 アパレルショップ（2階）', 6, -3.5, M + 5.2, 100.15, '#6a4a8a');
-
   const animate = decorate(city, mall, Y, M);
+  const moveMall = buildMall({ city, stage: mall, Y, M });
 
   // ===== アクセサリー =====
   const parts = {};
@@ -200,7 +169,7 @@ export function createCity({ scene, game, teleport, onOpen, spend, achieve }) {
       onOpen();
       fade.textContent = `🚃 ガタンゴトン… ${near === 'go' ? '都市' : '街'}へ`;
       fade.style.display = 'flex';
-    } else if (near === 'enter') teleport({ x: 0, y: M, z: 117.5, angle: Math.PI });
+    } else if (near === 'enter') teleport({ x: 0, y: M, z: 121, angle: Math.PI });
     else { onOpen(); shop(near); }
   }
   action.addEventListener('click', use);
@@ -213,16 +182,7 @@ export function createCity({ scene, game, teleport, onOpen, spend, achieve }) {
     city.visible = height > 95 && height < 115;
     mall.visible = height > 115;
     if (city.visible) achieve('city');
-    if (mall.visible) {
-      for (const s of steps) {                                   // 段を動かす
-        const t = (((s.i / 16 + s.dir * time * 0.13) % 1) + 1) % 1;
-        s.m.position.set(ESC[s.dir < 0 ? 0 : 1].x, M + 3 - t * 3 - 0.03, 108 + t * 6);
-      }
-      for (const e of ESC) {                                     // 乗っていると運ばれる
-        const on = Math.abs(p.x - e.x) < 0.9 && p.z > 108 && p.z < 114 && Math.abs(height - M - (114 - p.z) / 2) < 0.15;
-        if (on && playing) p.z += e.dir * 0.8 * delta;
-      }
-    }
+    if (mall.visible) moveMall(delta, time, p, height, playing);
     if (ride) {
       timer += delta;
       if (timer > 1 && !moved) {
@@ -236,8 +196,8 @@ export function createCity({ scene, game, teleport, onOpen, spend, achieve }) {
       if (height < 0.6 && Math.abs(p.x - 18) < 10 && p.z > -22.8 && p.z < -20.8) near = 'go';
       else if (city.visible && p.z < 99.4 && Math.abs(p.x) < 18) near = 'back';
       else if (city.visible && Math.abs(p.x) < 2 && p.z > 125.3) near = 'enter';
-      else if (mall.visible && height < M + 0.5 && p.x < 1.5 && p.z < 108) near = 'food';
-      else if (mall.visible && height > M + 2.5 && p.x < 1.5 && p.z < 104) near = 'wear';
+      else if (mall.visible && height < M + 0.5 && p.x > 7) near = 'food';
+      else if (mall.visible && height < M + 0.5 && p.x < -7) near = 'wear';
     }
     exit.style.display = playing && mall.visible && !open ? 'block' : 'none';
     action.style.display = near ? 'block' : 'none';
