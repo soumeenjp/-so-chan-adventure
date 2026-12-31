@@ -964,3 +964,74 @@ export function createPC(game, onOpen, achieve = () => {}) {
         const hit =
           Math.abs(t.x - cat.x - 8) < 34 &&
           Math.abs(t.y - (cat.y - 30)) 
+  < (t.fish ? 38 : 30);
+        if (hit && t.fish) { fish += 1; t.done = true; }
+        if (hit && !t.fish && safe <= 0) { lives -= 1; safe = 1.2; }
+        if (t.fish) {
+          c.fillStyle = '#f08a3c';
+          c.beginPath();
+          c.ellipse(t.x, t.y, 16, 9, 0, 0, 7);
+          c.moveTo(t.x + 12, t.y);
+          c.lineTo(t.x + 28, t.y - 9);
+          c.lineTo(t.x + 28, t.y + 9);
+          c.fill();
+        } else {
+          rect(t.x - 16, t.y - 18, 32, 36, '#a0714a');
+        }
+      }
+      things = things.filter((t) => !t.done && t.x > -40);
+      drawCat();
+      c.fillStyle = '#222';
+      c.font = '20px sans-serif';
+      c.fillText(`魚 ${fish}　のこり ${Math.max(0, Math.ceil(time))}秒　${'♥'.repeat(Math.max(0, lives))}`, 14, 28);
+      if (time > 0 && lives > 0) { loop = requestAnimationFrame(frame); return; }
+      const reward = Math.floor(fish / 2);             // 魚2匹 = 1コイン
+      save.coins += reward;
+      if (fish >= 10) achieve('dash');
+      store();
+      stopGame();
+      element('p', overlay, 'margin:10px;font-size:18px;', `おしまい！ ${reward}コインもらいました`);
+      button(overlay, 'もう一回', miniGame);
+    }
+    loop = requestAnimationFrame(frame);
+  }
+({ screen, menu, registerShop, foodShop, shop } = createShopUI({ overlay, save, store, refresh, wear, close, miniGame, stopGame, achieve, ITEMS, KOKA_ITEMS, FOODS }));
+  // ===== さわる =====
+  let near = null;                           // 'pc' か 'register'
+  function use() {
+    if (!near || open) return;
+    open = true;
+    onOpen();
+    overlay.style.display = 'block';
+    touch.style.display = 'none';
+    if (near === 'register') registerShop();
+    else menu();
+  }
+  touch.addEventListener('click', use);
+  window.addEventListener('keydown', (e) => { if (e.code === 'KeyG') use(); });
+
+  function update(position, height, playing) {
+    const distance = (s) => Math.hypot(position.x - s.x, position.z - s.z);
+    near = null;
+    if (playing && height > 2.5 && height < 3.9 && SPOTS.some((s) => distance(s) < 1.0)) near = 'pc';
+    if (playing && height < 1.6 && distance(REGISTER) < 1.8) near = 'register';
+    touch.textContent = near === 'register' ? '🏪 レジを使う' : '💻 さわる';
+    touch.style.display = near && !open ? 'block' : 'none';
+  }
+
+  const addKoka = (n) => { save.koka += n; store(); };
+
+  const addCoins = (n) => { save.coins += n; store(); };
+
+  const takeFood = () => {                     // 高いごはんから使う
+    const food = [...FOODS].reverse().find((f) => save.food[f.id] > 0);
+    if (!food) return null;
+    save.food[food.id] -= 1;
+    store();
+    return food;
+  };
+
+    const spend = (n) => { if (save.coins < n) return false; save.coins -= n; store(); return true; };
+
+  return { dressUp, update, addKoka, addCoins, spend, takeFood, isOpen: () => open };
+}
