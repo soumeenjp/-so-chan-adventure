@@ -24,9 +24,20 @@ const STAGES = {
   cave: { name: '洞窟', bounds: [-7, 98, 7, 114], bg: '#222', r: [['#55483c', -4.95, 100, 4.95, 112.1]],
     spots: [['☀', '入口', -4.4, 100.55]] },
 };
-const stageOf = (p, height) => height > 75 ? 'forest' : height > 50 ? 'farm' : height > 30 ? 'museum' : height > 15 ? 'cave' : p.z <= 90 ? 'town' : p.x > 6 ? 'beach' : p.x < -8 ? 'island' : 'sewer';
+const stageOf = (p, height) => height > 115 ? 'mall' : height > 95 ? 'city' : height > 75 ? 'forest' : height > 50 ? 'farm' : height > 30 ? 'museum' : height > 15 ? 'cave' : p.z <= 90 ? 'town' : p.x > 6 ? 'beach' : p.x < -8 ? 'island' : 'sewer';
 // 別のステージへ行くときに、まず向かう場所
 const VIA = { town: { farm: 'そうちゃん駅', beach: 'そうちゃん駅', island: 'そうちゃん駅', forest: 'そうちゃん駅' }, beach: { farm: 'うみべ駅', town: 'うみべ駅', island: '島への船', forest: 'うみべ駅' }, farm: { town: '田舎駅', beach: '田舎駅', island: '田舎駅', forest: '田舎駅' }, island: { town: '港への船', beach: '港への船', forest: '港への船' }, forest: { town: '森の入口', beach: '森の入口', farm: '森の入口', island: '森の入口' } };
+Object.assign(STAGES, {
+  city: { name: '都市', bounds: [-32, 91, 32, 137], bg: '#8f9296',
+    r: [['#45464c', -3, 98, 3, 128], ['#b9b4aa', -18, 95, 18, 99.4], ['#f1e3c4', -8, 127, 8, 133]],
+    spots: [['🚉', 'シティ駅', 0, 98], ['🛍', 'ショッピングセンター', 0, 126]] },
+  mall: { name: 'モール', bounds: [-10, 100, 10, 120], bg: '#e8e2d4',
+    r: [['#6d6e72', 4.5, 108, 9.1, 114]],
+    spots: [['🛒', 'スーパー/服屋', -3.5, 107], ['🚪', '出口', 0, 118]] },
+});
+Object.assign(VIA.town, { city: 'そうちゃん駅', mall: 'そうちゃん駅' });
+VIA.city = { town: 'シティ駅', beach: 'シティ駅', farm: 'シティ駅', island: 'シティ駅', forest: 'シティ駅', mall: 'ショッピングセンター' };
+VIA.mall = { town: '出口', beach: '出口', farm: '出口', island: '出口', forest: '出口', city: '出口' };
 const find = (stage, name) => STAGES[stage].spots.find((s) => s[1] === name);
 
 // 壁をよける道を探す（A*）。見つからなければ直線
