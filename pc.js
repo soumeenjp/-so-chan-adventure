@@ -70,6 +70,8 @@ export function createPC(game, onOpen, achieve = () => {}) {
   };
 
   showMoney();
+  hud.style.display = 'none';
+  const setHudVisible = (visible) => { hud.style.display = visible ? 'block' : 'none'; };
 
   const store = () => {
     showMoney();
@@ -1033,5 +1035,5 @@ export function createPC(game, onOpen, achieve = () => {}) {
 
     const spend = (n) => { if (save.coins < n) return false; save.coins -= n; store(); return true; };
 
-  return { dressUp, update, addKoka, addCoins, spend, takeFood, isOpen: () => open };
+  return { dressUp, update, addKoka, addCoins, spend, takeFood, setHudVisible, isOpen: () => open };
 }
