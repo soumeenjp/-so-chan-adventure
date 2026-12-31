@@ -1,6 +1,6 @@
 // メインストリートのレストラン: 看板でクエストを受注、キッチンで料理
 import * as THREE from 'three';
-import { block } from './map.js';
+import { block, cameraBlockers } from './map.js';
 
 const AT = { x: 40, z: -9.2 };          // 入口は南（大通り側）
 const KEY = 'sochan-quest', PANTRY = 'sochan-pantry';
@@ -42,16 +42,19 @@ export function createRestaurant({ scene, game, farm, shops, pc, onOpen, achieve
     box(0.5, 0.02, 0.5, (i + k) % 2 ? 0xd9a873 : 0xb9784a, -3.75 + i * 0.5, 0.012, -2.75 + k * 0.5);
   }
   const wall = (x, z, w, d, h) => {
-    box(w, h, d, CREAM, x, h / 2, z);
+    cameraBlockers.push(box(w, h, d, CREAM, x, h / 2, z));
     box(w + 0.03, 0.3, d + 0.03, BRICK, x, 0.15, z);
     box(w + 0.08, 0.08, d + 0.08, WOOD, x, h + 0.04, z);
     solid(x, z, w, d);
   };
   wall(0, -3, 8, 0.2, 2);
   for (const s of [-1, 1]) {
-    wall(s * 4, 0, 0.2, 6, 1.1);
-    wall(s * 2.55, 3, 2.9, 0.2, 0.7);
-    for (const z of [-3, 0, 3]) box(0.26, z < 0 ? 2.15 : 1.3, 0.26, WOOD, s * 4, z < 0 ? 1.07 : 0.65, z);
+    wall(s * 4, 0, 0.2, 6, 2);
+    wall(s * 2.55, 3, 2.9, 0.2, 2);
+    box(0.9, 0.7, 0.26, 0x9fd0ea, s * 2.55, 1.3, 3, 0.25);          // 正面の窓
+    box(0.04, 0.7, 0.28, WHITE, s * 2.55, 1.3, 3);
+    box(1.02, 0.07, 0.32, WOOD, s * 2.55, 0.92, 3);
+    for (const z of [-3, 0, 3]) box(0.26, 2.15, 0.26, WOOD, s * 4, 1.075, z);
     for (const x of [1.9, 3.2]) {                                       // 正面の花箱
       box(0.9, 0.18, 0.24, WOOD, s * x, 0.45, 3.2);
       for (let k = -3; k <= 3; k++) ball(0.08, [0xe85d75, GREEN, GOLD][(k + 3) % 3], s * x + k * 0.12, 0.6, 3.2);
