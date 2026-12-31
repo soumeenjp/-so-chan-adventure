@@ -346,7 +346,7 @@ export function createFarm({ scene, game, teleport, onOpen, spend, addCoins, ach
       note.style.display = 'none';
     }
 
-    stage.visible = height > 50;
+    stage.visible = height > 50 && height < 70;
 
     if (stage.visible) {
       wheel.rotation.z += delta * 0.8;
