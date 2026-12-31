@@ -231,7 +231,7 @@ export function createTrain({ scene, game, teleport, onOpen }) {
   function update(delta, p, height, playing) {
     time += delta;
     museum.update(p, height, playing);
-    beach.visible = p.z > 90 && p.x > 6;
+    beach.visible = height < 10 && p.z > 90 && p.x > 6;
     if (beach.visible) {
       waves.forEach((w, i) => { w.position.z = 121.8 + i * 2.5 + Math.sin(time * 1.2 + i * 2) * 0.6; });
       boat.position.set(30 + Math.sin(time * 0.15) * 8, Math.sin(time * 1.5) * 0.08, 132);
