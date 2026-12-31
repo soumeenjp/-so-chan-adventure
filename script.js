@@ -21,6 +21,7 @@ import { createFarm } from './farm.js';
 import { createNPC } from './npc.js';
 import { createRestaurant } from './restaurant.js';
 import { createForest } from './forest.js';
+import { createCity } from './city.js';
 
 // ===== 調整用 =====
 const CAT_SCALE = 0.22;                                  // そうちゃんの大きさ（現実の猫くらい）
@@ -220,8 +221,15 @@ const farm = createFarm({
   addCoins: (n) => pc.addCoins(n),
   achieve: (id) => achievements.unlock(id),
 });
+const city = createCity({
+  scene, game,
+  teleport: (point) => spawn(point),
+  onOpen: () => { releaseStick(); for (const code in keys) keys[code] = false; },
+  spend: (n) => pc.spend(n),
+  achieve: (id) => achievements.unlock(id),
+});
 const restaurant = createRestaurant({
-  scene, game, farm, shops, pc,
+  scene, game, farm, shops, pc, city,
   onOpen: () => { releaseStick(); for (const code in keys) keys[code] = false; },
   achieve: (id) => achievements.unlock(id),
 });
@@ -236,7 +244,7 @@ const forest = createForest({
   addCoins: (n) => pc.addCoins(n),
   achieve: (id) => achievements.unlock(id),
 });
-const busy = () => pc.isOpen() || swing.isActive() || fishing.isActive() || achievements.isOpen() || arcade.isOpen() || train.isActive() || shops.isOpen() || cabinets.isOpen()|| island.isActive() || worldMap.isOpen()|| farm.isActive()|| npc.isOpen() || forest.isMenuOpen() || restaurant.isOpen();
+const busy = () => pc.isOpen() || swing.isActive() || fishing.isActive() || achievements.isOpen() || arcade.isOpen() || train.isActive() || shops.isOpen() || cabinets.isOpen()|| island.isActive() || worldMap.isOpen()|| farm.isActive()|| npc.isOpen() || forest.isMenuOpen() || restaurant.isOpen() || city.isActive();
 const inputBlocked = () => forest.isSurviving()
   ? forest.isActive() || worldMap.isOpen()
   : busy();
@@ -271,6 +279,7 @@ new GLTFLoader().load(
     pc.dressUp(soChan);                 // 大きさを変える前にアクセサリーを準備
     extras.dressUp(soChan);
     multi.dressUp(soChan);
+    city.dressUp(soChan);
     if (fishing.last()) extras.setFish(fishing.last());
     soChan.scale.setScalar(CAT_SCALE);
 
@@ -852,6 +861,7 @@ function animate() {
     island.update(delta, soChan.position, height, playing && (!busy() || island.isActive()));
     forest.update(delta, soChan.position, height, playing && (!busy() || forest.isActive()));
     arcade.update(delta, soChan.position, height, playing && !busy());
+    city.update(delta, soChan.position, height, playing && !forest.isSurviving() && (!busy() || city.isActive()));
     restaurant.update(soChan.position, height, playing && !busy());
     cabinets.update(delta, soChan.position, height, playing && !busy());
     home.update(delta, soChan.position, playing && !busy());
