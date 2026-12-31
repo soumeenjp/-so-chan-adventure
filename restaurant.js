@@ -4,12 +4,15 @@ import { block, cameraBlockers } from './map.js';
 
 const AT = { x: 40, z: -9.2 };          // 入口は南（大通り側）
 const KEY = 'sochan-quest', PANTRY = 'sochan-pantry';
-const NAMES = { komatsuna: '🥬', carrot: '🥕', tomato: '🍅', pumpkin: '🎃', bean: '🫘', potato: '🥔', onion: '🧅', meat: '🥩', egg: '🥚', fish: '🐟' };
+const NAMES = { komatsuna: '🥬', carrot: '🥕', tomato: '🍅', pumpkin: '🎃', bean: '🫘', potato: '🥔', onion: '🧅', meat: '🥩', egg: '🥚', fish: '🐟', milk: '🥛', cheese: '🧀', rice: '🍚' };
 const TOOLS = { pan: 'フライパン', pot: '鍋' };
 // この店で買えるもの [id, 名前, 値段]
 const GOODS = [['meat', '🥩 お肉', 8], ['egg', '🥚 たまご', 3], ['pan', '🍳 フライパン', 30], ['pot', '🍲 鍋', 40]];
 // [名前, 材料, 道具, 報酬コイン, 難易度]
 const RECIPES = [
+  ['チーズオムレツ', { egg: 2, cheese: 1, milk: 1 }, 'pan', 50, 2],
+  ['クリームシチュー', { milk: 2, meat: 1, potato: 1, carrot: 1 }, 'pot', 85, 3],
+  ['海鮮ドリア', { rice: 1, fish: 1, cheese: 1, milk: 1 }, 'pan', 75, 3],
   ['おひたし', { komatsuna: 2 }, null, 8, 1],
   ['豆サラダ', { bean: 2, tomato: 1 }, null, 25, 1],
   ['目玉焼き', { egg: 2 }, 'pan', 15, 2],
@@ -20,7 +23,7 @@ const RECIPES = [
   ['かぼちゃシチュー', { pumpkin: 1, meat: 1, onion: 1, potato: 1 }, 'pot', 90, 3],
 ];
 
-export function createRestaurant({ scene, game, farm, shops, pc, onOpen, achieve }) {
+export function createRestaurant({ scene, game, farm, shops, pc, city, onOpen, achieve }) {
   // ===== 建物 =====
   const materials = {};
   const mat = (color, glow = 0) => materials[`${color}/${glow}`] ||=
@@ -140,9 +143,10 @@ export function createRestaurant({ scene, game, farm, shops, pc, onOpen, achieve
   const save = (key, value) => { try { localStorage.setItem(key, value); } catch { /* 保存できない */ } };
   const setQuest = (name) => { quest = name; save(KEY, name); };
   const bought = (id) => GOODS.some((g) => g[0] === id);
-  const have = (id) => id === 'fish' ? shops.fishCount()
+  const have = (id) => city.has(id) ? city.count(id) : id === 'fish' ? shops.fishCount()
     : bought(id) ? (pantry[id] || 0) + (pc.count?.(id) || 0) : farm.count(id);
   const consume = (id, n) => {
+    if (city.has(id)) return city.use(id, n);
     if (id === 'fish') return shops.takeFish(n);
     if (!bought(id)) return farm.use(id, n);
     const own = Math.min(n, pantry[id] || 0);
