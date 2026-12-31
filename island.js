@@ -181,9 +181,9 @@ export function createIsland({ scene, game, teleport, onOpen, addCoins, achieve,
     cave.update(delta, p, height, playing);
     noteTime -= delta;
     if (noteTime <= 0) note.style.display = 'none';
-    island.visible = p.z > 90 && p.x < -8;
+    island.visible = height < 10 && p.z > 90 && p.x < -8;
     islandFishing.update(delta, p, height, playing && island.visible);
-    beachSide.visible = p.z > 90 && p.x > 6;
+    beachSide.visible = height < 10 && p.z > 90 && p.x > 6;
     boats.forEach((b, i) => { b.position.y = Math.sin(time * 1.6 + i) * 0.04; b.rotation.z = Math.sin(time + i) * 0.04; });
     fire.scale.y = 1 + Math.sin(time * 11) * 0.2;
     foam.forEach((ring, i) => {
