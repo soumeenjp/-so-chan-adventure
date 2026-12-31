@@ -871,6 +871,10 @@ function animate() {
   if (mixer) mixer.update(delta);
   if (soChan) extras.update(delta, soChan, height, pose, playing && !pc.isOpen() && !swing.isActive());
   if (soChan) worldMap.update(delta, soChan, height, playing && (!busy() || worldMap.isOpen() || forest.isSurviving()));
+  // 所持金表示と音量ボタンは、通常操作中だけ表示する
+  const showHud = playing && !busy();
+  pc.setHudVisible(showHud);
+  sound.setButtonVisible(showHud);
   multi.update(delta, soChan, height, pose);
   renderer.render(scene, camera);
 }
