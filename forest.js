@@ -474,9 +474,10 @@ export function createForest({ scene, game, teleport, onOpen, addCoins, achieve 
     action.style.display = near ? 'block' : 'none';
     if (near && action.textContent !== label) action.textContent = label;
   }
-      return {
+        return {
     update,
     isActive: () => menu.style.display === 'block' || forestFishing.isActive(),
     isMenuOpen: () => menu.style.display === 'block',
     isSurviving: () => level !== null,
   };
+}
