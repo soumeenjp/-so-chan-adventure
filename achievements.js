@@ -2,6 +2,7 @@
 import { FISH } from './fishing.js';
 
 const LIST = [
+  ['city', '都会デビュー', '電車で都市へ行く'],
   ['firstFish', 'はじめての1匹', '池で魚を釣る'],
   ['goldFish', 'まぼろしの魚', '金のコイを釣る'],
   ['allFish', 'おさかな博士', '図鑑をすべてうめる'],
