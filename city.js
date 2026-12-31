@@ -1,6 +1,7 @@
 // 都市ステージ（高さ100）と、ショッピングセンター館内（高さ120）
 import * as THREE from 'three';
 import { block, surface, cameraBlockers } from './map.js';
+import { decorate } from './citydecor.js';
 
 const Y = 100, M = 120, KEY = 'sochan-city';
 const FOODS = { milk: ['🥛', '牛乳', 4], cheese: ['🧀', 'チーズ', 7], rice: ['🍚', 'お米', 5] };
@@ -56,7 +57,7 @@ export function createCity({ scene, game, teleport, onOpen, spend, achieve }) {
     map.wrapS = map.wrapT = THREE.RepeatWrapping;
     map.repeat.set(4, floors);
     map.colorSpace = THREE.SRGBColorSpace;
-    return new THREE.MeshStandardMaterial({ map, roughness: 0.4 });
+    return new THREE.MeshStandardMaterial({ map, roughness: 0.3, metalness: 0.15, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.18 });
   };
   const COLORS = ['#3f5f8a', '#6a7480', '#2f6f78', '#8a6a60'];
   let n = 0;
@@ -93,7 +94,7 @@ export function createCity({ scene, game, teleport, onOpen, spend, achieve }) {
   camBlock(box(city, 16, 6, 6, 0xf1e3c4, 0, Y + 3, 130));
   wall(0, 130, 16, 6);
   box(city, 3, 2.4, 0.1, 0x86b8d6, 0, Y + 1.2, 126.95);
-  sign(city, '🛍 そうちゃんモール', 9, 0, Y + 4.2, 126.9, '#a8432f');
+  sign(city, '🛍 そうちゃんモール', 9, 0, Y + 4.2, 126.6, '#a8432f');
 
   // ===== 館内（1階: スーパー / 2階: アパレル） =====
   const mall = new THREE.Group();
@@ -124,8 +125,10 @@ export function createCity({ scene, game, teleport, onOpen, spend, achieve }) {
     box(mall, 1.8, 0.08, 0.08, 0x2c3034, x, M + 4.3, 102);
     for (let k = 0; k < 5; k++) box(mall, 0.25, 0.7, 0.5, [0xe85d75, 0x3f78b5, 0x4f9a63, 0xf2c230, 0x7b5aa6][(k + i) % 5], x - 0.7 + k * 0.35, M + 3.9, 102);
   }
-  sign(mall, '🛒 スーパーマーケット（1階）', 6, -3.5, M + 2.2, 100.15, '#2f7a5a');
+  sign(mall, '🛒 スーパーマーケット（1階）', 6, -3.5, M + 2.35, 100.75, '#2f7a5a');
   sign(mall, '👕 アパレルショップ（2階）', 6, -3.5, M + 5.2, 100.15, '#6a4a8a');
+
+  const animate = decorate(city, mall, Y, M);
 
   // ===== アクセサリー =====
   const parts = {};
@@ -206,6 +209,7 @@ export function createCity({ scene, game, teleport, onOpen, spend, achieve }) {
 
   function update(delta, p, height, playing) {
     time += delta;
+    if (city.visible) animate(time);
     city.visible = height > 95 && height < 115;
     mall.visible = height > 115;
     if (city.visible) achieve('city');
