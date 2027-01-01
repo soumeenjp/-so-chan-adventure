@@ -106,7 +106,7 @@ export function buildRestaurantLook(scene, AT) {
   u.box(DARK, 2.5, 0.95, 0.12, 0, 2.73, 3.05);
   picture(upper, 2.4, 0.88, (t, h) => {
     t.fillStyle = '#2b211d'; t.fillRect(0, 0, 512, h);
-    text(t, '👨‍🍳', 62, 52, '#e8c47a');
+    text(t, 'R', 62, 52, '#e8c47a');
     text(t, 'Restaurant', h - 40, 92, '#f1d28f');
   }, 0, 2.73, 3.12);
   // 2階の外壁と窓
@@ -132,9 +132,14 @@ export function buildRestaurantLook(scene, AT) {
   solid(-4.45, 3.4, 0.25, 0.25);
 
   // ===== オープンキッチン =====
-  b.box(STEEL, 3.9, 1.2, 0.05, 1.05, 1.15, -2.87);
+  // キッチン奥の壁：冷たい金属色をやめ、客席側の石壁と調和するアイボリー仕上げ
+  b.box(0xe8ddca, 3.9, 1.2, 0.05, 1.05, 1.15, -2.87);
   for (const x of [-0.95, 3.05]) b.box(WOOD, 0.14, 2, 0.2, x, 1, -2.82);
   b.box(WOOD, 4.14, 0.18, 0.2, 1.05, 1.98, -2.82);
+  // 壁面の上下に細い化粧縁を通し、パネルの継ぎ目を自然に整える
+  b.box(TRIM, 3.9, 0.055, 0.075, 1.05, 1.76, -2.82);
+  b.box(TRIM, 3.9, 0.045, 0.075, 1.05, 0.55, -2.82);
+  for (const x of [0.08, 1.05, 2.02]) b.box(TRIM, 0.025, 1.08, 0.025, x, 1.15, -2.82);
   b.box(MARBLE, 3.9, 0.55, 0.68, 1.05, 0.28, -2.45);
   b.box(STEEL, 3.96, 0.07, 0.76, 1.05, 0.59, -2.45);
   b.box(GLOW, 3.9, 0.03, 0.02, 1.05, 0.52, -2.1);
@@ -143,13 +148,7 @@ export function buildRestaurantLook(scene, AT) {
   b.rod(COPPER, 0.012, 0.012, 1.2, 2.3, 1.52, -2.8);
   for (let i = 0; i < 4; i++) b.add(COPPER, new THREE.CylinderGeometry(0.11, 0.09, 0.07, 14).rotateX(Math.PI / 2), 1.9 + i * 0.28, 1.34, -2.8);
   for (const x of [-0.1, 0.5, 2.6]) { b.rod(COPPER, 0.13, 0.11, 0.15, x, 0.7, -2.4); b.rod(DARK, 0.14, 0.14, 0.02, x, 0.79, -2.4); }
-  for (const x of [0.2, 1.8]) {                    // シェフ
-    b.rod(WHITE, 0.13, 0.17, 0.5, x, 0.85, -2.72);
-    b.ball(0xf0c9a8, 0.12, x, 1.21, -2.72);
-    b.rod(WHITE, 0.13, 0.09, 0.22, x, 1.41, -2.72);
-    b.ball(DARK, 0.018, x - 0.04, 1.23, -2.6);
-    b.ball(DARK, 0.018, x + 0.04, 1.23, -2.6);
-  }
+  // シェフの置物は配置しない
   // クエスト看板（奥の壁の左）
   b.box(WOOD, 1.72, 1.12, 0.08, -2.6, 0.95, -2.87);
   picture(scene, 1.6, 1, (t, h) => {
