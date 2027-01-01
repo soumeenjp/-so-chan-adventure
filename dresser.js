@@ -1,0 +1,142 @@
+// そうちゃんの部屋のドレッサー（着せ替え）と、リュックのモデル
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { block, surface } from './map.js';
+
+const AT = { x: -15.34, y: 2.7, z: -8.95 };                    // 部屋の右の壁ぎわ
+const SPOT = { x: -15.95, y: 2.7, z: -8.95, angle: -Math.PI / 2 };
+const KEY = 'sochan-outfits';
+const CITY_ITEMS = [
+  { id: 'phones', name: 'ヘッドホン', slot: 'head' },
+  { id: 'pack', name: 'リュック', slot: 'back' },
+  { id: 'tie', name: 'ネクタイ', slot: 'chest' },
+];
+
+// city.js の put を使ってリュックを組み立てる（胴の中心は y=0.98）
+export function buildPack(put) {
+  const BLUE = 0x3f78b5, NAVY = 0x24476f, TAN = 0x9a6a3c, GOLD = 0xf2c230, CREAM = 0xfff1d0;
+  const add = (geometry, color, x, y, z) => put('pack', 'body', geometry, color, x, y, z);
+  const soft = (w, h, d, r = 0.07) => new RoundedBoxGeometry(w, h, d, 4, r);
+  add(soft(0.46, 0.34, 0.5, 0.13), BLUE, 0, 1.53, -0.02);          // 本体
+  add(soft(0.48, 0.11, 0.44, 0.05), NAVY, 0, 1.69, 0.01);          // ふた
+  add(soft(0.32, 0.2, 0.11, 0.05), NAVY, 0, 1.49, -0.3);           // 後ろポケット
+  add(soft(0.25, 0.018, 0.02, 0.008), GOLD, 0, 1.56, -0.36);       // ファスナー
+  add(new THREE.TorusGeometry(0.08, 0.018, 8, 24, Math.PI).rotateY(Math.PI / 2), TAN, 0, 1.745, 0);   // 持ち手
+  for (const s of [-1, 1]) {
+    add(soft(0.09, 0.18, 0.24, 0.04), NAVY, s * 0.255, 1.46, -0.02);                // 横ポケット
+    add(soft(0.055, 0.24, 0.025, 0.01), TAN, s * 0.12, 1.65, -0.235);               // ふたのベルト
+    add(soft(0.08, 0.055, 0.03, 0.01), GOLD, s * 0.12, 1.58, -0.255);               // 留め金
+    add(new THREE.TorusGeometry(0.445, 0.024, 8, 48), TAN, 0, 0.98, s * 0.17);      // 胴に回すベルト
+  }
+  // 魚のチャーム
+  add(new THREE.SphereGeometry(0.045, 12, 8).scale(0.4, 0.65, 1.2), CREAM, 0.315, 1.35, -0.02);
+  add(new THREE.ConeGeometry(0.032, 0.05, 3).rotateX(Math.PI / 2).scale(0.4, 1, 1), CREAM, 0.315, 1.35, -0.095);
+  add(new THREE.CylinderGeometry(0.005, 0.005, 0.12, 6), GOLD, 0.312, 1.43, -0.02);
+}
+
+export function createDresser({ scene, game, pc, city, look, turn, leave }) {
+  // ===== 家具 =====
+  const g = new THREE.Group();
+  g.position.set(AT.x, AT.y, AT.z);
+  g.rotation.y = -Math.PI / 2;
+  scene.add(g);
+  const add = (geometry, color, x, y, z, extra) => {
+    const m = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...extra }));
+    m.position.set(x, y, z);
+    m.castShadow = m.receiveShadow = true;
+    g.add(m);
+    return m;
+  };
+  const soft = (w, h, d) => new RoundedBoxGeometry(w, h, d, 3, Math.min(w, h, d) / 3);
+  add(soft(1.16, 0.07, 0.54), 0xf4e8d8, 0, 0.6, 0);                   // 天板
+  add(soft(1.06, 0.24, 0.46), 0xe8b7b0, 0, 0.45, 0);
+  for (const s of [-1, 1]) {
+    add(soft(0.47, 0.17, 0.03), 0xf6d5cf, s * 0.26, 0.45, 0.235);
+    add(new THREE.SphereGeometry(0.025, 10, 8), 0xd8b36a, s * 0.26, 0.45, 0.265);
+    for (const z of [-0.18, 0.18]) add(new THREE.CylinderGeometry(0.035, 0.018, 0.34, 10), 0x8a6240, s * 0.47, 0.17, z);
+  }
+  add(new THREE.CircleGeometry(0.34, 40).scale(1, 1.25, 1), 0xbfe4f5, 0, 1.09, -0.22, { roughness: 0.1, metalness: 0.35 });
+  add(new THREE.TorusGeometry(0.34, 0.035, 12, 48).scale(1, 1.25, 1), 0xd8b36a, 0, 1.09, -0.215);
+  add(new THREE.CylinderGeometry(0.04, 0.05, 0.14, 12), 0xa77bd1, -0.4, 0.71, 0);
+  add(new THREE.CylinderGeometry(0.065, 0.065, 0.07, 16), 0xf29ac0, 0.4, 0.67, 0.05);
+  block(AT.x, AT.z, 0.54, 1.16, false, AT.y, AT.y + 0.6);
+  surface(AT.x, AT.z, 0.54, 1.16, AT.y + 0.64, AT.y + 0.64, false, AT.y);
+
+  // ===== 画面 =====
+  const make = (tag, parent, style, text = '') => {
+    const e = document.createElement(tag);
+    e.style.cssText = style;
+    e.textContent = text;
+    parent.appendChild(e);
+    return e;
+  };
+  const BUTTON = 'border:none;border-radius:10px;padding:8px 11px;margin:3px;font-size:13px;';
+  const start = make('button', game, BUTTON + 'position:absolute;left:50%;bottom:170px;transform:translateX(-50%);z-index:7;display:none;white-space:nowrap;', '🪞 ドレッサーで着替える');
+  const panel = make('div', game, 'position:absolute;left:3%;right:3%;bottom:12px;max-height:40%;overflow-y:auto;z-index:13;display:none;padding:8px;border-radius:14px;background:rgba(0,0,0,.75);color:#fff;text-align:center;touch-action:pan-y;');
+  let open = false, near = false;
+
+  const all = () => [...pc.items, ...CITY_ITEMS];
+  const owned = () => [...pc.outfit().owned, ...city.outfit().owned];
+  const worn = () => [...pc.outfit().on, ...city.outfit().on];
+  const apply = (list) => { pc.setOn(list); city.setOn(list); };
+  const presets = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } };
+
+  function toggle(item) {
+    const on = worn();
+    const slotOf = (id) => all().find((i) => i.id === id)?.slot;
+    // 同じ場所につけるものは入れかえる
+    apply(on.includes(item.id) ? on.filter((id) => id !== item.id)
+      : [...on.filter((id) => slotOf(id) !== item.slot), item.id]);
+  }
+
+  function render() {
+    const scroll = panel.scrollTop;
+    panel.replaceChildren();
+    const button = (parent, label, action, disabled = false) => {
+      const b = make('button', parent, BUTTON, label);
+      b.disabled = disabled;
+      b.addEventListener('click', () => { action(); if (open) render(); });
+    };
+    const head = make('div', panel, '');
+    button(head, '🔄 回る', turn);
+    button(head, 'ぜんぶ外す', () => apply([]));
+    button(head, 'とじる', close);
+    const list = make('div', panel, '');
+    const mine = all().filter((i) => owned().includes(i.id));
+    if (!mine.length) make('p', list, 'margin:8px;font-size:13px;', 'アクセサリーを持っていません。お店で買ってね');
+    for (const item of mine) button(list, `${worn().includes(item.id) ? '✅ ' : ''}${item.name}`, () => toggle(item));
+    const saved = presets();
+    for (let i = 0; i < 3; i++) {                                   // お気に入りコーデ
+      const row = make('div', panel, 'font-size:13px;');
+      make('span', row, '', `コーデ${i + 1}`);
+      button(row, '保存', () => {
+        saved[i] = worn();
+        try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch { /* 保存できない */ }
+      });
+      button(row, '着る', () => apply(saved[i].filter((id) => owned().includes(id))), !saved[i]);
+    }
+    panel.scrollTop = scroll;
+  }
+  function close() {
+    open = false;
+    panel.style.display = 'none';
+    leave();
+  }
+  function use() {
+    if (!near || open) return;
+    open = true;
+    look(SPOT);
+    start.style.display = 'none';
+    panel.style.display = 'block';
+    render();
+  }
+  start.addEventListener('click', use);
+  window.addEventListener('keydown', (e) => { if (e.code === 'KeyG' && !e.repeat) use(); });
+
+  function update(p, height, playing) {
+    if (open && Math.abs(height - AT.y) > 0.5) close();             // タイトルへ戻った時など
+    near = playing && !open && Math.abs(height - AT.y) < 0.3 && Math.hypot(p.x - SPOT.x, p.z - SPOT.z) < 0.7;
+    start.style.display = near ? 'block' : 'none';
+  }
+  return { update, isActive: () => open, worn };
+}
