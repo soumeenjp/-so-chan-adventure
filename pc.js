@@ -998,6 +998,29 @@ export function createPC(game, onOpen, achieve = () => {}) {
     loop = requestAnimationFrame(frame);
   }
 ({ screen, menu, registerShop, foodShop, shop } = createShopUI({ overlay, save, store, refresh, wear, close, miniGame, stopGame, achieve, ITEMS, KOKA_ITEMS, FOODS }));
+  let wardrobe = () => [];
+  function dresser() {
+    screen('🪞 ドレッサー');
+    const list = [
+      ...ALL.filter((i) => save.owned.includes(i.id)).map((i) => ({
+        name: i.name,
+        on: save.on.includes(i.id),
+        toggle: () => {
+          if (save.on.includes(i.id)) save.on = save.on.filter((id) => id !== i.id);
+          else wear(i);
+          store();
+          refresh();
+        }
+      })),
+      ...wardrobe()
+    ];
+    if (!list.length) element('p', overlay, 'margin:12px;', 'アクセサリーを買うと、ここで着替えられます');
+    for (const a of list) {
+      button(element('div', overlay, ''), (a.on ? '✅ ' : '') + a.name, () => { a.toggle(); dresser(); });
+    }
+    button(overlay, 'とじる', close);
+  }
+
   // ===== さわる =====
   let near = null;                           // 'pc' か 'register'
   function use() {
@@ -1007,6 +1030,7 @@ export function createPC(game, onOpen, achieve = () => {}) {
     overlay.style.display = 'block';
     touch.style.display = 'none';
     if (near === 'register') registerShop();
+    else if (near === 'dresser') dresser();
     else menu();
   }
   touch.addEventListener('click', use);
@@ -1017,7 +1041,8 @@ export function createPC(game, onOpen, achieve = () => {}) {
     near = null;
     if (playing && height > 2.5 && height < 3.9 && SPOTS.some((s) => distance(s) < 1.0)) near = 'pc';
     if (playing && height < 1.6 && distance(REGISTER) < 1.8) near = 'register';
-    touch.textContent = near === 'register' ? '🏪 レジを使う' : '💻 さわる';
+    if (playing && height > 2.4 && height < 3.9 && distance(DRESSER) < 1.1) near = 'dresser';
+    touch.textContent = near === 'register' ? '🏪 レジを使う' : near === 'dresser' ? '🪞 着替える' : '💻 さわる';
     touch.style.display = near && !open ? 'block' : 'none';
   }
 
@@ -1042,5 +1067,5 @@ export function createPC(game, onOpen, achieve = () => {}) {
     refresh();
   };
 
-  return { outfit, setOn, dressUp, update, addKoka, addCoins, spend, takeFood, setHudVisible, isOpen: () => open };
+  return { outfit, setOn, dressUp, update, addKoka, addCoins, spend, takeFood, setHudVisible, setWardrobe: (f) => { wardrobe = f; }, isOpen: () => open };
 }
