@@ -921,7 +921,6 @@ function animate() {
     tower.update(delta, soChan.position, height, playing && (!busy() || tower.isActive()));
     tenants.update(delta, soChan.position, height, playing && !busy());
     dresser.update(soChan.position, height, playing && (!busy() || dresser.isActive()));
-    dresser.update(soChan.position, height, playing && (!busy() || dresser.isActive()));
     restaurant.update(soChan.position, height, playing && !busy());
     cabinets.update(delta, soChan.position, height, playing && !busy());
     home.update(delta, soChan.position, playing && !busy());
