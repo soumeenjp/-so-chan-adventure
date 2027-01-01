@@ -546,6 +546,8 @@ const controls = [
 
 // ダッシュ（押すたびにオン・オフ）
 let dashOn = false;
+// シフトロック：カメラの向きにそうちゃんの正面を合わせる
+let shiftLockOn = false;
 function setDash(value) {
   dashOn = value;
   dashButton.style.background = dashOn ? '#f2a93b' : 'rgba(255,255,255,0.35)';
@@ -554,6 +556,16 @@ function setDash(value) {
 const dashButton = createButton('DASH', `right:130px; bottom:calc(24px + env(safe-area-inset-bottom, 0px));
   width:74px; height:74px; font-size:14px;`, () => setDash(!dashOn));
 controls.push(dashButton);
+
+function setShiftLock(value) {
+  shiftLockOn = value;
+  shiftLockButton.textContent = shiftLockOn ? '固定 ON' : '固定 OFF';
+  shiftLockButton.style.background = shiftLockOn ? '#f2a93b' : 'rgba(255,255,255,0.35)';
+  if (shiftLockOn && soChan) yaw = soChan.rotation.y + Math.PI;
+}
+const shiftLockButton = createButton('固定 OFF', `right:16px; top:202px; width:72px; height:58px; border-radius:14px; font-size:13px;`,
+  () => setShiftLock(!shiftLockOn));
+controls.push(shiftLockButton);
 
 // マウスのホイール
 window.addEventListener('wheel', (event) => {
@@ -653,6 +665,7 @@ const alwaysVisibleButtons = [
   controls[2], // 縮小
   controls[3], // 視点リセット
   dashButton,  // ダッシュ
+  shiftLockButton, // 視点固定
   crouchButton // しゃがむ
 ];
 
@@ -822,9 +835,14 @@ function updatePlayer(delta) {
     if (!isBlocked(p.x, p.z, nextX, p.z, height, crawling)) p.x = nextX;
     const nextZ = THREE.MathUtils.clamp(p.z + (z / power) * speed * delta, minZ, maxZ);
     if (!isBlocked(p.x, p.z, p.x, nextZ, height, crawling)) p.z = nextZ;
-    const difference = Math.atan2(x, z) - soChan.rotation.y;
-    soChan.rotation.y += Math.atan2(Math.sin(difference), Math.cos(difference)) * Math.min(1, delta * 10);
+    if (!shiftLockOn) {
+      const difference = Math.atan2(x, z) - soChan.rotation.y;
+      soChan.rotation.y += Math.atan2(Math.sin(difference), Math.cos(difference)) * Math.min(1, delta * 10);
+    }
   }
+
+  // 固定中は、カメラの向きにそうちゃんの正面を常に合わせる
+  if (shiftLockOn) soChan.rotation.y = yaw + Math.PI;
 
   updateSlide(delta, moving);
 
