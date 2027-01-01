@@ -22,6 +22,7 @@ import { createNPC } from './npc.js';
 import { createRestaurant } from './restaurant.js';
 import { createForest } from './forest.js';
 import { createCity } from './city.js';
+import { createParty } from './party.js';
 import { createTower } from './tower.js';
 import { createDresser } from './dresser.js';
 
@@ -174,6 +175,7 @@ const fishingHooks = {
   onBite: (on) => extras.bite(on),
   onCatch: (fish, record) => {
   shops.addFish(fish);
+  party.caught();
   achievements.unlock('firstFish');
   if (fish.id === 'gold') achievements.unlock('goldFish');
   if (Object.keys(record).length >= FISH.length) achievements.unlock('allFish');
@@ -268,7 +270,7 @@ const forest = createForest({
   addCoins: (n) => pc.addCoins(n),
   achieve: (id) => achievements.unlock(id),
 });
-const busy = () => tower.isActive() || dresser.isActive() || pc.isOpen() || swing.isActive() || fishing.isActive() || achievements.isOpen() || arcade.isOpen() || train.isActive() || shops.isOpen() || cabinets.isOpen()|| island.isActive() || worldMap.isOpen()|| farm.isActive()|| npc.isOpen() || forest.isMenuOpen() || restaurant.isOpen() || city.isActive();
+const busy = () => tower.isActive() || dresser.isActive() || pc.isOpen() || swing.isActive() || fishing.isActive() || achievements.isOpen() || arcade.isOpen() || train.isActive() || shops.isOpen() || cabinets.isOpen()|| island.isActive() || worldMap.isOpen()|| farm.isActive()|| npc.isOpen() || forest.isMenuOpen() || restaurant.isOpen() || city.isActive() || party.isOpen();
 const inputBlocked = () => forest.isSurviving()
   ? forest.isActive() || worldMap.isOpen()
   : busy();
@@ -283,6 +285,12 @@ const multi = createMulti({ scene, game, wardrobe: {
     return parts;
   },
 }, start: () => document.getElementById('new-game').click() });
+const party = createParty({
+  game, multi, museum: train.museum,
+  addCoins: (n) => pc.addCoins(n),
+  onOpen: () => { releaseStick(); for (const code in keys) keys[code] = false; },
+});
+pc.setWardrobe(() => city.wardrobe());
 const lastFish = fishing.last();
 if (lastFish) extras.setFish(lastFish);
 
@@ -910,6 +918,7 @@ function animate() {
   pc.setHudVisible(showHud);
   sound.setButtonVisible(showHud);
   multi.update(delta, soChan, height, pose);
+  if (soChan) party.update(soChan.position);
   renderer.render(scene, camera);
 }
 animate();
