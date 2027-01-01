@@ -269,5 +269,5 @@ export function createTrain({ scene, game, teleport, onOpen }) {
       forestButton.textContent = '🌲 電車で森へ行く';
     }
   }
-  return { update, isActive: () => ride !== null || museum.isDrawing() };
+  return { update, museum, isActive: () => ride !== null || museum.isDrawing() };
 }
