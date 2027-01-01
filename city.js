@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { block, surface, cameraBlockers } from './map.js';
 import { decorate } from './citydecor.js';
+import { buildPack } from './dresser.js';
 import { buildMall } from './mall.js';
 
 const Y = 100, M = 120, KEY = 'sochan-city';
@@ -107,7 +108,7 @@ export function createCity({ scene, game, teleport, onOpen, spend, achieve }) {
   // ===== アクセサリー =====
   const parts = {};
   const refresh = () => { for (const id in parts) parts[id].forEach((m) => { m.visible = save.on.includes(id); }); };
-  function dressUp(cat) {
+  function dressUp(cat, target = parts) {
     cat.updateMatrixWorld(true);
     const put = (id, bone, geometry, color, x, y, z) => {
       const m = new THREE.Mesh(geometry, mat(color));
@@ -115,13 +116,12 @@ export function createCity({ scene, game, teleport, onOpen, spend, achieve }) {
       cat.add(m);
       cat.updateMatrixWorld(true);
       (cat.getObjectByName(bone) || cat).attach(m);
-      (parts[id] ||= []).push(m);
+      (target[id] ||= []).push(m);
     };
     put('phones', 'head', new THREE.TorusGeometry(0.36, 0.03, 8, 32, Math.PI), 0x2c3034, 0, 1.6, 0.9);
     for (const s of [-1, 1]) put('phones', 'head', new THREE.SphereGeometry(0.11, 16, 12).scale(0.6, 1, 1), 0xe0433a, s * 0.36, 1.6, 0.9);
-    put('pack', 'body', new THREE.BoxGeometry(0.46, 0.34, 0.5), 0x3f78b5, 0, 1.5, 0);
-    put('pack', 'body', new THREE.BoxGeometry(0.34, 0.12, 0.3), 0xf2c230, 0, 1.7, 0);
-    put('tie', 'neck', new THREE.ConeGeometry(0.08, 0.34, 4).rotateX(Math.PI), 0x2467a8, 0, 0.9, 0.92);
+    buildPack(put);
+        put('tie', 'neck', new THREE.ConeGeometry(0.08, 0.34, 4).rotateX(Math.PI), 0x2467a8, 0, 0.9, 0.92);
     put('tie', 'neck', new THREE.SphereGeometry(0.045, 10, 8), 0x1f3f66, 0, 1.08, 0.91);
     refresh();
   }
@@ -185,7 +185,7 @@ export function createCity({ scene, game, teleport, onOpen, spend, achieve }) {
     time += delta;
     if (city.visible) animate(time);
     city.visible = height > 95 && height < 115;
-    mall.visible = height > 115;
+    mall.visible = height > 115 && height < 150;
     if (city.visible) achieve('city');
     if (mall.visible) moveMall(delta, time, p, height, playing);
     if (ride) {
@@ -212,6 +212,8 @@ export function createCity({ scene, game, teleport, onOpen, spend, achieve }) {
 
   return {
     update, dressUp,
+    outfit: () => ({ owned: save.owned, on: save.on }),
+    setOn: (list) => { save.on = list.filter((id) => id in WEAR); store(); refresh(); },
     isActive: () => open || ride !== null,
     has: (id) => id in FOODS,
     count: (id) => save.food[id] || 0,

@@ -24,7 +24,7 @@ function collar(cat) {                                        // 大きさを変
   return mesh;
 }
 
-export function createMulti({ scene, game, start }) {
+export function createMulti({ scene, game, start, wardrobe }) {
   let peer = null, host = false, mySlot = 0, started = false, sendTimer = 0, session = 0;
   let myCollar = null, model = null, members = [];
   const links = new Map();                                    // slot → 接続（まとめ役は全員、他はまとめ役だけ）
@@ -209,6 +209,8 @@ export function createMulti({ scene, game, start }) {
   function addCat(member) {
     const root = clone(model.scene);
     const ring = collar(root);
+    const parts = wardrobe.dress(root);
+    for (const list of Object.values(parts)) list.forEach((m) => { m.visible = false; });
     ring.material.color.set(COLORS[member.slot]);
     root.scale.setScalar(0.22);
     root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
@@ -224,7 +226,7 @@ export function createMulti({ scene, game, start }) {
     const mixer = new THREE.AnimationMixer(root);
     const actions = {};
     for (const clip of model.animations) actions[clip.name.toLowerCase()] = mixer.clipAction(clip);
-    const cat = { root, tag, mixer, actions, action: null, goal: null };
+    const cat = { root, tag, mixer, actions, parts, action: null, goal: null };
     cats.set(member.slot, cat);
     return cat;
   }
@@ -239,6 +241,8 @@ export function createMulti({ scene, game, start }) {
     const cat = cats.get(slot) || addCat(member);
     const far = !cat.goal || cat.root.position.distanceTo(new THREE.Vector3(d[0], d[1], d[2])) > 3;
     cat.goal = d;
+    const worn = Array.isArray(d[5]) ? d[5] : [];
+    for (const [id, list] of Object.entries(cat.parts)) list.forEach((m) => { m.visible = worn.includes(id); });
     if (far) cat.root.position.set(d[0], d[1], d[2]);          // ワープした時
   }
 
@@ -249,7 +253,7 @@ export function createMulti({ scene, game, start }) {
     sendTimer -= delta;
     if (sendTimer <= 0) {
       sendTimer = 0.1;
-      const d = [me.position.x, me.position.y, me.position.z, me.rotation.y, pose];
+      const d = [me.position.x, me.position.y, me.position.z, me.rotation.y, pose, wardrobe.worn()];
       if (host) broadcast({ t: 's', slot: 0, d });
       else if (links.get(0)?.conn.open) links.get(0).conn.send({ t: 's', d });
     }

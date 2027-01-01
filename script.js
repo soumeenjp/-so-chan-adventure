@@ -22,6 +22,8 @@ import { createNPC } from './npc.js';
 import { createRestaurant } from './restaurant.js';
 import { createForest } from './forest.js';
 import { createCity } from './city.js';
+import { createTower } from './tower.js';
+import { createDresser } from './dresser.js';
 
 // ===== 調整用 =====
 const CAT_SCALE = 0.22;                                  // そうちゃんの大きさ（現実の猫くらい）
@@ -228,6 +230,28 @@ const city = createCity({
   spend: (n) => pc.spend(n),
   achieve: (id) => achievements.unlock(id),
 });
+const tower = createTower({
+  scene, game,
+  teleport: (point) => spawn(point),
+  onOpen: () => { releaseStick(); for (const code in keys) keys[code] = false; },
+  addCoins: (n) => pc.addCoins(n),
+});
+let dresserView = null;
+const dresser = createDresser({
+  scene, game, pc, city,
+  look: (spot) => {
+    releaseStick();
+    for (const code in keys) keys[code] = false;
+    dresserView = [pitch, zoom];
+    spawn(spot);
+    playAction('idle');
+    yaw = spot.angle;
+    pitch = 0.25;
+    zoom = 0.7;
+  },
+  turn: () => { if (soChan) soChan.rotation.y += Math.PI / 2; },
+  leave: () => { if (dresserView) [pitch, zoom] = dresserView; },
+});
 const restaurant = createRestaurant({
   scene, game, farm, shops, pc, city,
   onOpen: () => { releaseStick(); for (const code in keys) keys[code] = false; },
@@ -244,13 +268,21 @@ const forest = createForest({
   addCoins: (n) => pc.addCoins(n),
   achieve: (id) => achievements.unlock(id),
 });
-const busy = () => pc.isOpen() || swing.isActive() || fishing.isActive() || achievements.isOpen() || arcade.isOpen() || train.isActive() || shops.isOpen() || cabinets.isOpen()|| island.isActive() || worldMap.isOpen()|| farm.isActive()|| npc.isOpen() || forest.isMenuOpen() || restaurant.isOpen() || city.isActive();
+const busy = () => tower.isActive() || dresser.isActive() || pc.isOpen() || swing.isActive() || fishing.isActive() || achievements.isOpen() || arcade.isOpen() || train.isActive() || shops.isOpen() || cabinets.isOpen()|| island.isActive() || worldMap.isOpen()|| farm.isActive()|| npc.isOpen() || forest.isMenuOpen() || restaurant.isOpen() || city.isActive();
 const inputBlocked = () => forest.isSurviving()
   ? forest.isActive() || worldMap.isOpen()
   : busy();
 const sound = createSound({ game });
 const home = createHome({ scene, game, camera });
-const multi = createMulti({ scene, game, start: () => document.getElementById('new-game').click() });
+const multi = createMulti({ scene, game, wardrobe: {
+  worn: () => dresser.worn(),
+  dress: (cat) => {
+    const parts = {};
+    pc.dressUp(cat, parts);
+    city.dressUp(cat, parts);
+    return parts;
+  },
+}, start: () => document.getElementById('new-game').click() });
 const lastFish = fishing.last();
 if (lastFish) extras.setFish(lastFish);
 
@@ -862,6 +894,8 @@ function animate() {
     forest.update(delta, soChan.position, height, playing && (!busy() || forest.isActive()));
     arcade.update(delta, soChan.position, height, playing && !busy());
     city.update(delta, soChan.position, height, playing && !forest.isSurviving() && (!busy() || city.isActive()));
+    tower.update(delta, soChan.position, height, playing && (!busy() || tower.isActive()));
+    dresser.update(soChan.position, height, playing && (!busy() || dresser.isActive()));
     restaurant.update(soChan.position, height, playing && !busy());
     cabinets.update(delta, soChan.position, height, playing && !busy());
     home.update(delta, soChan.position, playing && !busy());

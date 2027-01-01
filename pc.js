@@ -94,7 +94,7 @@ export function createPC(game, onOpen, achieve = () => {}) {
     }
   };
 
-  function dressUp(cat) {
+  function dressUp(cat, target = models) {
     // モデル読み込み直後（大きさを変える前）に呼ぶ
     cat.updateMatrixWorld(true);
 
@@ -114,7 +114,7 @@ export function createPC(game, onOpen, achieve = () => {}) {
 
       (cat.getObjectByName(bone) || cat).attach(mesh);
 
-      (models[id] ||= []).push(mesh);
+      (target[id] ||= []).push(mesh);
 
       return mesh;
     };
@@ -1035,5 +1035,12 @@ export function createPC(game, onOpen, achieve = () => {}) {
 
     const spend = (n) => { if (save.coins < n) return false; save.coins -= n; store(); return true; };
 
-  return { dressUp, update, addKoka, addCoins, spend, takeFood, setHudVisible, isOpen: () => open };
+  const outfit = () => ({ owned: save.owned, on: save.on });
+  const setOn = (list) => {
+    save.on = list.filter((id) => ALL.some((i) => i.id === id));
+    store();
+    refresh();
+  };
+
+  return { outfit, setOn, dressUp, update, addKoka, addCoins, spend, takeFood, setHudVisible, isOpen: () => open };
 }
