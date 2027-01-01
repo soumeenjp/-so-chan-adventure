@@ -36,10 +36,15 @@ export function buildMall({ city, stage: hall, Y, M }) {
     const c = document.createElement('canvas');
     c.width = 512; c.height = Math.round(512 * h / w);
     const t = c.getContext('2d');
-    t.fillStyle = bg; t.fillRect(0, 0, c.width, c.height);
-    t.fillStyle = '#fff'; t.textAlign = 'center'; t.textBaseline = 'middle';
-    t.font = `bold ${Math.min(c.height * 0.6, 90)}px sans-serif`;
-    t.fillText(text, 256, c.height / 2, 480);
+    // 百貨店風サイン: アイボリーの縁、深い色面、金のアクセント
+    t.fillStyle = '#eee5d4'; t.fillRect(0, 0, c.width, c.height);
+    t.fillStyle = bg; t.fillRect(7, 7, c.width - 14, c.height - 14);
+    t.strokeStyle = '#e6c879'; t.lineWidth = Math.max(3, c.height * 0.035);
+    t.strokeRect(13, 13, c.width - 26, c.height - 26);
+    t.fillStyle = '#fffaf0'; t.textAlign = 'center'; t.textBaseline = 'middle';
+    t.font = `700 ${Math.min(c.height * 0.56, 86)}px "Noto Sans JP", "Yu Gothic", sans-serif`;
+    t.shadowColor = 'rgba(0,0,0,.3)'; t.shadowBlur = 3; t.shadowOffsetY = 2;
+    t.fillText(text, c.width / 2, c.height / 2, c.width - 46);
     const map = new THREE.CanvasTexture(c);
     map.colorSpace = THREE.SRGBColorSpace;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide }));
