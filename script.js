@@ -25,6 +25,7 @@ import { createCity } from './city.js';
 import { createParty } from './party.js';
 import { createTower } from './tower.js';
 import { createDresser } from './dresser.js';
+import { createTenants } from './tenants.js';
 
 // ===== 調整用 =====
 const CAT_SCALE = 0.22;                                  // そうちゃんの大きさ（現実の猫くらい）
@@ -270,7 +271,13 @@ const forest = createForest({
   addCoins: (n) => pc.addCoins(n),
   achieve: (id) => achievements.unlock(id),
 });
-const busy = () => tower.isActive() || dresser.isActive() || pc.isOpen() || swing.isActive() || fishing.isActive() || achievements.isOpen() || arcade.isOpen() || train.isActive() || shops.isOpen() || cabinets.isOpen()|| island.isActive() || worldMap.isOpen()|| farm.isActive()|| npc.isOpen() || forest.isMenuOpen() || restaurant.isOpen() || city.isActive() || party.isOpen();
+const tenants = createTenants({
+  scene, game, city,
+  spend: (n) => pc.spend(n),
+  addCoins: (n) => pc.addCoins(n),
+  onOpen: () => { releaseStick(); for (const code in keys) keys[code] = false; },
+});
+const busy = () => tower.isActive() || dresser.isActive() || pc.isOpen() || swing.isActive() || fishing.isActive() || achievements.isOpen() || arcade.isOpen() || train.isActive() || shops.isOpen() || cabinets.isOpen()|| island.isActive() || worldMap.isOpen()|| farm.isActive()|| npc.isOpen() || forest.isMenuOpen() || restaurant.isOpen() || city.isActive() || party.isOpen() || tenants.isOpen();
 const inputBlocked = () => forest.isSurviving()
   ? forest.isActive() || worldMap.isOpen()
   : busy();
@@ -799,6 +806,7 @@ function updatePlayer(delta) {
     if (pose !== 'crawl') pose = null;
     const dashing = dashOn || keys.ShiftLeft || keys.ShiftRight;
     let speed = power * (pose === 'crawl' ? 0.22 : dashing ? DASH_SPEED : MOVE_SPEED);
+    speed *= tenants.speed();
     moveSpeed = speed;
     if (!grounded && soChan.position.z > 90) {
       speed = Math.max(power, 0.8) * (dashing ? 2.7 : 1.3);
@@ -911,6 +919,7 @@ function animate() {
     arcade.update(delta, soChan.position, height, playing && !busy());
     city.update(delta, soChan.position, height, playing && !forest.isSurviving() && (!busy() || city.isActive()));
     tower.update(delta, soChan.position, height, playing && (!busy() || tower.isActive()));
+    dresser.update(soChan.positiontenants.update(delta, soChan.position, height, playing && !busy());
     dresser.update(soChan.position, height, playing && (!busy() || dresser.isActive()));
     restaurant.update(soChan.position, height, playing && !busy());
     cabinets.update(delta, soChan.position, height, playing && !busy());
