@@ -139,9 +139,14 @@ export function createArcade({ scene, game, spend, achieve, onOpen }) {
   const canvas = document.createElement('canvas');
   canvas.width = 512; canvas.height = 112;
   const t = canvas.getContext('2d');
-  t.fillStyle = '#1d1440'; t.fillRect(0, 0, 512, 112);
-  t.fillStyle = '#ffe36e'; t.font = 'bold 72px sans-serif'; t.textAlign = 'center';
-  t.fillText('★ GAME ★', 256, 82);
+  // ネオンのゲームセンター看板: 紫黒のベースにシアン・ピンクの発光縁
+  t.fillStyle = '#17112f'; t.fillRect(0, 0, 512, 112);
+  t.strokeStyle = '#4fe0ff'; t.lineWidth = 8; t.strokeRect(8, 8, 496, 96);
+  t.strokeStyle = '#ff5fa8'; t.lineWidth = 3; t.strokeRect(17, 17, 478, 78);
+  t.textAlign = 'center'; t.textBaseline = 'middle';
+  t.font = '900 68px "Arial Black", "Noto Sans JP", sans-serif';
+  t.shadowColor = '#ff5fa8'; t.shadowBlur = 18;
+  t.fillStyle = '#fff2a6'; t.fillText('★ GAME ★', 256, 57);
   mesh(facade, new THREE.PlaneGeometry(6.4, 1.4), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(canvas) }), -15.5, 3.55, 7.28).rotation.y = Math.PI;
   for (let k = 0; k <= 20; k++) for (const y of [2.72, 4.4]) ball(0.07, k % 2 ? 0xffffff : YELLOW, -18.9 + k * 0.34, y, 7.3, facade, 1);
   for (const x of [-20.2, -10.8]) {                                 // 屋上の大きな風船
