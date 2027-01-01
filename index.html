@@ -36,7 +36,11 @@
     <div id="settings-screen" class="hidden">
       <div class="settings-panel">
         <h2>SETTINGS</h2>
-        <p>設定画面</p>
+        <section class="volume-setting" aria-label="音量設定">
+          <div class="volume-heading"><label for="volume-slider">🔊 音量</label><output id="volume-value">70%</output></div>
+          <input id="volume-slider" type="range" min="0" max="100" step="1" value="70">
+          <div class="volume-scale"><span>ミュート</span><span>最大</span></div>
+        </section>
         <button id="back-title">BACK</button>
       </div>
     </div>
