@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { block, surface } from './map.js';
+import { FEET } from './tenants.js';
 
 const AT = { x: -15.34, y: 2.7, z: -8.95 };                    // 部屋の右の壁ぎわ
 const SPOT = { x: -16.45, y: 2.7, z: -8.95, angle: -Math.PI / 2 }; // 廊下ではなくドレッサーのある部屋の内側
@@ -10,6 +11,7 @@ const CITY_ITEMS = [
   { id: 'phones', name: 'ヘッドホン', slot: 'head' },
   { id: 'pack', name: 'リュック', slot: 'back' },
   { id: 'tie', name: 'ネクタイ', slot: 'chest' },
+  ...Object.entries(FEET).map(([id, v]) => ({ id, name: v[1], slot: 'feet' })),
 ];
 
 // city.js の put を使ってリュックを組み立てる（胴の中心は y=0.98）
