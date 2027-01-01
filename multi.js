@@ -29,6 +29,12 @@ export function createMulti({ scene, game, start, wardrobe }) {
   let myCollar = null, model = null, members = [];
   const links = new Map();                                    // slot → 接続（まとめ役は全員、他はまとめ役だけ）
   const cats = new Map();                                     // slot → 相手のねこ
+  let listener = () => {};
+  const send = (d) => {
+    if (!peer) return;
+    if (host) broadcast({ t: 'x', slot: 0, d });
+    else if (links.get(0)?.conn.open) links.get(0).conn.send({ t: 'x', d });
+  };
 
   new GLTFLoader().load('./models/so_chan5.glb', (gltf) => { model = gltf; });
 
@@ -142,6 +148,9 @@ export function createMulti({ scene, game, start, wardrobe }) {
         links.set(slot, { conn, seen: Date.now() });
         setMembers([...members, { slot, name: clean(data.name) }]);
         sendMembers();
+      } else if (data?.t === 'x' && links.get(slot)?.conn === conn) {
+        listener(slot, data.d);
+        broadcast({ t: 'x', slot, d: data.d }, slot);
       } else if (data?.t === 's' && links.get(slot)?.conn === conn) {
         links.get(slot).seen = Date.now();
         receive(slot, data.d);
@@ -198,6 +207,7 @@ export function createMulti({ scene, game, start, wardrobe }) {
             mySlot = data.you;
             setMembers(data.list.map((m) => ({ slot: m.slot, name: clean(m.name) })));
           } else if (data?.t === 's') receive(data.slot, data.d);
+          else if (data?.t === 'x') listener(data.slot, data.d);
         });
         conn.on('close', () => { if (current === session) fail('部屋が解散しました'); });
       });
@@ -291,6 +301,11 @@ export function createMulti({ scene, game, start, wardrobe }) {
     open: () => { reset(); showForm(); },
     dressUp: (cat) => { myCollar = collar(cat); myCollar.visible = false; },
     leave: reset,
+    send,
+    on: (f) => { listener = f; },
+    isOn: () => started && !!peer,
+    slot: () => mySlot,
+    members: () => members,
     update,
   };
 }
