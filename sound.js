@@ -18,8 +18,13 @@ const CHORDS = {
 };
 
 export function createSound({ game }) {
-  let muted = false;
-  try { muted = localStorage.getItem(KEY) === 'off'; } catch { /* 保存なし */ }
+  let muted = false, volume = 0.7;
+  try {
+    const savedVolume = localStorage.getItem(KEY + '-volume');
+    if (savedVolume !== null) volume = Math.max(0, Math.min(1, Number(savedVolume)));
+    else if (localStorage.getItem(KEY) === 'off') volume = 0;
+    muted = volume === 0;
+  } catch { /* 保存なし */ }
   let ctx = null, master, noiseBuffer, song = 'town', step = 0, nextTime = 0;
 
   function start() {
@@ -28,7 +33,7 @@ export function createSound({ game }) {
       if (!Audio) return;
       ctx = new Audio();
       master = ctx.createGain();
-      master.gain.value = muted ? 0 : 0.7;
+      master.gain.value = volume;
       master.connect(ctx.destination);
       noiseBuffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
       const data = noiseBuffer.getChannelData(0);
@@ -146,12 +151,18 @@ export function createSound({ game }) {
   const button = document.createElement('button');
   button.style.cssText = 'position:absolute;right:16px;top:204px;z-index:10;width:48px;height:48px;border-radius:50%;font-size:20px;';
   button.textContent = muted ? '🔇' : '🔊';
-  button.addEventListener('click', () => {
-    muted = !muted;
+  button.addEventListener('click', () => setVolume(muted ? 0.7 : 0));
+  function setVolume(value) {
+    volume = Math.max(0, Math.min(1, Number(value) || 0));
+    muted = volume === 0;
     button.textContent = muted ? '🔇' : '🔊';
-    if (master) master.gain.value = muted ? 0 : 0.7;
-    try { localStorage.setItem(KEY, muted ? 'off' : 'on'); } catch { /* 保存できない */ }
-  });
+    if (master) master.gain.setTargetAtTime(volume, ctx.currentTime, 0.02);
+    try {
+      localStorage.setItem(KEY + '-volume', String(volume));
+      localStorage.setItem(KEY, muted ? 'off' : 'on');
+    } catch { /* 保存できない */ }
+  }
+  const getVolume = () => volume;
   game.appendChild(button);
   button.style.display = 'none';
   const setButtonVisible = (visible) => { button.style.display = visible ? 'block' : 'none'; };
@@ -174,5 +185,5 @@ export function createSound({ game }) {
     }
     last = { x: p.x, z: p.z, h: height };
   }
-  return { update, setButtonVisible };
+  return { update, setButtonVisible, setVolume, getVolume };
 }
