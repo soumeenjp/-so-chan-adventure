@@ -4,10 +4,12 @@ import { block, surface, cameraBlockers } from './map.js';
 import { decorate } from './citydecor.js';
 import { buildPack } from './dresser.js';
 import { buildMall } from './mall.js';
+import { FEET, buildFeet } from './tenants.js';
 
 const Y = 100, M = 120, KEY = 'sochan-city';
 const FOODS = { milk: ['🥛', '牛乳', 4], cheese: ['🧀', 'チーズ', 7], rice: ['🍚', 'お米', 5] };
 const WEAR = { phones: ['🎧', 'ヘッドホン', 60], pack: ['🎒', 'リュック', 90], tie: ['👔', 'ネクタイ', 40] };
+Object.assign(WEAR, FEET);
 
 export function createCity({ scene, game, teleport, onOpen, spend, achieve }) {
   let save = { food: {}, owned: [], on: [] };
@@ -121,6 +123,7 @@ export function createCity({ scene, game, teleport, onOpen, spend, achieve }) {
     put('phones', 'head', new THREE.TorusGeometry(0.36, 0.03, 8, 32, Math.PI), 0x2c3034, 0, 1.6, 0.9);
     for (const s of [-1, 1]) put('phones', 'head', new THREE.SphereGeometry(0.11, 16, 12).scale(0.6, 1, 1), 0xe0433a, s * 0.36, 1.6, 0.9);
     buildPack(put);
+    buildFeet(cat, put);
         put('tie', 'neck', new THREE.ConeGeometry(0.08, 0.34, 4).rotateX(Math.PI), 0x2467a8, 0, 0.9, 0.92);
     put('tie', 'neck', new THREE.SphereGeometry(0.045, 10, 8), 0x1f3f66, 0, 1.08, 0.91);
     refresh();
@@ -146,16 +149,17 @@ export function createCity({ scene, game, teleport, onOpen, spend, achieve }) {
     open = true;
     overlay.style.display = 'block';
     overlay.replaceChildren();
-    make('h2', overlay, 'margin-bottom:8px;', type === 'food' ? '🛒 スーパーマーケット' : '👕 アパレルショップ');
+    make('h2', overlay, 'margin-bottom:8px;', type === 'food' ? '🛒 スーパーマーケット' : type === 'shoes' ? '👟 靴屋' : '👕 アパレルショップ');
     make('p', overlay, 'margin:8px;', message);
-    for (const [id, [icon, name, price]] of Object.entries(type === 'food' ? FOODS : WEAR)) {
-      const owned = type === 'wear' && save.owned.includes(id);
+    for (const [id, [icon, name, price]] of Object.entries(type === 'food' ? FOODS : type === 'shoes' ? FEET : WEAR).filter(([id]) => type !== 'wear' || !(id in FEET))) {
+      const owned = type !== 'food' && save.owned.includes(id);
       const state = type === 'food' ? `🪙${price}（持ち${save.food[id] || 0}）` : !owned ? `🪙${price}` : save.on.includes(id) ? 'はずす' : 'つける';
       make('button', make('div', overlay, ''), BUTTON, `${icon} ${name}　${state}`).addEventListener('click', () => {
         if (!owned && !spend(price)) return shop(type, 'コインが足りないよ');
         if (type === 'food') save.food[id] = (save.food[id] || 0) + 1;
         else {
           if (!owned) { save.owned.push(id); achieve('shop'); }
+          if (id in FEET && !save.on.includes(id)) save.on = save.on.filter((v) => !(v in FEET));
           save.on = save.on.includes(id) ? save.on.filter((v) => v !== id) : [...save.on, id];
           refresh();
         }
@@ -212,6 +216,7 @@ export function createCity({ scene, game, teleport, onOpen, spend, achieve }) {
 
   return {
     update, dressUp,
+    openShoes: () => shop('shoes'),
     outfit: () => ({ owned: save.owned, on: save.on }),
     setOn: (list) => { save.on = list.filter((id) => id in WEAR); store(); refresh(); },
     wardrobe: () => save.owned.filter((id) => WEAR[id]).map((id) => ({
