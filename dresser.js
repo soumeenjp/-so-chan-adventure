@@ -70,9 +70,9 @@ export function createDresser({ scene, game, pc, city, look, turn, leave }) {
     parent.appendChild(e);
     return e;
   };
-  const BUTTON = 'border:none;border-radius:10px;padding:8px 11px;margin:3px;font-size:13px;';
+  const BUTTON = 'border:2px solid #d8c49b;border-radius:12px;padding:10px 12px;margin:3px;font-size:14px;font-weight:700;color:#fff8e9;background:#29443b;min-height:42px;box-shadow:0 2px 5px rgba(0,0,0,.25);';
   const start = make('button', game, BUTTON + 'position:absolute;left:50%;bottom:170px;transform:translateX(-50%);z-index:7;display:none;white-space:nowrap;', '🪞 ドレッサーで着替える');
-  const panel = make('div', game, 'position:absolute;left:3%;right:3%;bottom:calc(12px + env(safe-area-inset-bottom, 0px));max-height:52%;overflow-y:auto;z-index:30;display:none;padding:10px;border-radius:14px;background:rgba(0,0,0,.88);color:#fff;text-align:center;touch-action:pan-y;box-sizing:border-box;');
+  const panel = make('div', game, 'position:absolute;left:3%;right:3%;bottom:calc(12px + env(safe-area-inset-bottom, 0px));max-height:64%;overflow-y:auto;overscroll-behavior:contain;z-index:30;display:none;padding:10px 12px 14px;border:2px solid #d8c49b;border-radius:18px;background:rgba(20,29,25,.97);color:#fff8e9;text-align:center;touch-action:pan-y;box-sizing:border-box;box-shadow:0 6px 22px rgba(0,0,0,.4);')
   let open = false, near = false;
 
   // 所持品・装着中のIDを両方のセーブデータから集約する。
@@ -104,11 +104,13 @@ export function createDresser({ scene, game, pc, city, look, turn, leave }) {
       b.disabled = disabled;
       b.addEventListener('click', () => { action(); if (open) render(); });
     };
-    const head = make('div', panel, '');
-    button(head, '🔄 回る', turn);
+    const head = make('div', panel, 'position:sticky;top:-10px;z-index:2;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:5px;padding:7px 3px 10px;margin:-10px -12px 8px;background:rgba(20,29,25,.98);border-bottom:1px solid #8d9c87;');
+    make('div', head, 'width:100%;font-size:17px;font-weight:800;letter-spacing:.08em;padding:3px 0 5px;', '🪞 着せ替え');
+    button(head, '↻ 回る', turn);
     button(head, 'ぜんぶ外す', () => apply([]));
     button(head, 'とじる', close);
-    const list = make('div', panel, 'display:flex;flex-wrap:wrap;justify-content:center;gap:4px;padding:4px;');
+    make('div', panel, 'font-size:13px;color:#d8e4d7;text-align:left;margin:8px 2px 5px;font-weight:700;', '所持アクセサリー');
+    const list = make('div', panel, 'display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:6px;padding:3px 0 12px;');
     const ownedIds = new Set(owned());
     const equippedIds = new Set(worn());
     const items = all();
@@ -117,12 +119,16 @@ export function createDresser({ scene, game, pc, city, look, turn, leave }) {
       make('p', list, 'margin:8px;font-size:13px;', '所持アクセサリーを確認できません。お店で購入した後、ここに表示されます。');
     } else {
       for (const item of mine) {
-        button(list, `${equippedIds.has(item.id) ? '✅ ' : ''}${item.name}`, () => toggle(item));
+        const selected = equippedIds.has(item.id);
+        const b = make('button', list, BUTTON + `width:100%;margin:0;min-height:46px;${selected ? 'background:#e4c77f;color:#24352d;border-color:#fff0bd;' : ''}`, `${selected ? '✓ ' : ''}${item.name}`);
+        b.setAttribute('aria-pressed', String(selected));
+        b.addEventListener('click', () => { toggle(item); if (open) render(); });
       }
     }
+    make('div', panel, 'font-size:13px;color:#d8e4d7;text-align:left;margin:4px 2px 5px;font-weight:700;', 'お気に入りコーデ');
     const saved = presets();
     for (let i = 0; i < 3; i++) {                                   // お気に入りコーデ
-      const row = make('div', panel, 'font-size:13px;');
+      const row = make('div', panel, 'display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px;margin:5px 0;border:1px solid #65786a;border-radius:11px;background:rgba(255,255,255,.06);font-size:14px;');
       make('span', row, '', `コーデ${i + 1}`);
       button(row, '保存', () => {
         saved[i] = worn();
