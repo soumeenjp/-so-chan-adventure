@@ -149,7 +149,7 @@ export function createSound({ game }) {
 
   // ===== 音のオン・オフ =====
   const button = document.createElement('button');
-  button.style.cssText = 'position:absolute;right:16px;top:204px;z-index:10;width:48px;height:48px;border-radius:50%;font-size:20px;';
+  button.style.cssText = 'position:absolute;right:16px;top:270px;z-index:10;width:48px;height:48px;border-radius:50%;font-size:20px;';
   button.textContent = muted ? '🔇' : '🔊';
   button.addEventListener('click', () => setVolume(muted ? 0.7 : 0));
   function setVolume(value) {
