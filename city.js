@@ -27,9 +27,14 @@ export function createCity({ scene, game, teleport, onOpen, spend, achieve }) {
   const sign = (p, text, w, x, y, z, bg = '#23394d') => {
     const c = Object.assign(document.createElement('canvas'), { width: 512, height: 96 });
     const t = c.getContext('2d');
-    t.fillStyle = bg; t.fillRect(0, 0, 512, 96);
-    t.fillStyle = '#fff'; t.font = 'bold 52px sans-serif'; t.textAlign = 'center';
-    t.fillText(text, 256, 66, 490);
+    // 駅らしい案内板: 深い青緑＋金の細枠＋読みやすい和文書体
+    t.fillStyle = '#f2eee3'; t.fillRect(0, 0, 512, 96);
+    t.fillStyle = bg; t.fillRect(7, 7, 498, 82);
+    t.strokeStyle = '#d7bd78'; t.lineWidth = 4; t.strokeRect(12, 12, 488, 72);
+    t.fillStyle = '#fffaf0'; t.textAlign = 'center'; t.textBaseline = 'middle';
+    t.font = '700 48px "Noto Sans JP", "Yu Gothic", sans-serif';
+    t.shadowColor = 'rgba(0,0,0,.35)'; t.shadowBlur = 3; t.shadowOffsetY = 2;
+    t.fillText(text, 256, 49, 470);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w * 0.19),
       new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), side: THREE.DoubleSide }));
     m.position.set(x, y, z);
