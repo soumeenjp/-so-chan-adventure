@@ -114,9 +114,14 @@ export function createTrain({ scene, game, teleport, onOpen }) {
   const plateCanvas = document.createElement('canvas');
   plateCanvas.width = 512; plateCanvas.height = 128;
   const b = plateCanvas.getContext('2d');
-  b.fillStyle = '#2f6f66'; b.fillRect(0, 0, 512, 128);
-  b.fillStyle = '#fff'; b.font = 'bold 72px sans-serif'; b.textAlign = 'center';
-  b.fillText('🚉 そうちゃん駅', 256, 90, 490);
+  // 駅名標: 白い陶板風の外枠、濃紺の面、金色の細線
+  b.fillStyle = '#f2eee3'; b.fillRect(0, 0, 512, 128);
+  b.fillStyle = '#203d59'; b.fillRect(7, 7, 498, 114);
+  b.strokeStyle = '#d8bd79'; b.lineWidth = 4; b.strokeRect(15, 15, 482, 98);
+  b.fillStyle = '#fffaf0'; b.font = '700 66px "Noto Sans JP", "Yu Gothic", sans-serif';
+  b.textAlign = 'center'; b.textBaseline = 'middle';
+  b.shadowColor = 'rgba(0,0,0,.3)'; b.shadowBlur = 3; b.shadowOffsetY = 2;
+  b.fillText('🚉 そうちゃん駅', 256, 65, 460);
   const boardMaterial = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(plateCanvas) });
   for (const [x, z, ry] of [[6.93, Z + 2.9, -Math.PI / 2], [14.5, Z + 5.3, 0]]) {
     const plate = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.1), boardMaterial);
