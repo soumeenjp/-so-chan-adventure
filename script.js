@@ -275,6 +275,14 @@ const inputBlocked = () => forest.isSurviving()
   ? forest.isActive() || worldMap.isOpen()
   : busy();
 const sound = createSound({ game });
+const volumeSlider = document.getElementById('volume-slider');
+const volumeValue = document.getElementById('volume-value');
+volumeSlider.value = String(Math.round(sound.getVolume() * 100));
+volumeValue.textContent = volumeSlider.value + '%';
+volumeSlider.addEventListener('input', () => {
+  sound.setVolume(Number(volumeSlider.value) / 100);
+  volumeValue.textContent = volumeSlider.value + '%';
+});
 const home = createHome({ scene, game, camera });
 const multi = createMulti({ scene, game, wardrobe: {
   worn: () => dresser.worn(),
