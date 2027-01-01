@@ -46,7 +46,7 @@ const shingles = (c) => {                     // かわら
 };
 
 const X0 = -19, Z0 = -17, F = 2.7;                  // 家の位置と1階分の高さ
-export const START = { x: X0 + 1.8, y: F, z: Z0 + 6.8, angle: Math.PI / 2 };  // そうちゃんの部屋
+export const START = { x: X0 + 1.8, y: F, z: Z0 + 6.8, angle: Math.PI };  // そうちゃんの部屋
 
 export function buildHouse(scene, block, surface) {
   const meshes = [];                                // カメラがめり込まないための一覧
