@@ -1067,5 +1067,5 @@ export function createPC(game, onOpen, achieve = () => {}) {
     refresh();
   };
 
-  return { outfit, setOn, dressUp, update, addKoka, addCoins, spend, takeFood, setHudVisible, setWardrobe: (f) => { wardrobe = f; }, isOpen: () => open };
+  return { items: ALL, outfit, setOn, dressUp, update, addKoka, addCoins, spend, takeFood, setHudVisible, setWardrobe: (f) => { wardrobe = f; }, isOpen: () => open };
 }
