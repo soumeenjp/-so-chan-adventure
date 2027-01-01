@@ -1041,7 +1041,6 @@ export function createPC(game, onOpen, achieve = () => {}) {
     near = null;
     if (playing && height > 2.5 && height < 3.9 && SPOTS.some((s) => distance(s) < 1.0)) near = 'pc';
     if (playing && height < 1.6 && distance(REGISTER) < 1.8) near = 'register';
-    if (playing && height > 2.4 && height < 3.9 && distance(DRESSER) < 1.1) near = 'dresser';
     touch.textContent = near === 'register' ? '🏪 レジを使う' : near === 'dresser' ? '🪞 着替える' : '💻 さわる';
     touch.style.display = near && !open ? 'block' : 'none';
   }
