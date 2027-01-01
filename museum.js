@@ -97,6 +97,26 @@ export function createMuseum({ scene, beach, game, teleport, onOpen }) {
     return { x, c, texture };
   });
 
+  let version = 0;
+  const friends = [0, 1, 2].map((row) => [0, 1, 2, 3].map((i) => {
+    const group = new THREE.Group();
+    group.visible = false;
+    hall.add(group);
+    const canvas = newCanvas();
+    const texture = picture(group, canvas, 1, 0.7, 3.3 - i * 2.2, Y + 0.6 + row * 0.85, 100.14, 0);
+    return { group, texture, c: canvas.getContext('2d') };
+  }));
+  function showFriends(lists) {
+    friends.forEach((row, r) => row.forEach((f, i) => {
+      const url = lists[r]?.[i];
+      f.group.visible = false;
+      if (typeof url !== 'string' || !url.startsWith('data:image/')) return;
+      const image = new Image();
+      image.onload = () => { f.c.drawImage(image, 0, 0, 320, 240); f.texture.needsUpdate = true; f.group.visible = true; };
+      image.src = url;
+    }));
+  }
+
   // ===== 画面 =====
   const make = (tag, parent, style, text = '') => {
     const e = document.createElement(tag);
@@ -131,6 +151,7 @@ export function createMuseum({ scene, beach, game, teleport, onOpen }) {
     target.texture.needsUpdate = true;
     saved[frame] = pad.toDataURL('image/jpeg', 0.85);
     try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch { /* 保存できない */ }
+    version++;
     close();
   });
   make('button', foot, BUTTON, 'やめる').addEventListener('click', close);
@@ -175,5 +196,5 @@ export function createMuseum({ scene, beach, game, teleport, onOpen }) {
     action.style.display = near ? 'block' : 'none';
     if (near) action.textContent = near === 'enter' ? '🏛 美術館に入る' : `🎨 ${near}枚目の絵を描く`;
   }
-  return { update, isDrawing: () => drawing };
+  return { update, isDrawing: () => drawing, showFriends, version: () => version, paintings: () => [0, 1, 2, 3].map((i) => saved[i] || null) };
 }
