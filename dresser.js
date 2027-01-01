@@ -158,7 +158,7 @@ export function createDresser({ scene, game, pc, city, look, turn, leave }) {
 
   function update(p, height, playing) {
     if (open && Math.abs(height - AT.y) > 0.5) close();             // タイトルへ戻った時など
-    near = playing && !open && Math.abs(height - AT.y) < 0.3 && Math.hypot(p.x - SPOT.x, p.z - SPOT.z) < 0.42;
+    near = playing && !open && Math.abs(height - AT.y) < 0.65 && Math.hypot(p.x - AT.x, p.z - AT.z) < 1.4;
     start.style.display = near ? 'block' : 'none';
   }
   return { update, isActive: () => open, worn };
