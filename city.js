@@ -214,6 +214,15 @@ export function createCity({ scene, game, teleport, onOpen, spend, achieve }) {
     update, dressUp,
     outfit: () => ({ owned: save.owned, on: save.on }),
     setOn: (list) => { save.on = list.filter((id) => id in WEAR); store(); refresh(); },
+    wardrobe: () => save.owned.filter((id) => WEAR[id]).map((id) => ({
+      name: WEAR[id][1],
+      on: save.on.includes(id),
+      toggle: () => {
+        save.on = save.on.includes(id) ? save.on.filter((v) => v !== id) : [...save.on, id];
+        store();
+        refresh();
+      }
+    })),
     isActive: () => open || ride !== null,
     has: (id) => id in FOODS,
     count: (id) => save.food[id] || 0,
