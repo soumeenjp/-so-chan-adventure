@@ -919,7 +919,8 @@ function animate() {
     arcade.update(delta, soChan.position, height, playing && !busy());
     city.update(delta, soChan.position, height, playing && !forest.isSurviving() && (!busy() || city.isActive()));
     tower.update(delta, soChan.position, height, playing && (!busy() || tower.isActive()));
-    dresser.update(soChan.positiontenants.update(delta, soChan.position, height, playing && !busy());
+    tenants.update(delta, soChan.position, height, playing && !busy());
+    dresser.update(soChan.position, height, playing && (!busy() || dresser.isActive()));
     dresser.update(soChan.position, height, playing && (!busy() || dresser.isActive()));
     restaurant.update(soChan.position, height, playing && !busy());
     cabinets.update(delta, soChan.position, height, playing && !busy());
