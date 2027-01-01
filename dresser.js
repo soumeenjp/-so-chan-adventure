@@ -4,7 +4,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { block, surface } from './map.js';
 
 const AT = { x: -15.34, y: 2.7, z: -8.95 };                    // 部屋の右の壁ぎわ
-const SPOT = { x: -15.95, y: 2.7, z: -8.95, angle: -Math.PI / 2 };
+const SPOT = { x: -16.45, y: 2.7, z: -8.95, angle: -Math.PI / 2 }; // 廊下ではなくドレッサーのある部屋の内側
 const KEY = 'sochan-outfits';
 const CITY_ITEMS = [
   { id: 'phones', name: 'ヘッドホン', slot: 'head' },
@@ -156,7 +156,7 @@ export function createDresser({ scene, game, pc, city, look, turn, leave }) {
 
   function update(p, height, playing) {
     if (open && Math.abs(height - AT.y) > 0.5) close();             // タイトルへ戻った時など
-    near = playing && !open && Math.abs(height - AT.y) < 0.3 && Math.hypot(p.x - SPOT.x, p.z - SPOT.z) < 0.7;
+    near = playing && !open && Math.abs(height - AT.y) < 0.3 && Math.hypot(p.x - SPOT.x, p.z - SPOT.z) < 0.42;
     start.style.display = near ? 'block' : 'none';
   }
   return { update, isActive: () => open, worn };
