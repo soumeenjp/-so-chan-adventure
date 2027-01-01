@@ -72,12 +72,19 @@ export function createDresser({ scene, game, pc, city, look, turn, leave }) {
   };
   const BUTTON = 'border:none;border-radius:10px;padding:8px 11px;margin:3px;font-size:13px;';
   const start = make('button', game, BUTTON + 'position:absolute;left:50%;bottom:170px;transform:translateX(-50%);z-index:7;display:none;white-space:nowrap;', '🪞 ドレッサーで着替える');
-  const panel = make('div', game, 'position:absolute;left:3%;right:3%;bottom:12px;max-height:40%;overflow-y:auto;z-index:13;display:none;padding:8px;border-radius:14px;background:rgba(0,0,0,.75);color:#fff;text-align:center;touch-action:pan-y;');
+  const panel = make('div', game, 'position:absolute;left:3%;right:3%;bottom:calc(12px + env(safe-area-inset-bottom, 0px));max-height:52%;overflow-y:auto;z-index:30;display:none;padding:10px;border-radius:14px;background:rgba(0,0,0,.88);color:#fff;text-align:center;touch-action:pan-y;box-sizing:border-box;');
   let open = false, near = false;
 
-  const all = () => [...pc.items, ...CITY_ITEMS];
-  const owned = () => [...pc.outfit().owned, ...city.outfit().owned];
-  const worn = () => [...pc.outfit().on, ...city.outfit().on];
+  // 所持品・装着中のIDを両方のセーブデータから集約する。
+  // 古いセーブデータで owned が欠けていても、装着中の品は所持品として扱う。
+  const all = () => [...(Array.isArray(pc.items) ? pc.items : []), ...CITY_ITEMS];
+  const pcState = () => pc.outfit?.() || { owned: [], on: [] };
+  const cityState = () => city.outfit?.() || { owned: [], on: [] };
+  const owned = () => [...new Set([
+    ...(pcState().owned || []), ...(pcState().on || []),
+    ...(cityState().owned || []), ...(cityState().on || [])
+  ])];
+  const worn = () => [...new Set([...(pcState().on || []), ...(cityState().on || [])])];
   const apply = (list) => { pc.setOn(list); city.setOn(list); };
   const presets = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } };
 
@@ -101,10 +108,18 @@ export function createDresser({ scene, game, pc, city, look, turn, leave }) {
     button(head, '🔄 回る', turn);
     button(head, 'ぜんぶ外す', () => apply([]));
     button(head, 'とじる', close);
-    const list = make('div', panel, '');
-    const mine = all().filter((i) => owned().includes(i.id));
-    if (!mine.length) make('p', list, 'margin:8px;font-size:13px;', 'アクセサリーを持っていません。お店で買ってね');
-    for (const item of mine) button(list, `${worn().includes(item.id) ? '✅ ' : ''}${item.name}`, () => toggle(item));
+    const list = make('div', panel, 'display:flex;flex-wrap:wrap;justify-content:center;gap:4px;padding:4px;');
+    const ownedIds = new Set(owned());
+    const equippedIds = new Set(worn());
+    const items = all();
+    const mine = items.filter((item) => ownedIds.has(item.id));
+    if (!mine.length) {
+      make('p', list, 'margin:8px;font-size:13px;', '所持アクセサリーを確認できません。お店で購入した後、ここに表示されます。');
+    } else {
+      for (const item of mine) {
+        button(list, `${equippedIds.has(item.id) ? '✅ ' : ''}${item.name}`, () => toggle(item));
+      }
+    }
     const saved = presets();
     for (let i = 0; i < 3; i++) {                                   // お気に入りコーデ
       const row = make('div', panel, 'font-size:13px;');
