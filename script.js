@@ -27,7 +27,7 @@ import { createParty } from './party.js';
 import { createTower } from './tower.js';
 import { createDresser } from './dresser.js';
 import { createTenants } from './tenants.js';
-import { createPark } from './park.js?v=20270102-park3';
+import { createPark } from './park.js?v=20270102-park4';
 
 // ===== 調整用 =====
 const CAT_SCALE = 0.22;                                  // そうちゃんの大きさ（現実の猫くらい）
