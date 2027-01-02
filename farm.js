@@ -417,9 +417,10 @@ export function createFarm({ scene, game, teleport, onOpen, spend, addCoins, ach
       }
     }
 
-    action.style.display = near ? 'block' : 'none';
+    // 駅の移動ボタンは train.js の共通メニューに一本化する
+    action.style.display = near && near !== 'toFarm' && near !== 'toTown' ? 'block' : 'none';
 
-    if (near) {
+    if (near && near !== 'toFarm' && near !== 'toTown') {
       action.textContent = label;
     }
   }
