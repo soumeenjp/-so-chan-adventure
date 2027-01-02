@@ -10,33 +10,72 @@ export const FEET = {
   sockPink: ['🧦', '靴下（ピンク）', 30],
   sockDots: ['🧦', '靴下（水玉模様）', 35],
 };
-const R = 0.11;                                  // 足の太さ（合わなければここを調整）
+const R = 0.11; // そうちゃんの足に合わせた基本サイズ
 
 export function buildFeet(cat, put) {
+  // 足先の位置と床の高さを、ワールド座標から猫モデルのローカル座標へ変換する。
+  // これを行わないと、猫の配置・拡大率によって靴が足からずれてしまう。
+  cat.updateMatrixWorld(true);
+  const bounds = new THREE.Box3().setFromObject(cat);
+  const floorWorld = bounds.min.y;
   const paws = [];
-  cat.traverse((o) => { if (/paw/i.test(o.name) && !/end|tip/i.test(o.name)) paws.push(o); });
-  const floor = new THREE.Box3().setFromObject(cat).min.y;
-  const tube = (r, h) => new THREE.CylinderGeometry(r, r, h, 16);
-  const toe = (r) => new THREE.SphereGeometry(r, 16, 10).scale(1, 0.7, 1.35);
+  cat.traverse((o) => {
+    if (/paw/i.test(o.name) && !/end|tip/i.test(o.name)) paws.push(o);
+  });
+
+  const tube = (r, h, segments = 20) => new THREE.CylinderGeometry(r, r, h, segments);
+  const toe = (rx, ry, rz) => new THREE.SphereGeometry(1, 20, 14).scale(rx, ry, rz);
+  const sole = new THREE.BoxGeometry(R * 2.45, 0.045, R * 3.55);
+  const lace = new THREE.BoxGeometry(R * 1.15, 0.014, 0.018);
+
   for (const paw of paws) {
-    const p = paw.getWorldPosition(new THREE.Vector3());
-    const add = (id, g, color, dx, y, dz) => put(id, paw.name, g, color, p.x + dx, floor + y, p.z + dz);
-    add('boots', tube(R * 1.1, 0.26), 0xf2c230, 0, 0.17, 0);
-    add('boots', toe(R * 1.15), 0xf2c230, 0, 0.07, 0.05);
-    add('boots', tube(R * 1.18, 0.035), 0xc79a12, 0, 0.3, 0);
-    add('sneakers', toe(R * 1.2), 0xd8433a, 0, 0.08, 0.05);
-    add('sneakers', new THREE.BoxGeometry(R * 2.4, 0.045, R * 3.4), 0xffffff, 0, 0.022, 0.05);
-    add('sneakers', new THREE.BoxGeometry(R * 1.1, 0.02, 0.09), 0xffffff, 0, 0.165, 0.08);
-    for (let k = 0; k < 5; k++) add('sockStripe', tube(R * 1.04, 0.046), k % 2 ? 0xffffff : 0x2467a8, 0, 0.04 + k * 0.046, 0);
-    add('sockPink', tube(R * 1.04, 0.23), 0xf29ac0, 0, 0.13, 0);
-    add('sockDots', tube(R * 1.04, 0.23), 0xfff6e8, 0, 0.13, 0);
+    const pawWorld = paw.getWorldPosition(new THREE.Vector3());
+    const pawLocal = cat.worldToLocal(pawWorld.clone());
+    const floorLocal = cat.worldToLocal(
+      new THREE.Vector3(pawWorld.x, floorWorld, pawWorld.z)
+    ).y;
+    const x = pawLocal.x;
+    const z = pawLocal.z;
+    const add = (id, geometry, color, dx, y, dz, extra = {}) => {
+      put(id, paw.name, geometry, color, x + dx, floorLocal + y, z + dz, extra);
+    };
+
+    // 長靴：筒・履き口・つま先を一体感のある黄色で構成
+    add('boots', tube(R * 1.02, 0.235), 0xf2c230, 0, 0.165, 0);
+    add('boots', toe(R * 1.12, R * 0.72, R * 1.48), 0xf2c230, 0, 0.075, R * 0.28);
+    add('boots', tube(R * 1.13, 0.035), 0xc58e12, 0, 0.292, 0);
+    add('boots', tube(R * 1.04, 0.025), 0xffdf69, 0, 0.275, 0);
+
+    // スニーカー：白いソール、赤いアッパー、白い靴ひも
+    add('sneakers', sole, 0xf8f6ee, 0, 0.025, R * 0.2);
+    add('sneakers', toe(R * 1.12, R * 0.72, R * 1.42), 0xd8433a, 0, 0.085, R * 0.28);
+    add('sneakers', tube(R * 0.94, 0.115), 0xd8433a, 0, 0.105, -R * 0.08);
+    add('sneakers', lace, 0xffffff, 0, 0.153, R * 0.08);
+    add('sneakers', lace, 0xffffff, 0, 0.17, R * 0.22);
+    add('sneakers', lace, 0xffffff, 0, 0.187, R * 0.36);
+
+    // 縞模様の靴下：足首に沿う筒と、交互のカラーライン
+    add('sockStripe', tube(R * 0.91, 0.205), 0x2467a8, 0, 0.145, 0);
+    for (let k = 0; k < 4; k++) {
+      add('sockStripe', tube(R * 0.925, 0.022), k % 2 ? 0xffffff : 0x4f91d0,
+        0, 0.075 + k * 0.047, 0);
+    }
+    add('sockStripe', tube(R * 0.96, 0.025), 0xffffff, 0, 0.252, 0);
+
+    // ピンクの靴下：やわらかいピンクと折り返し口
+    add('sockPink', tube(R * 0.94, 0.22), 0xf29ac0, 0, 0.15, 0);
+    add('sockPink', tube(R * 1.01, 0.035), 0xffc5dc, 0, 0.275, 0);
+
+    // 水玉模様の靴下：クリーム色の生地に赤い水玉
+    add('sockDots', tube(R * 0.94, 0.22), 0xfff6e8, 0, 0.15, 0);
+    add('sockDots', tube(R * 1.01, 0.035), 0xe9d9bd, 0, 0.275, 0);
     for (let k = 0; k < 10; k++) {
-      const a = k * 1.9;
-      add('sockDots', new THREE.SphereGeometry(0.022, 8, 6), 0xd8433a, Math.sin(a) * R * 1.04, 0.05 + (k % 4) * 0.055, Math.cos(a) * R * 1.04);
+      const a = k * Math.PI * 2 / 10;
+      add('sockDots', new THREE.SphereGeometry(0.018, 10, 8), 0xd8433a,
+        Math.sin(a) * R * 0.95, 0.075 + (k % 4) * 0.052, Math.cos(a) * R * 0.95);
     }
   }
 }
-
 // ===== テナント =====
 const M = 120, F = M + 2.6;                      // モールの床と2階
 const SPOTS = [
