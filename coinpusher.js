@@ -71,11 +71,11 @@ export function createCoinPusher({ scene, game, pc, onOpen }) {
   // プッシャー板と、選択位置を示す光るガイド
   const pusher = box(field, 2.12, .15, .18, mats.white, 0, .17, -.2);
   box(field, .48, .035, .5, mats.gold, 0, .13, -.57);
-  const marker = new THREE.Mesh(new THREE.BoxGeometry(.045, .025, .42),
+  const marker = new THREE.Mesh(new THREE.BoxGeometry(.28, .025, .28),
     new THREE.MeshBasicMaterial({ color: 0x5ce8ff, transparent: true, opacity: .95 }));
   marker.position.set(0, .19, -.57); field.add(marker);
   const markerLight = new THREE.PointLight(0x45dcff, 1.2, 1.2);
-  markerLight.position.set(0, .48, -.55); field.add(markerLight);
+  markerLight.position.set(0, .48, -.57); field.add(markerLight);
 
   // コインの個別剛体データ
   const coinGeo = new THREE.CylinderGeometry(COIN_R, COIN_R, COIN_H, 32);
@@ -127,19 +127,47 @@ export function createCoinPusher({ scene, game, pc, onOpen }) {
   const close = makeEl('button', controls, 'border:1px solid #8da6c9;border-radius:9px;padding:6px 10px;background:#263b5d;color:white;font-weight:700;font-size:11px;', '終了');
   makeEl('p', panel, 'font-size:9px;color:#b9c8df;margin:3px 0 0;', '🔴 赤いボールでJP！');
 
-  let open = false, near = false, elapsed = 0, inserted = 0, won = 0, laneX = 0;
+  let open = false, near = false, elapsed = 0, inserted = 0, won = 0, laneX = 0, laneZ = -.57;
   const laneValue = () => Number(range.value) / 100 * .92;
+  function updateMarker() {
+    marker.position.set(laneX, .19, laneZ);
+    markerLight.position.set(laneX, .48, laneZ);
+  }
   function updateLane() {
-    laneX = laneValue(); marker.position.x = laneX;
+    laneX = laneValue(); updateMarker();
     positionText.textContent = laneX < -.25 ? '左側に投入' : laneX > .25 ? '右側に投入' : '中央に投入';
   }
   range.addEventListener('input', updateLane);
   updateLane();
 
+  // 盤面を直接タップした位置へ投入ポイントを移動し、そのままコインを落とす。
+  const dropRaycaster = new THREE.Raycaster();
+  const dropNdc = new THREE.Vector2();
+  const dropPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -(MACHINE.y + .47));
+  const dropPoint = new THREE.Vector3();
+  function tapField(e) {
+    if (!open || !camera || overlay.contains(e.target)) return;
+    const rect = game.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    dropNdc.set(((e.clientX - rect.left) / rect.width) * 2 - 1,
+      -((e.clientY - rect.top) / rect.height) * 2 + 1);
+    dropRaycaster.setFromCamera(dropNdc, camera);
+    if (!dropRaycaster.ray.intersectPlane(dropPlane, dropPoint)) return;
+    const local = field.worldToLocal(dropPoint.clone());
+    if (local.x < -1.08 || local.x > 1.08 || local.z < -.68 || local.z > .62) return;
+    laneX = clamp(local.x, -.98, .98);
+    laneZ = clamp(local.z, -.58, .52);
+    range.value = String(Math.round(laneX / .92 * 100));
+    updateMarker();
+    positionText.textContent = '選択した場所から投入';
+    launch();
+  }
+  game.addEventListener('pointerdown', tapField);
+
   function launch() {
     if (!pc.spend(COST)) { status.textContent = 'コインが足りないよ。1枚必要だよ。'; return; }
     inserted++;
-    const c = makeCoin(laneX, -.58, .29, { vz: .08, vy: 1.15 });
+    const c = makeCoin(laneX, laneZ, .29, { vz: .08, vy: 1.15 });
     c.vx = (Math.random() - .5) * .08;
     status.textContent = '投入！ 選んだ位置からコインが落ちていくよ。';
     meter.textContent = '投入 ' + inserted + '枚　獲得 ' + won + '枚';
@@ -152,9 +180,9 @@ export function createCoinPusher({ scene, game, pc, onOpen }) {
     rouletteCanvas.style.display = 'block';
     const t = Math.min(1, roulette.time / 3);
     const ease = 1 - Math.pow(1 - t, 3);
-    const step = Math.PI * 2 / 10;
+    const step = Math.PI * 2 / 5;
     const rotation = ease * (Math.PI * 12 - roulette.result * step);
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 5; i++) {
       const a = rotation + i * step - Math.PI / 2;
       ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, radius, a, a + step); ctx.closePath();
       ctx.fillStyle = i === 0 ? '#ffd84f' : i % 2 ? '#3f78b5' : '#d9468a'; ctx.fill();
@@ -168,7 +196,7 @@ export function createCoinPusher({ scene, game, pc, onOpen }) {
     if (c.paid) return;
     c.paid = true;
     if (c.ball) {
-      if (!roulette) roulette = { time: 0, result: Math.floor(Math.random() * 10), paid: false };
+      if (!roulette) roulette = { time: 0, result: Math.floor(Math.random() * 5), paid: false };
       status.textContent = '🔴 赤いボールが落下！ JPルーレット開始！';
       return;
     }
@@ -177,10 +205,15 @@ export function createCoinPusher({ scene, game, pc, onOpen }) {
     meter.textContent = '投入 ' + inserted + '枚　獲得 ' + won + '枚';
   }
   drop.addEventListener('click', launch);
-  close.addEventListener('click', () => { open = false; overlay.style.display = 'none'; });
+  close.addEventListener('click', () => { open = false; overlay.style.display = 'none'; if (camera) camera.up.set(0, 1, 0); });
   function begin() {
     if (!near || open) return;
     open = true; onOpen?.(); overlay.style.display = 'block';
+    if (camera) {
+      camera.up.set(0, 0, -1);
+      camera.position.set(MACHINE.x, MACHINE.y + 4.8, MACHINE.z);
+      camera.lookAt(MACHINE.x, MACHINE.y + .47, MACHINE.z);
+    }
     meter.textContent = '投入 ' + inserted + '枚　獲得 ' + won + '枚';
   }
 
