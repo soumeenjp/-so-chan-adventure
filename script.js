@@ -17,7 +17,7 @@ import { createShops } from './shops.js';
 import { createCabinets } from './cabinets.js';
 import { createIsland } from './island.js?v=20270102-mine1';
 import { createMulti } from './multi.js';
-import { createWorldMap } from './worldmap.js';
+import { createWorldMap } from './worldmap.js?v=20270102-fasttravel1';
 import { createFarm } from './farm.js?v=20270102-mine1';
 import { createNPC } from './npc.js';
 import { createRestaurant } from './restaurant.js';
