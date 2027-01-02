@@ -349,7 +349,7 @@ export function createTrain({ scene, game, teleport, onOpen }) {
         moved = true;
         teleport(ride === FOREST
           ? { x: FOREST.x, y: FOREST.y, z: FOREST.z, angle: 0 }
-          : { x: ride.x, y: ride.y, z: ride.z + 4.5, angle: 0 });
+          : { x: ride.x, y: ride.y ?? 0.3, z: ride.z + 4.5, angle: 0 });
       }
       if (timer > 2.2) {
         const destination = ride;
