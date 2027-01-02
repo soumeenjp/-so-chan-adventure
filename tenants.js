@@ -28,21 +28,42 @@ export function buildFeet(cat, put) {
   const tube = (r, h) => new THREE.CylinderGeometry(r, r, h, 24);
   const ellipsoid = (x, y, z) => new THREE.SphereGeometry(1, 24, 16).scale(x, y, z);
 
+  // モデル全体の寸法をローカル座標で取得。paw配下にメッシュがない場合の代替寸法にも使う。
+  const wholeWorldBox = new THREE.Box3().setFromObject(cat);
+  const wholeCorners = [];
+  for (const x of [wholeWorldBox.min.x, wholeWorldBox.max.x])
+    for (const y of [wholeWorldBox.min.y, wholeWorldBox.max.y])
+      for (const z of [wholeWorldBox.min.z, wholeWorldBox.max.z])
+        wholeCorners.push(cat.worldToLocal(new THREE.Vector3(x, y, z)));
+  const wholeBox = new THREE.Box3().setFromPoints(wholeCorners);
+  const wholeSize = wholeBox.getSize(new THREE.Vector3());
+
   for (const paw of paws) {
     paw.updateWorldMatrix(true, true);
     const worldBox = new THREE.Box3().setFromObject(paw);
+    let footBox;
+
     if (worldBox.isEmpty()) {
-      console.warn('[FEET] 足メッシュが見つかりません:', paw.name);
-      continue;
+      // pawがボーンのみのモデルでも、ボーン位置を使って装備を必ず生成する。
+      const p = cat.worldToLocal(paw.getWorldPosition(new THREE.Vector3()));
+      const sx = Math.max(wholeSize.x * 0.055, 0.055);
+      const sy = Math.max(wholeSize.y * 0.035, 0.045);
+      const sz = Math.max(wholeSize.z * 0.060, 0.065);
+      const c = new THREE.Vector3(p.x, p.y - sy * 0.35, p.z);
+      footBox = new THREE.Box3(
+        new THREE.Vector3(c.x - sx, c.y - sy, c.z - sz),
+        new THREE.Vector3(c.x + sx, c.y + sy, c.z + sz)
+      );
+    } else {
+      // ワールド境界の8頂点を猫モデルのローカル座標へ変換。
+      const points = [];
+      for (const x of [worldBox.min.x, worldBox.max.x])
+        for (const y of [worldBox.min.y, worldBox.max.y])
+          for (const z of [worldBox.min.z, worldBox.max.z])
+            points.push(cat.worldToLocal(new THREE.Vector3(x, y, z)));
+      footBox = new THREE.Box3().setFromPoints(points);
     }
 
-    // ワールド境界の8頂点を猫モデルのローカル座標へ変換。
-    const points = [];
-    for (const x of [worldBox.min.x, worldBox.max.x])
-      for (const y of [worldBox.min.y, worldBox.max.y])
-        for (const z of [worldBox.min.z, worldBox.max.z])
-          points.push(cat.worldToLocal(new THREE.Vector3(x, y, z)));
-    const footBox = new THREE.Box3().setFromPoints(points);
     const size = footBox.getSize(new THREE.Vector3());
     const center = footBox.getCenter(new THREE.Vector3());
 
