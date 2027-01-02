@@ -286,8 +286,8 @@ export function createTrain({ scene, game, teleport, onOpen }) {
     parent.appendChild(e);
     return e;
   };
-  const panel = make('div', 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:20;display:none;width:min(92vw,440px);max-height:min(82vh,620px);overflow-y:auto;padding:16px;border:2px solid #d8bd79;border-radius:20px;background:linear-gradient(145deg,rgba(31,55,76,.97),rgba(15,31,47,.97));box-shadow:0 12px 35px rgba(0,0,0,.42);color:#fffaf0;text-align:left;');
-  const menuBackdrop = make('div', 'position:absolute;inset:0;z-index:19;display:none;background:rgba(0,0,0,.48);');
+  const panel = make('div', 'position:fixed;left:50%;top:50%;bottom:auto;transform:translate(-50%,-50%);z-index:1200;display:none;width:min(92vw,440px);max-height:78dvh;overflow-y:auto;padding:16px;border:2px solid #d8bd79;border-radius:20px;background:linear-gradient(145deg,rgba(31,55,76,.97),rgba(15,31,47,.97));box-shadow:0 12px 35px rgba(0,0,0,.42);color:#fffaf0;text-align:left;');
+  const menuBackdrop = make('div', 'position:fixed;inset:0;z-index:1199;display:none;background:rgba(0,0,0,.48);');
   const openMenuButton = make('button', 'position:absolute;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:8;display:none;padding:12px 20px;border:2px solid #d8bd79;border-radius:14px;background:linear-gradient(110deg,#315c73,#203d59);color:#fffaf0;font-size:15px;font-weight:800;box-shadow:0 5px 18px rgba(0,0,0,.3);white-space:nowrap;');
   openMenuButton.textContent = '🚉 ほかの街へ行く';
 
@@ -318,8 +318,8 @@ export function createTrain({ scene, game, teleport, onOpen }) {
   const cityRoute = routeButton('🏙️', '都市ステージ', '高層ビルと駅前の街並み', 'linear-gradient(110deg,#617f9b,#344e68)', () => board(CITY));
   const returnRoute = routeButton('🚉', 'そうちゃん駅', '最初の街へ戻る', 'linear-gradient(110deg,#477b91,#294c68)', () => board(TOWN));
   function closeMenuPanel() { panel.style.display = 'none'; menuBackdrop.style.display = 'none'; }
-  function openMenuPanel() {
-    if (!near || ride) return;
+  function openMenuPanel(force = false) {
+    if ((!near && !force) || ride) return;
     onOpen();
     panel.style.display = 'block';
     menuBackdrop.style.display = 'block';
@@ -327,6 +327,20 @@ export function createTrain({ scene, game, teleport, onOpen }) {
   closeMenu.addEventListener('click', closeMenuPanel);
   menuBackdrop.addEventListener('click', closeMenuPanel);
   openMenuButton.addEventListener('click', openMenuPanel);
+  // city.js の「ほかの街へ行く」ボタンからも同じ行き先選択画面を開く
+  window.addEventListener('sochan-open-train-menu', (event) => {
+    if (ride) return;
+    const requested = event.detail?.station;
+    near = requested === 'sea' ? SEA : requested === 'rural' ? RURAL : requested === 'city' ? CITY : TOWN;
+    title.textContent = near.name;
+    subtitle.textContent = '行き先を選んで電車に乗ろう。';
+    seaRoute.style.display = near === SEA ? 'none' : 'flex';
+    forestRoute.style.display = 'flex';
+    ruralRoute.style.display = near === RURAL ? 'none' : 'flex';
+    cityRoute.style.display = near === CITY ? 'none' : 'flex';
+    returnRoute.style.display = near === TOWN ? 'none' : 'flex';
+    openMenuPanel(true);
+  });
 
   const fade = make('div', 'position:absolute;inset:0;z-index:12;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:radial-gradient(ellipse at center,#31556b 0%,#142b3a 72%);color:#fffaf0;text-align:center;padding:24px;');
   const travelIcon = make('div', 'font-size:clamp(48px,13vw,76px);filter:drop-shadow(0 5px 10px rgba(0,0,0,.35));', fade);
