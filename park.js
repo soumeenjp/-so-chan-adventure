@@ -28,9 +28,10 @@ export function createPark({ scene, game, spend, addCoins, onOpen }) {
   const rod = (r, h, c, x, y, z, p) => add(new THREE.CylinderGeometry(r, r, h, 12), c, x, y, z, p);
   const COLORS = [0xe0433a, 0xf2c230, 0x3f78b5, 0x4f9a63, 0xf29ac0, 0x7b5aa6];
 
-  box(34, 0.1, 34, 0x8fb56a, 0, -0.05, 0);
-  surface(0, 0, 34, 34, Y, Y, false, Y - 0.2);
-  for (const [x, z, w, d] of [[-16.5, 0, 0.3, 33], [16.5, 0, 0.3, 33], [0, -16.5, 33, 0.3], [0, 16.5, 33, 0.3]]) {
+  // 園内を従来より広い54×54に拡張
+  box(54, 0.1, 54, 0x8fb56a, 0, -0.05, 0);
+  surface(0, 0, 54, 54, Y, Y, false, Y - 0.2);
+  for (const [x, z, w, d] of [[-26.5, 0, 0.3, 53], [26.5, 0, 0.3, 53], [0, -26.5, 53, 0.3], [0, 26.5, 53, 0.3]]) {
     box(w, 0.7, d, 0xfbf8f1, x, 0.35, z);
     block(x, z, w, d, false, Y - 1, Y + 6);
   }
@@ -41,6 +42,53 @@ export function createPark({ scene, game, spend, addCoins, onOpen }) {
     box(3.72, 0.22, 1.42, 0x2f9e8f, i * 3.9, 0.7, 8);
   }
   block(0, 8, 19.5, 1.5, false, Y - 1, Y + 6);
+
+  // 遊園地駅：ホーム屋根・柱・駅名標・降車口
+  box(24, 0.28, 5.8, 0x344f64, 0, 4.0, 8.8);
+  box(24.3, 0.16, 6.1, 0xd9c79c, 0, 4.18, 8.8);
+  for (const x of [-11, -7, 7, 11]) {
+    for (const z of [6.3, 11.3]) {
+      box(0.22, 3.7, 0.22, 0x526879, x, 2.0, z);
+      box(0.42, 0.12, 0.42, 0xe7c77f, x, 3.88, z);
+    }
+  }
+  // ホームの黄色い点字ブロックと乗降位置表示
+  box(21, 0.045, 0.34, 0xf3c84d, 0, 0.34, 10.65);
+  for (let x = -9.5; x <= 9.5; x += 0.55) {
+    box(0.22, 0.025, 0.12, 0xffe28a, x, 0.375, 10.65);
+  }
+  // ホームから改札へ続く明るい出口通路
+  box(5.2, 0.07, 11.5, 0xd8c7a8, 0, 0.045, 16.1);
+  for (let z = 11.2; z <= 21.1; z += 1.25) {
+    box(4.7, 0.025, 0.08, 0xb7a487, 0, 0.09, z);
+  }
+  // 降車口の矢印サイン（両側）
+  const exitMat = new THREE.MeshStandardMaterial({ color: 0x1f8d75, emissive: 0x0c3d32, emissiveIntensity: 0.35 });
+  for (const x of [-2.0, 2.0]) {
+    const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.85, 3), exitMat);
+    arrow.position.set(x, Y + 0.16, 13.1);
+    arrow.rotation.x = Math.PI;
+    stage.add(arrow);
+  }
+  // 改札ゲートと案内看板
+  for (const x of [-3.0, 3.0]) {
+    box(0.28, 1.35, 0.28, 0x496477, x, 0.68, 19.8);
+    box(0.42, 0.12, 0.42, 0xf2d58d, x, 1.4, 19.8);
+    box(1.35, 0.08, 0.16, 0xd8bd79, x / 2, 1.1, 19.8);
+  }
+  const stationCanvas = document.createElement('canvas');
+  stationCanvas.width = 512; stationCanvas.height = 128;
+  const stationCtx = stationCanvas.getContext('2d');
+  stationCtx.fillStyle = '#203d59'; stationCtx.fillRect(0, 0, 512, 128);
+  stationCtx.strokeStyle = '#e4c987'; stationCtx.lineWidth = 8; stationCtx.strokeRect(8, 8, 496, 112);
+  stationCtx.fillStyle = '#fffaf0'; stationCtx.font = 'bold 64px sans-serif';
+  stationCtx.textAlign = 'center'; stationCtx.textBaseline = 'middle';
+  stationCtx.fillText('遊 園 地 駅', 256, 64);
+  const stationSign = new THREE.Mesh(new THREE.PlaneGeometry(5.8, 1.45),
+    new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(stationCanvas), side: THREE.DoubleSide }));
+  stationSign.position.set(0, Y + 3.25, 5.75);
+  stage.add(stationSign);
+
   // チケット売り場
   const BOOTH = [4, 5];
   box(1.6, 1.2, 0.9, 0xe0433a, 4, 0.6, 5);
@@ -157,6 +205,64 @@ export function createPark({ scene, game, spend, addCoins, onOpen }) {
   box(2.05, 0.16, 1.25, 0x8f302b, 4, 1.35, 5);
   box(0.9, 0.55, 0.08, 0x9bd3dc, 4, 0.8, 4.52);
   box(1.2, 0.12, 0.35, 0xf4d58a, 4, 1.05, 4.35);
+  // 各アトラクションの入口を色分けし、看板と床の誘導マークで明示
+  const rideSigns = [
+    { id: 'wheel', x: -12.0, z: -7.5, label: '観覧車', color: '#2877b9', code: 'WHEEL' },
+    { id: 'merry', x: 12.0, z: -5.5, label: 'メリーゴーランド', color: '#a94c83', code: 'MERRY-GO-ROUND' },
+    { id: 'coaster', x: 13.0, z: 3.0, label: 'ジェットコースター', color: '#bd493d', code: 'ROLLER COASTER' },
+    { id: 'kart', x: -10.8, z: 7.4, label: 'ゴーカート', color: '#b17a20', code: 'GO-KART' },
+  ];
+  for (const r of rideSigns) {
+    const marker = new THREE.Mesh(new THREE.CircleGeometry(1.05, 32),
+      new THREE.MeshStandardMaterial({ color: r.color, roughness: 0.55, emissive: new THREE.Color(r.color), emissiveIntensity: 0.12 }));
+    marker.rotation.x = -Math.PI / 2;
+    marker.position.set(r.x, Y + 0.075, r.z);
+    stage.add(marker);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(1.08, 0.07, 8, 40),
+      new THREE.MeshStandardMaterial({ color: 0xffe49a, emissive: 0x8a5a16, emissiveIntensity: 0.25 }));
+    rim.rotation.x = -Math.PI / 2;
+    rim.position.set(r.x, Y + 0.09, r.z);
+    stage.add(rim);
+    const canvas = document.createElement('canvas');
+    canvas.width = 512; canvas.height = 128;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = r.color; ctx.fillRect(0, 0, 512, 128);
+    ctx.strokeStyle = '#fff2c7'; ctx.lineWidth = 8; ctx.strokeRect(6, 6, 500, 116);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 44px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(r.label, 256, 64, 470);
+    const board = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 0.75),
+      new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(canvas), side: THREE.DoubleSide }));
+    board.position.set(r.x, Y + 2.25, r.z + 1.35);
+    stage.add(board);
+    // 入場ゲートの左右のポール。中央は通り抜けられる。
+    for (const side of [-1, 1]) {
+      rod(0.07, 1.05, 0xf1d18a, r.x + side * 1.05, 0.52, r.z + 1.1);
+      rod(0.16, 0.1, 0x9c4b3d, r.x + side * 1.05, 1.08, r.z + 1.1);
+    }
+    const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.48, 3),
+      new THREE.MeshStandardMaterial({ color: 0xffe28a, emissive: 0x8a5a16, emissiveIntensity: 0.3 }));
+    arrow.position.set(r.x, Y + 0.18, r.z + 0.7);
+    arrow.rotation.x = Math.PI;
+    stage.add(arrow);
+  }
+
+  // 拡張エリア：広場・植栽・休憩スペース
+  box(14, 0.06, 5, 0xd8c7a8, 0, 23, 0);
+  for (const x of [-21, 21]) {
+    box(5, 0.08, 18, 0xd8c7a8, x, 0.02, 0);
+    for (const z of [-8, 0, 8]) {
+      box(2.2, 0.35, 1.6, 0x8b6245, x, 0.18, z);
+      const bush = add(new THREE.SphereGeometry(0.85, 12, 10), 0x4e8b50, x, 0.8, z);
+      bush.scale.set(1.2, 0.8, 1);
+    }
+  }
+  // 北側のフォトスポットと花壇
+  box(10, 0.08, 4, 0xd8c7a8, 0, 0.02, -23);
+  for (const x of [-4, 4]) {
+    rod(0.12, 2.4, 0x795137, x, 1.2, -23);
+    const flower = add(new THREE.SphereGeometry(0.75, 12, 10), x < 0 ? 0xe57b9d : 0xf0c64e, x, 2.55, -23);
+  }
+
   // アトラクション待機列のポールとロープ
   const queue = (points) => {
     for (let i = 0; i < points.length; i++) {
@@ -174,6 +280,8 @@ export function createPark({ scene, game, spend, addCoins, onOpen }) {
   queue([[-13, -6], [-13, -4], [-11, -4], [-11, -6]]);
   queue([[7, -2], [7, 0], [9, 0], [9, -2]]);
   queue([[12, 7], [14, 7], [14, 9], [12, 9]]);
+  // ゴーカート乗り場の待機列も追加
+  queue([[-11, 9], [-11, 11], [-9, 11], [-9, 9]]);
   // コースターを複線レールにして支柱を補強
   for (const offset of [-0.22, 0.22]) {
     const railPoints = curve.getPoints(100).map(p => new THREE.Vector3(p.x + offset, p.y, p.z));
