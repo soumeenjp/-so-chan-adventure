@@ -11,7 +11,7 @@ import { createAchievements } from './achievements.js';
 import { createArcade } from './arcade.js';
 import { createCoinPusher } from './coinpusher.js';
 import { createHome } from './home.js';
-import { createTrain } from './train.js?v=20270102-10';
+import { createTrain } from './train.js?v=20270102-11';
 import { createSound } from './sound.js';
 import { createShops } from './shops.js';
 import { createCabinets } from './cabinets.js';
@@ -27,7 +27,7 @@ import { createParty } from './party.js';
 import { createTower } from './tower.js';
 import { createDresser } from './dresser.js';
 import { createTenants } from './tenants.js';
-import { createPark } from './park.js?v=20270102-park8';
+import { createPark } from './park.js?v=20270102-park9';
 
 // ===== 調整用 =====
 const CAT_SCALE = 0.22;                                  // そうちゃんの大きさ（現実の猫くらい）
