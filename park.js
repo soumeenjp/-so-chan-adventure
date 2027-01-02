@@ -90,6 +90,105 @@ export function createPark({ scene, game, spend, addCoins, onOpen }) {
     box(0.25, 0.15, 0.25, i % 2 ? 0xe0433a : 0xfbf8f1, p.x, 0.08, p.z);
   }
   const kart = box(0.6, 0.25, 0.6, 0xf2c230, -3, 0.2, 3);
+  // ===== テーマパークの景観・施設ディテール =====
+  // 入園ゲートとメインストリート
+  box(1.1, 4.2, 1.1, 0xd8b77a, -7.5, 2.1, 15);
+  box(1.1, 4.2, 1.1, 0xd8b77a, 7.5, 2.1, 15);
+  box(17, 0.65, 1.1, 0x9b3f35, 0, 4.35, 15);
+  box(15.8, 0.18, 0.22, 0xf4d58a, 0, 4.05, 14.4);
+  // ゲート上の飾り
+  for (let i = -3; i <= 3; i++) {
+    const star = add(new THREE.OctahedronGeometry(0.28), 0xffdf79, i * 1.7, 4.9, 14.35);
+    star.rotation.y = Math.PI / 4;
+  }
+  // ゲート前から中央へ続く石畳
+  box(5.2, 0.08, 13, 0xd8c7a8, 0, 0.015, 7.5);
+  for (let z = 2; z < 14; z += 1.15) {
+    for (let x = -1.8; x <= 1.8; x += 1.2) {
+      box(1.05, 0.025, 1.0, (Math.round(z + x) % 2) ? 0xe9dcc5 : 0xcbb99a, x, 0.07, z);
+    }
+  }
+  // 園内の案内柱
+  const sign = (x, z, color = 0x315f78) => {
+    rod(0.09, 1.7, 0x66513b, x, 0.85, z);
+    box(1.25, 0.65, 0.12, color, x, 1.65, z);
+    box(1.05, 0.07, 0.035, 0xf5df9b, x, 1.65, z - 0.08);
+  };
+  sign(-3.8, 1.5);
+  sign(3.8, 1.5, 0x8b4d68);
+  // 花壇・低木
+  const shrub = (x, z, scale = 1) => {
+    box(1.8 * scale, 0.35, 1.1 * scale, 0x8b6245, x, 0.18, z);
+    const bush = add(new THREE.SphereGeometry(0.48 * scale, 12, 10), 0x4e8b50, x, 0.62 * scale, z);
+    bush.scale.set(1.5, 0.8, 1);
+    for (let i = 0; i < 5; i++) {
+      const flower = add(new THREE.SphereGeometry(0.11 * scale, 8, 6),
+        COLORS[i], x + (Math.random() - 0.5) * 1.1 * scale,
+        0.9 * scale, z + (Math.random() - 0.5) * 0.6 * scale);
+    }
+  };
+  for (const p of [[-15, -13], [-15, 13], [15, -13], [15, 13], [-2.8, -2], [2.8, -2]]) shrub(p[0], p[1], 0.85);
+  // 木とベンチ
+  const tree = (x, z) => {
+    rod(0.22, 2.2, 0x795137, x, 1.1, z);
+    const crown = add(new THREE.SphereGeometry(1.15, 12, 10), 0x39784b, x, 2.65, z);
+    crown.scale.set(1, 1.15, 0.9);
+  };
+  for (const p of [[-15, -5], [15, 5], [-15, 5], [15, -5]]) tree(p[0], p[1]);
+  const bench = (x, z, angle = 0) => {
+    const g = new THREE.Group();
+    g.position.set(x, Y, z); g.rotation.y = angle; stage.add(g);
+    box(1.7, 0.13, 0.48, 0x9a6744, 0, 0.55, 0, g);
+    box(1.7, 0.65, 0.13, 0x9a6744, 0, 0.9, -0.18, g);
+    for (const dx of [-0.65, 0.65]) rod(0.06, 0.55, 0x55585a, dx, 0.28, 0, g);
+  };
+  bench(-4.8, 5.5, Math.PI / 2);
+  bench(4.8, 5.5, -Math.PI / 2);
+  // レトロな園内街灯（発光するランタン付き）
+  const lamp = (x, z) => {
+    rod(0.07, 2.7, 0x454b50, x, 1.35, z);
+    box(0.58, 0.12, 0.58, 0x454b50, x, 2.75, z);
+    const glow = new THREE.MeshStandardMaterial({ color: 0xffe6a0, emissive: 0xffb83d, emissiveIntensity: 1.3 });
+    const light = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), glow);
+    light.position.set(x, Y + 2.48, z); stage.add(light);
+  };
+  for (const p of [[-6, 12], [6, 12], [-5, 0], [5, 0], [-15, 0], [15, 0], [0, -15]]) lamp(p[0], p[1]);
+  // チケット売り場の屋根・窓口・ひさし
+  box(2.05, 0.16, 1.25, 0x8f302b, 4, 1.35, 5);
+  box(0.9, 0.55, 0.08, 0x9bd3dc, 4, 0.8, 4.52);
+  box(1.2, 0.12, 0.35, 0xf4d58a, 4, 1.05, 4.35);
+  // アトラクション待機列のポールとロープ
+  const queue = (points) => {
+    for (let i = 0; i < points.length; i++) {
+      const [x, z] = points[i];
+      rod(0.055, 0.8, 0xc6a45e, x, 0.4, z);
+      rod(0.13, 0.08, 0xf2d58d, x, 0.82, z);
+      if (i > 0) {
+        const [px, pz] = points[i - 1];
+        const rope = add(new THREE.CylinderGeometry(0.025, 0.025, Math.hypot(x-px,z-pz), 6), 0x9d3434,
+          (x+px)/2, 0.67, (z+pz)/2);
+        rope.rotation.z = Math.atan2(x-px, Math.abs(z-pz));
+      }
+    }
+  };
+  queue([[-13, -6], [-13, -4], [-11, -4], [-11, -6]]);
+  queue([[7, -2], [7, 0], [9, 0], [9, -2]]);
+  queue([[12, 7], [14, 7], [14, 9], [12, 9]]);
+  // コースターを複線レールにして支柱を補強
+  for (const offset of [-0.22, 0.22]) {
+    const railPoints = curve.getPoints(100).map(p => new THREE.Vector3(p.x + offset, p.y, p.z));
+    const railCurve = new THREE.CatmullRomCurve3(railPoints, true);
+    add(new THREE.TubeGeometry(railCurve, 200, 0.075, 6, true), 0x9ba7ae, 0, -Y, 0);
+  }
+  // ゴーカートコースの舗装と縁石
+  const trackBase = add(new THREE.RingGeometry(0.72, 1, 64), 0x45494d, -8, 0.22, 3);
+  trackBase.scale.set(5.7, 3.5, 1);
+  for (let i = 0; i < 40; i++) {
+    const a = i * Math.PI / 20;
+    const p = track(a, 1.2);
+    box(0.34, 0.22, 0.34, i % 2 ? 0xf5f1e8 : 0xd94339, p.x, 0.12, p.z);
+  }
+
   const items = [...Array(12).keys()].map((i) => {
     const cone = i % 3 === 2, lane = i % 2 ? 0.45 : -0.45, a = (i + 1) * Math.PI / 6;
     const p = track(a, lane);
