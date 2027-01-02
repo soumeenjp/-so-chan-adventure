@@ -24,7 +24,7 @@ const STAGES = {
   cave: { name: '洞窟', bounds: [-7, 98, 7, 114], bg: '#222', r: [['#55483c', -4.95, 100, 4.95, 112.1]],
     spots: [['☀', '入口', -4.4, 100.55]] },
 };
-const stageOf = (p, height) => height > 150 ? 'tower' : height > 115 ? 'mall' : height > 95 ? 'city' : height > 75 ? 'forest' : height > 50 ? 'farm' : height > 30 ? 'museum' : height > 15 ? 'cave' : p.z <= 90 ? 'town' : p.x > 6 ? 'beach' : p.x < -8 ? 'island' : 'sewer';
+const stageOf = (p, height) => height > 160 && height < 180 ? 'park' : height > 150 ? 'tower' : height > 115 ? 'mall' : height > 95 ? 'city' : height > 75 ? 'forest' : height > 50 ? 'farm' : height > 30 ? 'museum' : height > 15 ? 'cave' : p.z <= 90 ? 'town' : p.x > 6 ? 'beach' : p.x < -8 ? 'island' : 'sewer';
 // 別のステージへ行くときに、まず向かう場所
 const VIA = { town: { farm: 'そうちゃん駅', beach: 'そうちゃん駅', island: 'そうちゃん駅', forest: 'そうちゃん駅' }, beach: { farm: 'うみべ駅', town: 'うみべ駅', island: '島への船', forest: 'うみべ駅' }, farm: { town: '田舎駅', beach: '田舎駅', island: '田舎駅', forest: '田舎駅' }, island: { town: '港への船', beach: '港への船', forest: '港への船' }, forest: { town: '森の入口', beach: '森の入口', farm: '森の入口', island: '森の入口' } };
 Object.assign(STAGES, {
@@ -38,6 +38,12 @@ Object.assign(STAGES, {
 Object.assign(VIA.town, { city: 'そうちゃん駅', mall: 'そうちゃん駅' });
 VIA.city = { town: 'シティ駅', beach: 'シティ駅', farm: 'シティ駅', island: 'シティ駅', forest: 'シティ駅', mall: 'ショッピングセンター' };
 VIA.mall = { town: '出口', beach: '出口', farm: '出口', island: '出口', forest: '出口', city: '出口' };
+STAGES.park = { name: '遊園地', bounds: [-17, -17, 17, 17], bg: '#8fb56a', r: [['#6b4a32', -11, 7.2, 11, 8.8]],
+  spots: [['🎡', '観覧車', -9, -7.5], ['🎠', 'メリー', 9, -5.5], ['🎢', 'コースター', 11, 3], ['🏎', 'ゴーカート', -8, 7.4], ['🎟', '売り場', 4, 6], ['🚉', '遊園地駅', 0, 12]] };
+VIA.park = Object.fromEntries(Object.keys(STAGES).map((k) => [k, '遊園地駅']));
+Object.assign(VIA.town, { park: 'そうちゃん駅' });
+Object.assign(VIA.beach, { park: 'うみべ駅' });
+Object.assign(VIA.city, { park: 'シティ駅' });
 const find = (stage, name) => STAGES[stage].spots.find((s) => s[1] === name);
 
 // 壁をよける道を探す（A*）。見つからなければ直線
