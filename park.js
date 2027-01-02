@@ -79,16 +79,22 @@ export function createPark({ scene, game, spend, addCoins, onOpen }) {
   const COLORS = [0xe0433a, 0xf2c230, 0x3f78b5, 0x4f9a63, 0xf29ac0, 0x7b5aa6];
 
   // ===== 地面・外周・通路 =====
-  box(90, 0.1, 90, 0x86b565, 0, -0.06, 0);
+  box(90, 0.1, 90, 0xd8c19b, 0, -0.06, 0);
   surface(0, 0, 88, 88, Y, Y, false, Y - 0.2);
   for (const [x, z, w, d] of [[-44, 0, 0.4, 88], [44, 0, 0.4, 88], [0, -44, 88, 0.4], [0, 44, 88, 0.4]]) {
     box(w, 0.8, d, 0xfbf8f1, x, 0.4, z);
     solid(x, z, w, d);
   }
   // 通路は高さを少しずつ変えてちらつきを防ぐ
-  box(7, 0.02, 40, 0xdccaa6, 0, 0.012, -14);
-  box(40, 0.02, 4, 0xdccaa6, 0, 0.018, -12);
-  box(38, 0.02, 4, 0xdccaa6, 3, 0.024, 18);
+  box(7, 0.025, 40, 0xe8d9bd, 0, 0.018, -14);
+  box(40, 0.025, 4, 0xe8d9bd, 0, 0.024, -12);
+  box(38, 0.025, 4, 0xe8d9bd, 3, 0.03, 18);
+  // 石畳の広場と色分けした通路
+  box(26, 0.018, 16, 0xc8b28e, 0, 0.012, -2);
+  box(24, 0.02, 2.2, 0xf1e4ca, 0, 0.028, -2);
+  for (let x=-38;x<=38;x+=4) {
+    box(1.8,0.012,1.8,(Math.round(x/4)%2===0?0xe5d2ae:0xcbb58f),x,0.012,0);
+  }
 
   // ===== 豪華なメイン入場ゲート =====
   // 駅から園内へ続く中央通路（z=-方向）に設置。中央は広く開けて通行可能。
@@ -159,12 +165,26 @@ export function createPark({ scene, game, spend, addCoins, onOpen }) {
   sign('遊園地駅', 0, 3.4, 10, '#203d59');
   box(21, 0.02, 0.3, 0xf3c84d, 0, 0.045, 6.7);
 
-  // ===== チケット売り場 =====
+  // ===== チケット売り場（遠くからでも分かる大型カウンター） =====
   const BOOTH = [7, -6];
-  box(2.4, 1.3, 1.4, 0xe0433a, 7, 0.65, -6);
-  box(1.4, 0.6, 0.06, 0x9bd3dc, 7, 0.9, -5.28);
-  add(new THREE.ConeGeometry(2, 1, 4).rotateY(Math.PI / 4), 0xf2c230, 7, 1.8, -6);
-  solid(7, -6, 2.4, 1.4);
+  box(4.8, 0.22, 2.8, 0x7b342d, 7, 0.12, -6);
+  box(4.2, 1.7, 2.1, 0xe34c3e, 7, 1.0, -6);
+  box(3.4, 0.82, 0.12, 0x8fd6e5, 7, 1.28, -4.92);
+  box(3.8, 0.16, 0.24, 0xffe7a0, 7, 1.82, -4.85);
+  for (const x of [5.15,8.85]) box(0.18,1.55,0.18,0xf4d27e,x,1.0,-4.82);
+  box(5.3,0.24,3.1,0x203d59,7,2.05,-6);
+  box(4.8,0.12,2.8,0xf2c230,7,2.22,-6);
+  add(new THREE.ConeGeometry(2.8,1.25,4).rotateY(Math.PI/4),0xe0433a,7,2.8,-6);
+  sign('TICKETS',7,3.65,-4.35,'#203d59');
+  // チケットの大きな案内板
+  const ticketCanvas=Object.assign(document.createElement('canvas'),{width:512,height:128});
+  const ticketCtx=ticketCanvas.getContext('2d');
+  ticketCtx.fillStyle='#203d59';ticketCtx.fillRect(0,0,512,128);
+  ticketCtx.strokeStyle='#f2c230';ticketCtx.lineWidth=10;ticketCtx.strokeRect(5,5,502,118);
+  ticketCtx.fillStyle='#fff4d8';ticketCtx.font='bold 64px sans-serif';ticketCtx.textAlign='center';ticketCtx.textBaseline='middle';
+  ticketCtx.fillText('🎟 TICKET',256,66);
+  add(new THREE.PlaneGeometry(4.4,1.1),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(ticketCanvas),side:THREE.DoubleSide}),7,1.55,-4.78);
+  solid(7,-6,3.4,2.5);
 
   // ===== 観覧車 =====
   const WX = -22, WZ = -22, R = 9, HUB = 10.5, N = 8;
@@ -287,6 +307,19 @@ export function createPark({ scene, game, spend, addCoins, onOpen }) {
   rod(2.6, 0.05, 0x57b5d6, 0, 0.52, -26);
   rod(0.25, 2, 0xfbf8f1, 0, 1.2, -26);
   const drops = [...Array(30)].map(() => ball(0.08, 0xbfefff, 0, 0, 0));
+  // 入場ゲートと売り場を彩るカラフルな風船
+  const balloonMeshes=[];
+  const balloonColors=[0xf04d58,0x3e91dc,0xffd34e,0x65bd78,0xc17ad9,0xff8fbd];
+  for(const [cx,cz] of [[-5,-25],[5,-25],[4,-3],[10,-3],[-10,-3],[0,5]]) {
+    for(let i=0;i<3;i++) {
+      const x=cx+(i-1)*0.65, y=2.2+(i%2)*0.45, z=cz+(i%2)*0.25;
+      const color=balloonColors[(i+Math.round(cx+cz)+12)%balloonColors.length];
+      const b=add(new THREE.SphereGeometry(0.38,16,12),new THREE.MeshStandardMaterial({color,roughness:0.32}),x,y,z);
+      b.scale.set(0.82,1.12,0.82);
+      const string=add(new THREE.CylinderGeometry(0.012,0.012,0.65,6),0xf7edda,x,y-0.48,z);
+      balloonMeshes.push({mesh:b,string,baseY:y,phase:balloonMeshes.length*0.8});
+    }
+  }
   solid(0, -26, 6, 6);
   for (const [x, z] of [[-8, -33], [8, -33], [-9, -4], [-8, 26], [8, 26], [-8, 34], [8, 34], [18, 2], [18, 30], [36, 30], [-30, 2], [-14, 2], [36, 6]]) {
     rod(0.22, 2, 0x795137, x, 1, z);
@@ -408,6 +441,7 @@ export function createPark({ scene, game, spend, addCoins, onOpen }) {
     spin += delta * speed;
     merry.rotation.y = spin;
     horses.forEach((h, i) => { h.position.y = 0.9 + Math.sin(spin * 5 + i * 2) * 0.28; });
+    balloonMeshes.forEach(({mesh,string,baseY,phase})=>{const bob=Math.sin(clock*1.5+phase)*0.22;mesh.position.y=baseY+bob;string.position.y=baseY-0.48+bob;});
     drops.forEach((d, i) => {
       const u = (clock * 0.7 + i / 30) % 1, a = i * 2.4;
       d.position.set(Math.cos(a) * u * 2.2, Y + 2.2 + u * 2.4 - u * u * 4, -26 + Math.sin(a) * u * 2.2);
