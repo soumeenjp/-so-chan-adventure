@@ -13,65 +13,88 @@ export const FEET = {
 const R = 0.11;
 
 export function buildFeet(cat, put) {
-  // so_chan5.glb の paw はメッシュではなくボーンなので、
-  // Box3で形状を測ろうとせず、ボーンのワールド位置を基準に装着する。
+  // pawボーン配下の実際の足メッシュから寸法を取る。
+  // ボーンの原点だけを足の中心として扱わない。
   cat.updateMatrixWorld(true);
   const paws = [];
   cat.traverse((o) => {
     if (/paw/i.test(o.name) && !/end|tip/i.test(o.name)) paws.push(o);
   });
   if (!paws.length) {
-    console.warn('[FEET] pawボーンが見つかりません。モデルのボーン名を確認してください。');
+    console.warn('[FEET] pawボーンが見つかりません');
     return;
   }
 
-  const modelBox = new THREE.Box3().setFromObject(cat);
-  const modelSize = modelBox.getSize(new THREE.Vector3());
-  const sx = Math.max(modelSize.x * 0.055, R * 0.72);
-  const sy = Math.max(modelSize.y * 0.035, R * 0.55);
-  const sz = Math.max(modelSize.z * 0.055, R * 0.85);
   const tube = (r, h) => new THREE.CylinderGeometry(r, r, h, 24);
-  const sphere = (x, y, z) => new THREE.SphereGeometry(1, 24, 16).scale(x, y, z);
+  const ellipsoid = (x, y, z) => new THREE.SphereGeometry(1, 24, 16).scale(x, y, z);
 
   for (const paw of paws) {
-    paw.updateWorldMatrix(true, false);
-    const world = paw.getWorldPosition(new THREE.Vector3());
-    const center = cat.worldToLocal(world.clone());
-    const add = (id, geometry, color, dx, y, dz) => {
-      put(id, paw.name, geometry, color, center.x + dx, y, center.z + dz);
-    };
-    const soleY = center.y - sy * 0.72;
-
-    // 長靴：足先を覆う本体・靴底・履き口。
-    add('boots', sphere(sx * 1.28, sy * 1.25, sz * 1.35), 0xf2c230, 0, center.y, 0);
-    add('boots', new THREE.BoxGeometry(sx * 2.7, sy * 0.28, sz * 2.8), 0xc58e12, 0, soleY, 0);
-    add('boots', tube(sx * 1.05, sy * 2.2), 0xf2c230, 0, center.y + sy * 1.15, 0);
-    add('boots', tube(sx * 1.12, sy * 0.28), 0xffdf69, 0, center.y + sy * 2.15, 0);
-
-    // スニーカー：赤いアッパーと白いソール・サイドライン。
-    add('sneakers', sphere(sx * 1.3, sy * 1.12, sz * 1.38), 0xd8433a, 0, center.y, 0);
-    add('sneakers', new THREE.BoxGeometry(sx * 2.75, sy * 0.3, sz * 2.85), 0xf8f6ee, 0, soleY, 0);
-    add('sneakers', new THREE.BoxGeometry(sx * 1.3, sy * 0.18, sz * 0.16), 0xffffff, 0, center.y + sy * 0.62, sz * 0.7);
-
-    // 靴下：足首ボーンに沿って装着し、履き口と柄を追加。
-    const sockRadius = sx * 0.92;
-    const sockHeight = sy * 2.6;
-    const sockY = center.y + sy * 1.05;
-    add('sockStripe', tube(sockRadius, sockHeight), 0x2467a8, 0, sockY, 0);
-    for (let k = 0; k < 3; k++) {
-      add('sockStripe', tube(sockRadius * 1.06, sy * 0.22),
-        k % 2 ? 0xffffff : 0x78b8ed, 0, sockY + sy * (0.45 + k * 0.42), 0);
+    paw.updateWorldMatrix(true, true);
+    const worldBox = new THREE.Box3().setFromObject(paw);
+    if (worldBox.isEmpty()) {
+      console.warn('[FEET] 足メッシュが見つかりません:', paw.name);
+      continue;
     }
 
-    add('sockPink', tube(sockRadius, sockHeight), 0xf29ac0, 0, sockY, 0);
-    add('sockPink', tube(sockRadius * 1.08, sy * 0.3), 0xffd5e5, 0, sockY + sy * 1.2, 0);
+    // ワールド境界の8頂点を猫モデルのローカル座標へ変換。
+    const points = [];
+    for (const x of [worldBox.min.x, worldBox.max.x])
+      for (const y of [worldBox.min.y, worldBox.max.y])
+        for (const z of [worldBox.min.z, worldBox.max.z])
+          points.push(cat.worldToLocal(new THREE.Vector3(x, y, z)));
+    const footBox = new THREE.Box3().setFromPoints(points);
+    const size = footBox.getSize(new THREE.Vector3());
+    const center = footBox.getCenter(new THREE.Vector3());
 
-    add('sockDots', tube(sockRadius, sockHeight), 0xfff6e8, 0, sockY, 0);
-    add('sockDots', tube(sockRadius * 1.08, sy * 0.3), 0xe9d9bd, 0, sockY + sy * 1.2, 0);
+    // 実際の足メッシュに対して少しだけ余裕を持たせる。
+    const halfX = Math.max(size.x * 0.60, 0.065);
+    const halfY = Math.max(size.y * 0.62, 0.055);
+    const halfZ = Math.max(size.z * 0.64, 0.075);
+    const soleY = footBox.min.y - Math.max(size.y * 0.10, 0.012);
+    const add = (id, geometry, color, x, y, z) => {
+      put(id, paw.name, geometry, color, x, y, z);
+    };
+
+    // 長靴：足先まで覆う本体。筒は足首から上に伸ばしすぎない。
+    add('boots', ellipsoid(halfX * 1.12, halfY * 1.05, halfZ * 1.18),
+      0xf2c230, center.x, center.y, center.z);
+    add('boots', new THREE.BoxGeometry(halfX * 2.25, Math.max(size.y * 0.16, 0.025), halfZ * 2.35),
+      0xc58e12, center.x, soleY, center.z);
+    const shaftH = Math.max(size.y * 0.95, 0.09);
+    add('boots', tube(Math.max(halfX * 0.78, halfZ * 0.72), shaftH),
+      0xf2c230, center.x, footBox.max.y + shaftH * 0.40, center.z);
+    add('boots', tube(Math.max(halfX * 0.82, halfZ * 0.76), Math.max(size.y * 0.12, 0.018)),
+      0xffdf69, center.x, footBox.max.y + shaftH * 0.88, center.z);
+
+    // スニーカー：足の輪郭に合わせたアッパーと、足裏に沿う白いソール。
+    add('sneakers', ellipsoid(halfX * 1.10, halfY * 0.98, halfZ * 1.14),
+      0xd8433a, center.x, center.y, center.z);
+    add('sneakers', new THREE.BoxGeometry(halfX * 2.22, Math.max(size.y * 0.15, 0.022), halfZ * 2.30),
+      0xf8f6ee, center.x, soleY, center.z);
+
+    // 靴下：足首上に短く配置し、足先には重ねない。
+    const sockRadius = Math.max(halfX * 0.72, halfZ * 0.66);
+    const sockH = Math.max(size.y * 1.15, 0.11);
+    const sockY = footBox.max.y + sockH * 0.43;
+    add('sockStripe', tube(sockRadius, sockH), 0x2467a8, center.x, sockY, center.z);
+    for (let k = 0; k < 3; k++)
+      add('sockStripe', tube(sockRadius * 1.04, Math.max(size.y * 0.12, 0.014)),
+        k % 2 ? 0xffffff : 0x78b8ed, center.x,
+        sockY + sockH * (0.18 + k * 0.22), center.z);
+
+    add('sockPink', tube(sockRadius, sockH), 0xf29ac0, center.x, sockY, center.z);
+    add('sockPink', tube(sockRadius * 1.05, Math.max(size.y * 0.16, 0.018)),
+      0xffd5e5, center.x, sockY + sockH * 0.43, center.z);
+
+    add('sockDots', tube(sockRadius, sockH), 0xfff6e8, center.x, sockY, center.z);
+    add('sockDots', tube(sockRadius * 1.05, Math.max(size.y * 0.16, 0.018)),
+      0xe9d9bd, center.x, sockY + sockH * 0.43, center.z);
     for (let k = 0; k < 8; k++) {
       const a = k * Math.PI * 2 / 8;
-      add('sockDots', new THREE.SphereGeometry(sx * 0.13, 10, 8), 0xd8433a,
-        Math.sin(a) * sockRadius, sockY + sy * ((k % 3) * 0.55), Math.cos(a) * sockRadius);
+      add('sockDots', new THREE.SphereGeometry(Math.max(size.x * 0.07, 0.008), 10, 8),
+        0xd8433a, center.x + Math.sin(a) * sockRadius * 0.92,
+        sockY - sockH * 0.25 + (k % 3) * sockH * 0.18,
+        center.z + Math.cos(a) * sockRadius * 0.92);
     }
   }
 }
