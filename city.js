@@ -170,14 +170,14 @@ export function createCity({ scene, game, teleport, onOpen, spend, achieve }) {
     make('button', overlay, BUTTON, 'とじる').addEventListener('click', () => { open = false; overlay.style.display = 'none'; });
   }
 
-  const LABEL = { go: '🏙 電車で都市へ行く', back: '🚃 電車で街へもどる', enter: '🛍 モールに入る', food: '🛒 食材を買う', wear: '👕 アクセサリーを見る' };
+  const LABEL = { go: '🚉 ほかの街へ行く', back: '🚉 ほかの街へ行く', enter: '🛍 モールに入る', food: '🛒 食材を買う', wear: '👕 アクセサリーを見る' };
   function use() {
     if (!near || open || ride) return;
     if (near === 'go' || near === 'back') {
-      ride = near; timer = 0; moved = false;
-      onOpen();
-      fade.textContent = `🚃 ガタンゴトン… ${near === 'go' ? '都市' : '街'}へ`;
-      fade.style.display = 'flex';
+      window.dispatchEvent(new CustomEvent('sochan-open-train-menu', {
+        detail: { station: near === 'go' ? 'town' : 'city' }
+      }));
+      return;
     } else if (near === 'enter') teleport({ x: 0, y: M, z: 121, angle: Math.PI });
     else { onOpen(); shop(near); }
   }
