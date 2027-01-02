@@ -107,7 +107,7 @@ export function createTrain({ scene, game, teleport, onOpen }) {
     const x = 126 + i * 13;
     mesh(scene, new THREE.ConeGeometry(11 + (i%3)*2, 17 + (i%4)*3, 7), mat(i%2?0x557b49:0x688a55), x, 8, -35);
   }
-  for ((let i = 0; i < 30; i++) {
+  for (let i = 0; i < 30; i++) {
     const x = 126 + (i * 17.3) % 108, z = 5 + (i * 11.7) % 75;
     if (Math.abs(x - 180) < 8 && z < 10) continue;
     rod(scene, 0.22, 0.32, 2.1, 0x765238, x, 1.05, z);
@@ -286,7 +286,11 @@ export function createTrain({ scene, game, teleport, onOpen }) {
     parent.appendChild(e);
     return e;
   };
-  const panel = make('div', 'position:absolute;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;display:none;width:min(92vw,440px);padding:16px;border:2px solid #d8bd79;border-radius:20px;background:linear-gradient(145deg,rgba(31,55,76,.97),rgba(15,31,47,.97));box-shadow:0 12px 35px rgba(0,0,0,.42);color:#fffaf0;text-align:left;');
+  const panel = make('div', 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:20;display:none;width:min(92vw,440px);max-height:min(82vh,620px);overflow-y:auto;padding:16px;border:2px solid #d8bd79;border-radius:20px;background:linear-gradient(145deg,rgba(31,55,76,.97),rgba(15,31,47,.97));box-shadow:0 12px 35px rgba(0,0,0,.42);color:#fffaf0;text-align:left;');
+  const menuBackdrop = make('div', 'position:absolute;inset:0;z-index:19;display:none;background:rgba(0,0,0,.48);');
+  const openMenuButton = make('button', 'position:absolute;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:8;display:none;padding:12px 20px;border:2px solid #d8bd79;border-radius:14px;background:linear-gradient(110deg,#315c73,#203d59);color:#fffaf0;font-size:15px;font-weight:800;box-shadow:0 5px 18px rgba(0,0,0,.3);white-space:nowrap;');
+  openMenuButton.textContent = '🚉 ほかの街へ行く';
+
   const heading = make('div', 'display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px;', panel);
   make('div', 'font-size:11px;letter-spacing:2px;color:#e4c987;font-weight:800;', heading).textContent = '🚉  STATION GUIDE';
   const closeMenu = make('button', 'padding:5px 10px;border-radius:9px;font-size:12px;', heading);
@@ -313,7 +317,16 @@ export function createTrain({ scene, game, teleport, onOpen }) {
   const ruralRoute = routeButton('🌾', '田舎ステージ', '田んぼ・畑・小さな集落', 'linear-gradient(110deg,#8b9b4b,#536d37)', () => board(RURAL));
   const cityRoute = routeButton('🏙️', '都市ステージ', '高層ビルと駅前の街並み', 'linear-gradient(110deg,#617f9b,#344e68)', () => board(CITY));
   const returnRoute = routeButton('🚉', 'そうちゃん駅', '最初の街へ戻る', 'linear-gradient(110deg,#477b91,#294c68)', () => board(TOWN));
-  closeMenu.addEventListener('click', () => { panel.style.display = 'none'; });
+  function closeMenuPanel() { panel.style.display = 'none'; menuBackdrop.style.display = 'none'; }
+  function openMenuPanel() {
+    if (!near || ride) return;
+    onOpen();
+    panel.style.display = 'block';
+    menuBackdrop.style.display = 'block';
+  }
+  closeMenu.addEventListener('click', closeMenuPanel);
+  menuBackdrop.addEventListener('click', closeMenuPanel);
+  openMenuButton.addEventListener('click', openMenuPanel);
 
   const fade = make('div', 'position:absolute;inset:0;z-index:12;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:radial-gradient(ellipse at center,#31556b 0%,#142b3a 72%);color:#fffaf0;text-align:center;padding:24px;');
   const travelIcon = make('div', 'font-size:clamp(48px,13vw,76px);filter:drop-shadow(0 5px 10px rgba(0,0,0,.35));', fade);
@@ -326,7 +339,8 @@ export function createTrain({ scene, game, teleport, onOpen }) {
   function board(destination) {
     if (!near || ride) return;
     ride = destination || (near === TOWN ? SEA : TOWN);
-    panel.style.display = 'none';
+    closeMenuPanel();
+    openMenuButton.style.display = 'none';
     timer = 0;
     moved = false;
     onOpen();
@@ -366,7 +380,8 @@ export function createTrain({ scene, game, teleport, onOpen }) {
     near = playing && !ride && height < 0.6
       ? [TOWN, SEA, RURAL, CITY].find((s) => Math.abs(p.x - s.x) < 10 && p.z > s.z + 0.8 && p.z < s.z + 7.5) || null
       : null;
-    panel.style.display = near ? 'block' : 'none';
+    openMenuButton.style.display = near && !ride ? 'block' : 'none';
+    if (!near) closeMenuPanel();
     if (near) {
       title.textContent = near.name;
       subtitle.textContent = '行き先を選んで電車に乗ろう。';
