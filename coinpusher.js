@@ -93,8 +93,8 @@ export function createCoinPusher({ scene, game, pc, onOpen }) {
   const makeEl = (tag, parent, css, text = '') => {
     const e = document.createElement(tag); e.textContent = text; e.style.cssText = css; parent.appendChild(e); return e;
   };
-  const overlay = makeEl('div', game, 'position:absolute;inset:0;z-index:20;display:none;overflow:auto;background:radial-gradient(ellipse at top,#263c69 0%,#10182c 72%);color:#fff;text-align:center;padding:clamp(12px,4vh,36px) 12px 20px;box-sizing:border-box;font-family:system-ui,sans-serif;');
-  const panel = makeEl('div', overlay, 'max-width:580px;margin:0 auto;padding:16px;border:1px solid rgba(255,220,130,.7);border-radius:22px;background:linear-gradient(145deg,rgba(42,60,100,.97),rgba(18,25,48,.99));box-shadow:0 18px 55px #0009;');
+  const overlay = makeEl('div', game, 'position:absolute;inset:0;z-index:20;display:none;overflow:auto;background:linear-gradient(180deg,rgba(7,13,27,.78) 0%,rgba(7,13,27,.34) 58%,rgba(7,13,27,.08) 100%);color:#fff;text-align:center;padding:clamp(12px,4vh,36px) 12px 20px;box-sizing:border-box;font-family:system-ui,sans-serif;');
+  const panel = makeEl('div', overlay, 'max-width:580px;margin:0 auto;padding:16px;border:1px solid rgba(255,220,130,.7);border-radius:22px;background:linear-gradient(145deg,rgba(42,60,100,.91),rgba(18,25,48,.92));backdrop-filter:blur(5px);box-shadow:0 18px 55px #0009;');
   makeEl('div', panel, 'font-size:11px;letter-spacing:.22em;color:#75eaff;', 'MALL ARCADE • PHYSICS MEDAL GAME');
   makeEl('h2', panel, 'margin:6px 0;font-size:25px;color:#ffe6a0;text-shadow:0 0 16px #f4bd55;', '3D COIN PUSHER');
   const status = makeEl('p', panel, 'margin:4px 0 10px;color:#dce8ff;line-height:1.55;font-size:14px;', '投入位置を選んで、コインの動きを見てみよう！');
