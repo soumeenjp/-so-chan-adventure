@@ -4,11 +4,12 @@ import { block, surface } from './map.js';
 import { makeBoat } from './boat.js';
 import { createCave } from './cave.js';
 import { createFishing } from './fishing.js';
+import { createMine } from './mine.js';
 
 const C = { x: -28, z: 115 };
 const read = (key) => { try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; } };
 
-export function createIsland({ scene, game, teleport, onOpen, addCoins, achieve, fishingHooks }) {
+export function createIsland({ scene, game, teleport, onOpen, addCoins, achieve, fishingHooks, unlockNecklace }) {
   const materials = {};
   const mat = (color) => materials[color] ||= new THREE.MeshStandardMaterial({ color, roughness: 0.8 });
   const mesh = (parent, geometry, color, x, y, z) => {
@@ -141,6 +142,7 @@ export function createIsland({ scene, game, teleport, onOpen, addCoins, achieve,
     customChairs: [-31, -28, -25].map((x) => ({ x, z: 125.2, angle: 0, height: 0.22, pool: 'island' })),
   });
   
+  const mine = createMine({ scene, island, game, onOpen, achieve, addCoins, unlockNecklace });
   // ===== 画面 =====
   const make = (tag, style) => {
     const e = document.createElement(tag);
@@ -186,6 +188,7 @@ export function createIsland({ scene, game, teleport, onOpen, addCoins, achieve,
     if (noteTime <= 0) note.style.display = 'none';
     island.visible = height < 10 && p.z > 90 && p.x < -8;
     islandFishing.update(delta, p, height, playing && island.visible);
+    mine.update(p, height, playing && !ride, island.visible);
     beachSide.visible = height < 10 && p.z > 90 && p.x > 6;
     boats.forEach((b, i) => { b.position.y = Math.sin(time * 1.6 + i) * 0.04; b.rotation.z = Math.sin(time + i) * 0.04; });
     fire.scale.y = 1 + Math.sin(time * 11) * 0.2;
@@ -224,5 +227,5 @@ export function createIsland({ scene, game, teleport, onOpen, addCoins, achieve,
     button.style.display = near ? 'block' : 'none';
     if (near) button.textContent = { toIsland: '⛵ 船で島へ行く', toPort: '⛵ 船で港へもどる', chest: '🎁 宝箱を開ける' }[near];
   }
-    return { update, isActive: () => ride !== null || islandFishing.isActive() };
+    return { update, isActive: () => ride !== null || islandFishing.isActive() || mine.isActive() };
 }
