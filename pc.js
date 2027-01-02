@@ -711,6 +711,9 @@ export function createPC(game, onOpen, achieve = () => {}) {
     );
 
     save.on.push(item.id);
+
+    // 金の王冠は、購入ではなく装備したときに実績を達成
+    if (item.id === 'crown') achieve('crown');
   }
 
   function screen(title) {
@@ -796,10 +799,6 @@ export function createPC(game, onOpen, achieve = () => {}) {
             save[money] -= item.price;
             save.owned.push(item.id);
             achieve('shop');
-
-            if (item.id === 'crown') {
-              achieve('crown');
-            }
 
             wear(item);
           } else if (on) {
