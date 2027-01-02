@@ -191,7 +191,7 @@ export function createCoinPusher({ scene, game, pc, camera, onOpen }) {
       ctx.fillStyle = i === 0 ? '#ffd84f' : i % 2 ? '#3f78b5' : '#d9468a'; ctx.fill();
       ctx.strokeStyle = '#fff0bd'; ctx.lineWidth = 2; ctx.stroke();
       ctx.fillStyle = '#17233a'; ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(i === 0 ? 'JP' : '×', cx + Math.cos(a + step / 2) * 61, cy + Math.sin(a + step / 2) * 61);
+      ctx.fillText(i === 0 ? 'JP' : '10', cx + Math.cos(a + step / 2) * 61, cy + Math.sin(a + step / 2) * 61);
     }
     ctx.fillStyle = '#fff2b0'; ctx.font = 'bold 25px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('▼', cx, 12);
   }
@@ -333,9 +333,18 @@ export function createCoinPusher({ scene, game, pc, camera, onOpen }) {
         if (roulette.result === 0) {
           won += 100; pc.addCoins(100);
           status.textContent = '🎊 JACKPOT！ 100コイン獲得！';
-        } else status.textContent = 'ルーレット終了…今回ははずれ！';
+        } else {
+          won += 10; pc.addCoins(10);
+          status.textContent = '🎉 10コイン獲得！';
+        }
       }
-      if (roulette.time > 5) roulette = null;
+      if (roulette.time > 5) {
+        roulette = null;
+        // JPルーレット終了後、赤いボールを初期位置へ戻して再投入可能にする
+        const ballExists = coins.some((c) => c.ball && !c.remove);
+        if (!ballExists) makeCoin(.12, .28, .22, { ball: true });
+        status.textContent += ' 🔴 赤いボールが戻ったよ！';
+      }
     }
     drawRoulette();
     meter.textContent = '投入 ' + inserted + '枚　獲得 ' + won + '枚　盤面 ' + coins.length + '枚';
