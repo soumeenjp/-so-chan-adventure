@@ -10,69 +10,81 @@ export const FEET = {
   sockPink: ['🧦', '靴下（ピンク）', 30],
   sockDots: ['🧦', '靴下（水玉模様）', 35],
 };
-const R = 0.11; // そうちゃんの足に合わせた基本サイズ
+const R = 0.11;
 
 export function buildFeet(cat, put) {
-  // 足先の位置と床の高さを、ワールド座標から猫モデルのローカル座標へ変換する。
-  // これを行わないと、猫の配置・拡大率によって靴が足からずれてしまう。
   cat.updateMatrixWorld(true);
-  const bounds = new THREE.Box3().setFromObject(cat);
-  const floorWorld = bounds.min.y;
   const paws = [];
   cat.traverse((o) => {
     if (/paw/i.test(o.name) && !/end|tip/i.test(o.name)) paws.push(o);
   });
 
-  const tube = (r, h, segments = 20) => new THREE.CylinderGeometry(r, r, h, segments);
-  const toe = (rx, ry, rz) => new THREE.SphereGeometry(1, 20, 14).scale(rx, ry, rz);
-  const sole = new THREE.BoxGeometry(R * 2.45, 0.045, R * 3.55);
-  const lace = new THREE.BoxGeometry(R * 1.15, 0.014, 0.018);
+  const tube = (r, h, segments = 24) => new THREE.CylinderGeometry(r, r, h, segments);
+  const sphere = (sx, sy, sz) => new THREE.SphereGeometry(1, 24, 16).scale(sx, sy, sz);
 
   for (const paw of paws) {
-    const pawWorld = paw.getWorldPosition(new THREE.Vector3());
-    const pawLocal = cat.worldToLocal(pawWorld.clone());
-    const floorLocal = cat.worldToLocal(
-      new THREE.Vector3(pawWorld.x, floorWorld, pawWorld.z)
-    ).y;
-    const x = pawLocal.x;
-    const z = pawLocal.z;
-    const add = (id, geometry, color, dx, y, dz, extra = {}) => {
-      put(id, paw.name, geometry, color, x + dx, floorLocal + y, z + dz, extra);
+    // 足メッシュそのもののワールド境界を取得し、猫モデルのローカル座標へ変換。
+    const worldBox = new THREE.Box3().setFromObject(paw);
+    if (worldBox.isEmpty()) continue;
+    const corners = [];
+    for (const x of [worldBox.min.x, worldBox.max.x])
+      for (const y of [worldBox.min.y, worldBox.max.y])
+        for (const z of [worldBox.min.z, worldBox.max.z])
+          corners.push(cat.worldToLocal(new THREE.Vector3(x, y, z)));
+    const localBox = new THREE.Box3().setFromPoints(corners);
+    const size = localBox.getSize(new THREE.Vector3());
+    const center = localBox.getCenter(new THREE.Vector3());
+    const sx = Math.max(size.x * 0.68, R * 0.72);
+    const sy = Math.max(size.y * 0.62, R * 0.65);
+    const sz = Math.max(size.z * 0.72, R * 0.85);
+    const bottom = localBox.min.y;
+    const add = (id, geometry, color, dx, y, dz) => {
+      put(id, paw.name, geometry, color, center.x + dx, y, center.z + dz);
     };
 
-    // 長靴：筒・履き口・つま先を一体感のある黄色で構成
-    add('boots', tube(R * 1.02, 0.235), 0xf2c230, 0, 0.165, 0);
-    add('boots', toe(R * 1.12, R * 0.72, R * 1.48), 0xf2c230, 0, 0.075, R * 0.28);
-    add('boots', tube(R * 1.13, 0.035), 0xc58e12, 0, 0.292, 0);
-    add('boots', tube(R * 1.04, 0.025), 0xffdf69, 0, 0.275, 0);
+    // 長靴：靴底からつま先まで足の境界を覆い、白い足先が外へ出ない形。
+    add('boots', sphere(sx * 1.28, sy * 1.22, sz * 1.34), 0xf2c230,
+      0, center.y, 0);
+    add('boots', new THREE.BoxGeometry(sx * 2.65, 0.045, sz * 2.75),
+      0xc58e12, 0, bottom + 0.012, 0);
+    add('boots', tube(Math.max(sx * 1.05, R * 0.72), Math.max(size.y * 0.78, 0.13)),
+      0xf2c230, 0, center.y + sy * 1.05, 0);
+    add('boots', tube(Math.max(sx * 1.13, R * 0.78), 0.028),
+      0xffdf69, 0, center.y + sy * 1.48, 0);
 
-    // スニーカー：白いソール、赤いアッパー、白い靴ひも
-    add('sneakers', sole, 0xf8f6ee, 0, 0.025, R * 0.2);
-    add('sneakers', toe(R * 1.12, R * 0.72, R * 1.42), 0xd8433a, 0, 0.085, R * 0.28);
-    add('sneakers', tube(R * 0.94, 0.115), 0xd8433a, 0, 0.105, -R * 0.08);
-    add('sneakers', lace, 0xffffff, 0, 0.153, R * 0.08);
-    add('sneakers', lace, 0xffffff, 0, 0.17, R * 0.22);
-    add('sneakers', lace, 0xffffff, 0, 0.187, R * 0.36);
+    // スニーカー：足全体を包むアッパーと、外周より少し大きい白いソール。
+    add('sneakers', sphere(sx * 1.24, sy * 1.12, sz * 1.3), 0xd8433a,
+      0, center.y, 0);
+    add('sneakers', new THREE.BoxGeometry(sx * 2.62, 0.045, sz * 2.72),
+      0xf8f6ee, 0, bottom + 0.01, 0);
+    add('sneakers', new THREE.BoxGeometry(sx * 1.2, 0.018, Math.max(sz * 0.7, 0.06)),
+      0xffffff, 0, center.y + sy * 0.65, 0);
 
-    // 縞模様の靴下：足首に沿う筒と、交互のカラーライン
-    add('sockStripe', tube(R * 0.91, 0.205), 0x2467a8, 0, 0.145, 0);
-    for (let k = 0; k < 4; k++) {
-      add('sockStripe', tube(R * 0.925, 0.022), k % 2 ? 0xffffff : 0x4f91d0,
-        0, 0.075 + k * 0.047, 0);
-    }
-    add('sockStripe', tube(R * 0.96, 0.025), 0xffffff, 0, 0.252, 0);
+    // 靴下：足首を包む。足先は靴下らしく自然に見えるよう覆いすぎない。
+    const ankleRadius = Math.max(sx * 0.9, R * 0.55);
+    const ankleHeight = Math.max(size.y * 0.95, 0.13);
+    add('sockStripe', tube(ankleRadius, ankleHeight), 0x2467a8,
+      0, center.y + sy * 1.05, 0);
+    for (let k = 0; k < 4; k++)
+      add('sockStripe', tube(ankleRadius * 1.025, 0.018),
+        k % 2 ? 0xffffff : 0x4f91d0, 0,
+        center.y + sy * 0.55 + k * ankleHeight * 0.25, 0);
 
-    // ピンクの靴下：やわらかいピンクと折り返し口
-    add('sockPink', tube(R * 0.94, 0.22), 0xf29ac0, 0, 0.15, 0);
-    add('sockPink', tube(R * 1.01, 0.035), 0xffc5dc, 0, 0.275, 0);
+    add('sockPink', tube(ankleRadius, ankleHeight), 0xf29ac0,
+      0, center.y + sy * 1.05, 0);
+    add('sockPink', tube(ankleRadius * 1.06, 0.026), 0xffc5dc,
+      0, center.y + sy * 1.55, 0);
 
-    // 水玉模様の靴下：クリーム色の生地に赤い水玉
-    add('sockDots', tube(R * 0.94, 0.22), 0xfff6e8, 0, 0.15, 0);
-    add('sockDots', tube(R * 1.01, 0.035), 0xe9d9bd, 0, 0.275, 0);
-    for (let k = 0; k < 10; k++) {
-      const a = k * Math.PI * 2 / 10;
-      add('sockDots', new THREE.SphereGeometry(0.018, 10, 8), 0xd8433a,
-        Math.sin(a) * R * 0.95, 0.075 + (k % 4) * 0.052, Math.cos(a) * R * 0.95);
+    add('sockDots', tube(ankleRadius, ankleHeight), 0xfff6e8,
+      0, center.y + sy * 1.05, 0);
+    add('sockDots', tube(ankleRadius * 1.06, 0.026), 0xe9d9bd,
+      0, center.y + sy * 1.55, 0);
+    for (let k = 0; k < 8; k++) {
+      const a = k * Math.PI * 2 / 8;
+      add('sockDots', new THREE.SphereGeometry(0.012, 10, 8),
+        0xd8433a, Math.sin(a) * ankleRadius * 0.96,
+        center.y + sy * 0.65 + (k % 3) * 0.035,
+        Math.cos(a) * ankleRadius * 0.96);
     }
   }
 }
