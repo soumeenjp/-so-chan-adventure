@@ -118,7 +118,7 @@ export function createTrain({ scene, game, teleport, onOpen }) {
   // ===== 都市ステージ =====
   // 都市ステージは別の土地に新設せず、チャレンジタワーと
   // ショッピングモールがある既存のメインタウンを目的地にする。
-  const CITY = { x: TOWN.x, y: 0.3, z: TOWN.z, name: '都市駅' };
+  const CITY = { x: 2, y: 100.3, z: 94, name: 'そうちゃんシティ駅' };
 
   // ===== 橋の上の駅舎（線路をまたぐ大きな建物と時計塔） =====
   const Z = TOWN.z;
@@ -349,7 +349,7 @@ export function createTrain({ scene, game, teleport, onOpen }) {
         moved = true;
         teleport(ride === FOREST
           ? { x: FOREST.x, y: FOREST.y, z: FOREST.z, angle: 0 }
-          : { x: ride.x, y: 0.3, z: ride.z + 7.2, angle: 0 });
+          : { x: ride.x, y: ride.y, z: ride.z + 4.5, angle: 0 });
       }
       if (timer > 2.2) {
         const destination = ride;
@@ -360,8 +360,12 @@ export function createTrain({ scene, game, teleport, onOpen }) {
         }
       }
     }
-    near = playing && !ride && height < 0.6
-      ? [TOWN, SEA, RURAL, CITY].find((s) => Math.abs(p.x - s.x) < 10 && p.z > s.z + 0.8 && p.z < s.z + 7.5) || null
+    near = playing && !ride
+      ? [TOWN, SEA, RURAL, CITY].find((s) => {
+          const atCity = s === CITY;
+          const correctFloor = atCity ? height > 95 && height < 115 : height < 0.6;
+          return correctFloor && Math.abs(p.x - s.x) < 10 && p.z > s.z + 0.8 && p.z < s.z + 7.5;
+        }) || null
       : null;
     openMenuButton.style.display = near && !ride ? 'block' : 'none';
     if (!near) closeMenuPanel();
