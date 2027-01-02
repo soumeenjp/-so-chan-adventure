@@ -4,7 +4,6 @@ import { createShopUI } from './pcui.js';
 
 const ITEMS = [
   { id: 'collar', name: '赤いくびわ', price: 30, slot: 'neck' },
-  { id: 'gemcollar', name: '豪華な宝石の首飾り', price: 0, slot: 'neck' },
   { id: 'bell', name: '金のすず', price: 45, slot: 'bell' },
   { id: 'ribbon', name: 'ピンクのリボン', price: 60, slot: 'ear' },
   { id: 'glasses', name: 'まるめがね', price: 80, slot: 'eyes' },
@@ -23,7 +22,7 @@ const KOKA_ITEMS = [
   { id: 'wings', name: '天使の羽', price: 8, slot: 'wings' },
 ];
 
-const ALL = [...ITEMS, ...KOKA_ITEMS];
+const ALL = [...ITEMS, ...KOKA_ITEMS, { id: 'gemcollar', name: '豪華な宝石の首飾り', price: 0, slot: 'neck' }];
 const REGISTER = { x: 9.2, z: -9.4 };
 
 const FOODS = [
