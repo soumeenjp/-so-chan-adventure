@@ -9,7 +9,7 @@ const RIDES = {
   wheel: { name: '🎡 観覧車', at: [-22, -17], help: '風船をタップして集めよう', time: 40 },
   merry: { name: '🎠 メリーゴーランド', at: [20, -14], help: '🔔が★の間で「つかむ」', time: 35, keys: [['tap', 'つかむ']] },
   coaster: { name: '🎢 コースター', at: [24.5, 18], help: '出た矢印と同じボタンを押そう', keys: [['L', '⬅'], ['R', '➡']] },
-  kart: { name: '🏎 ゴーカート', at: [-12.5, 18], help: 'コインを取ってコーンをよけよう', time: 30, keys: [['L', '⬅ 内側'], ['R', '外側 ➡']] },
+  kart: { name: '🏎 ゴーカート', at: [-12.5, 18], help: 'コインを取ってコーンをよけよう', time: 30, keys: [['L', '⬅ 外側'], ['R', '内側 ➡']] },
 };
 
 export function createPark({ scene, game, spend, addCoins, onOpen }) {
@@ -51,6 +51,31 @@ export function createPark({ scene, game, spend, addCoins, onOpen }) {
     add(new THREE.PlaneGeometry(5, 1.1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), side: THREE.DoubleSide }), x, y, z);
     for (const s of [-2.3, 2.3]) rod(0.09, y, 0x6e4a2c, x + s, y / 2, z - 0.06);
   };
+  // 各アトラクションの乗車位置を、光る足元マーカーと案内板で表示
+  const boardingMarkers = [];
+  for (const [id, rideInfo] of Object.entries(RIDES)) {
+    const [x, z] = rideInfo.at;
+    const color = id === 'kart' ? 0xf2c230 : id === 'coaster' ? 0x4aa9df : id === 'merry' ? 0xe88ab7 : 0x64c98b;
+    const ring = add(new THREE.TorusGeometry(1.35, 0.11, 10, 40), color, x, 0.13, z);
+    ring.rotation.x = -Math.PI / 2;
+    const inner = add(new THREE.CircleGeometry(1.05, 32), 0x263c35, x, 0.075, z);
+    inner.rotation.x = -Math.PI / 2;
+    inner.material.transparent = true;
+    inner.material.opacity = 0.48;
+    const post = rod(0.07, 1.65, 0xd8bd79, x, 0.82, z);
+    ball(0.2, color, x, 1.72, z);
+    const arrow = add(new THREE.ConeGeometry(0.34, 0.58, 4), color, x, 2.12, z);
+    arrow.rotation.z = Math.PI;
+    const cv = Object.assign(document.createElement('canvas'), { width: 512, height: 112 });
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#203d59'; ctx.fillRect(0, 0, 512, 112);
+    ctx.strokeStyle = '#f2d58a'; ctx.lineWidth = 8; ctx.strokeRect(5, 5, 502, 102);
+    ctx.fillStyle = '#fffaf0'; ctx.font = 'bold 48px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('ここから乗車', 256, 58);
+    const board = add(new THREE.PlaneGeometry(2.8, 0.62), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), side: THREE.DoubleSide }), x, 2.85, z);
+    boardingMarkers.push({ id, ring, arrow, board });
+  }
+
   const COLORS = [0xe0433a, 0xf2c230, 0x3f78b5, 0x4f9a63, 0xf29ac0, 0x7b5aa6];
 
   // ===== 地面・外周・通路 =====
@@ -247,7 +272,7 @@ export function createPark({ scene, game, spend, addCoins, onOpen }) {
 
   function input(k) {
     if (!ride || phase !== 'run') return;
-    if (ride === 'kart') lane = k === 'L' ? -0.8 : 0.8;
+    if (ride === 'kart') lane = k === 'L' ? 0.8 : -0.8;
     if (ride === 'merry' && k === 'tap' && wait <= 0) { if (Math.abs(ring) < 0.3) score += 2; wait = 0.6; }
     if (ride === 'coaster' && arrow && k !== 'tap') { score = Math.max(0, score + (k === arrow ? 2 : -1)); arrow = ''; wait = 0.8; }
   }
@@ -385,14 +410,20 @@ export function createPark({ scene, game, spend, addCoins, onOpen }) {
     }
     near = null;
     if (playing && here && !ride) {
-      const close = ([x, z]) => Math.hypot(cat.position.x - x, cat.position.z - z) < 2;
-      near = close(BOOTH) ? 'booth' : Object.keys(RIDES).find((id) => close(RIDES[id].at)) || null;
+      const close = ([x, z]) => Math.hypot(cat.position.x - x, cat.position.z - z) < 3.6;
+      near = Math.hypot(cat.position.x - BOOTH[0], cat.position.z - BOOTH[1]) < 2.8
+        ? 'booth' : Object.keys(RIDES).find((id) => close(RIDES[id].at)) || null;
+      boardingMarkers.forEach(({ id, ring, arrow }, i) => {
+        const pulse = 1 + Math.sin(clock * 3 + i) * 0.08;
+        ring.scale.setScalar(pulse);
+        arrow.position.y = 2.12 + Math.sin(clock * 3 + i) * 0.12;
+      });
       info.textContent = `🎟 ${tickets}枚　${progress()}${noteTime > 0 ? `\n${message}` : ''}`;
     }
     track_.style.display = ride ? 'block' : 'none';
     hud.style.display = here && (ride || playing) ? 'block' : 'none';
     action.style.display = near ? 'block' : 'none';
-    if (near) action.textContent = near === 'booth' ? `🎟 チケットを買う（${PRICE}コイン）` : `${RIDES[near].name}に乗る（🎟1枚）`;
+    if (near) action.textContent = near === 'booth' ? `🎟 チケットを買う（${PRICE}コイン）` : `⬇ ここから乗車：${RIDES[near].name}（🎟1枚）`;
   }
 
   // 乗っている間のカメラ（なめらかに追う）
