@@ -4,6 +4,7 @@ import { createShopUI } from './pcui.js';
 
 const ITEMS = [
   { id: 'collar', name: '赤いくびわ', price: 30, slot: 'neck' },
+  { id: 'gemcollar', name: '豪華な宝石の首飾り', price: 0, slot: 'neck' },
   { id: 'bell', name: '金のすず', price: 45, slot: 'bell' },
   { id: 'ribbon', name: 'ピンクのリボン', price: 60, slot: 'ear' },
   { id: 'glasses', name: 'まるめがね', price: 80, slot: 'eyes' },
@@ -132,6 +133,9 @@ export function createPC(game, onOpen, achieve = () => {}) {
       );
 
     make('collar', 'neck', ring, 0xc8323c, 0, 1.25, 0.6);
+    const gemRing = new THREE.TorusGeometry(0.31, 0.045, 10, 40).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,0,1), axis));
+    make('gemcollar', 'neck', gemRing, 0xf2c230, 0, 1.25, 0.6, { metalness: 0.8, roughness: 0.2 });
+    for (let i=0;i<7;i++) { const a=i/7*Math.PI*2; make('gemcollar','neck',new THREE.OctahedronGeometry(0.055),[0xe52c4b,0x267de0,0x25a86a][i%3],Math.sin(a)*0.31,1.25+Math.cos(a)*0.31,0.6,{emissive:0x241020,roughness:0.12}); }
 
     make(
       'bell',
@@ -1059,6 +1063,7 @@ export function createPC(game, onOpen, achieve = () => {}) {
   };
 
   const addCoins = (n) => { save.coins += n; store(); };
+  const unlockAccessory = (id) => { const item = ALL.find((v) => v.id === id); if (!item) return; if (!save.owned.includes(id)) save.owned.push(id); wear(item); store(); refresh(); };
 
   const takeFood = () => {                     // 高いごはんから使う
     const food = [...FOODS].reverse().find((f) => save.food[f.id] > 0);
@@ -1077,5 +1082,5 @@ export function createPC(game, onOpen, achieve = () => {}) {
     refresh();
   };
 
-  return { items: ALL, outfit, setOn, dressUp, update, addKoka, addCoins, spend, takeFood, kitchenCount, kitchenUse, setHudVisible, setWardrobe: (f) => { wardrobe = f; }, isOpen: () => open };
+  return { items: ALL, outfit, setOn, dressUp, update, addKoka, addCoins, spend, takeFood, kitchenCount, kitchenUse, unlockAccessory, setHudVisible, setWardrobe: (f) => { wardrobe = f; }, isOpen: () => open };
 }
