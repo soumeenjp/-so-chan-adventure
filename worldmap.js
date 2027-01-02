@@ -15,7 +15,7 @@ const STAGES = {
     spots: [['🚉', 'うみべ駅', 28, 98.2], ['⛲', '噴水広場', 28, 104.8], ['🏛', '美術館', 40.5, 105.8], ['🏖', '海の家', 39, 114.6], ['⛵', '島への船', 21, 126], ['🎣', '桟橋の釣り場', 21, 128.6]] },
   island: { name: '島', bounds: [-44, 100, -8, 130], bg: '#3f8fa0',
     r: [['#ecd6a0', -40, 103, -16, 127], ['#86a866', -36, 108, -22, 122], ['#9a7048', -17, 114, -10.7, 116]],
-    spots: [['⛵', '港への船', -12.6, 115], ['🕳', '洞窟', -29, 122], ['🎁', '岩山の宝箱', -33, 117.3]] },
+    spots: [['⛵', '港への船', -12.6, 115], ['⛏', '鉱山', -20.5, 113.2], ['🕳', '洞窟', -29, 122], ['🎁', '岩山の宝箱', -33, 117.3]] },
   farm: { name: '田舎', bounds: [-11, 98, 11, 129], bg: '#7fa650',
     r: [['#cbb084', -0.8, 103, 0.8, 127], ['#b9b4aa', -6, 100.8, 6, 103.2], ['#6b4a32', -6.7, 107.6, -2.1, 116.2], ['#6a8f8a', 2.3, 115, 9.2, 125.5], ['#a8894a', 4, 109.5, 8, 112.5]],
     spots: [['🚉', '田舎駅', 0, 101.3], ['🌱', '畑', -4.4, 111], ['⛩', '神社', -5, 122]] },
@@ -84,7 +84,7 @@ function route(from, to, y) {
   return [to];
 }
 
-export function createWorldMap({ game, camera, onOpen }) {
+export function createWorldMap({ game, camera, onOpen, teleport }) {
   const make = (tag, parent, style, text = '') => {
     const e = document.createElement(tag);
     e.style.cssText = style;
@@ -164,9 +164,15 @@ export function createWorldMap({ game, camera, onOpen }) {
     if (!near || near[0] > 28) return;
     const [icon, name, gx, gz] = near[1];
     ask.replaceChildren();
-    make('p', ask, '', `${icon} ${name} への道案内を開始しますか？`);
-    make('button', ask, BUTTON, 'はい').addEventListener('click', () => { goal = { name, x: gx, z: gz, stage: shown }; path = []; timer = 0; close(); });
-    make('button', ask, BUTTON, 'いいえ').addEventListener('click', () => show(shown));
+    make('p', ask, 'font-size:16px;font-weight:700;margin:8px 0;', `${icon} ${name} へ移動しますか？`);
+    make('p', ask, 'font-size:12px;color:#ddd;margin-bottom:8px;', '現在地から目的地へファストトラベルします。');
+    make('button', ask, BUTTON, '移動する').addEventListener('click', () => {
+      const level = ({ town:0, beach:0.2, island:0, farm:60, forest:80, city:100, mall:120, cave:20, museum:40, park:170, tower:160 })[shown] ?? 0;
+      goal = null; path = [];
+      teleport({ x:gx, y:level, z:gz, angle:0 });
+      close();
+    });
+    make('button', ask, BUTTON, 'キャンセル').addEventListener('click', () => show(shown));
   });
   hud.addEventListener('click', () => { goal = null; path = []; });
 
