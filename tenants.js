@@ -60,31 +60,33 @@ export function buildFeet(cat, put) {
     add('sneakers', new THREE.BoxGeometry(sx * 1.2, 0.018, Math.max(sz * 0.7, 0.06)),
       0xffffff, 0, center.y + sy * 0.65, 0);
 
-    // 靴下：足首を包む。足先は靴下らしく自然に見えるよう覆いすぎない。
-    const ankleRadius = Math.max(sx * 0.9, R * 0.55);
-    const ankleHeight = Math.max(size.y * 0.95, 0.13);
+    // 靴下：足に埋もれないよう、足首の上側まで高さと太さを確保する。
+    const ankleRadius = Math.max(sx * 1.12, R * 0.72);
+    const ankleHeight = Math.max(size.y * 1.35, 0.19);
+    const sockY = center.y + sy * 1.05;
+    const cuffY = sockY + ankleHeight * 0.43;
     add('sockStripe', tube(ankleRadius, ankleHeight), 0x2467a8,
-      0, center.y + sy * 1.05, 0);
-    for (let k = 0; k < 4; k++)
-      add('sockStripe', tube(ankleRadius * 1.025, 0.018),
-        k % 2 ? 0xffffff : 0x4f91d0, 0,
-        center.y + sy * 0.55 + k * ankleHeight * 0.25, 0);
+      0, sockY, 0);
+    for (let k = 0; k < 3; k++)
+      add('sockStripe', tube(ankleRadius * 1.035, 0.022),
+        k % 2 ? 0xffffff : 0x78b8ed, 0,
+        cuffY - 0.035 + k * 0.035, 0);
 
     add('sockPink', tube(ankleRadius, ankleHeight), 0xf29ac0,
-      0, center.y + sy * 1.05, 0);
-    add('sockPink', tube(ankleRadius * 1.06, 0.026), 0xffc5dc,
-      0, center.y + sy * 1.55, 0);
+      0, sockY, 0);
+    add('sockPink', tube(ankleRadius * 1.07, 0.035), 0xffd5e5,
+      0, cuffY, 0);
 
     add('sockDots', tube(ankleRadius, ankleHeight), 0xfff6e8,
-      0, center.y + sy * 1.05, 0);
-    add('sockDots', tube(ankleRadius * 1.06, 0.026), 0xe9d9bd,
-      0, center.y + sy * 1.55, 0);
-    for (let k = 0; k < 8; k++) {
-      const a = k * Math.PI * 2 / 8;
-      add('sockDots', new THREE.SphereGeometry(0.012, 10, 8),
-        0xd8433a, Math.sin(a) * ankleRadius * 0.96,
-        center.y + sy * 0.65 + (k % 3) * 0.035,
-        Math.cos(a) * ankleRadius * 0.96);
+      0, sockY, 0);
+    add('sockDots', tube(ankleRadius * 1.07, 0.035), 0xe9d9bd,
+      0, cuffY, 0);
+    for (let k = 0; k < 10; k++) {
+      const a = k * Math.PI * 2 / 10;
+      add('sockDots', new THREE.SphereGeometry(0.016, 10, 8),
+        0xd8433a, Math.sin(a) * ankleRadius * 1.005,
+        sockY - ankleHeight * 0.12 + (k % 3) * 0.045,
+        Math.cos(a) * ankleRadius * 1.005);
     }
   }
 }
