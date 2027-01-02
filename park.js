@@ -67,7 +67,7 @@ export function createPark({ scene, game, spend, addCoins, onOpen }) {
   for (const x of [-2.0, 2.0]) {
     const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.85, 3), exitMat);
     arrow.position.set(x, Y + 0.16, 13.1);
-    arrow.rotation.x = Math.PI;
+    arrow.rotation.x = Math.PI / 2;
     stage.add(arrow);
   }
   // 改札ゲートと案内看板
@@ -207,10 +207,10 @@ export function createPark({ scene, game, spend, addCoins, onOpen }) {
   box(1.2, 0.12, 0.35, 0xf4d58a, 4, 1.05, 4.35);
   // 各アトラクションの入口を色分けし、看板と床の誘導マークで明示
   const rideSigns = [
-    { id: 'wheel', x: -12.0, z: -7.5, label: '観覧車', color: '#2877b9', code: 'WHEEL' },
-    { id: 'merry', x: 12.0, z: -5.5, label: 'メリーゴーランド', color: '#a94c83', code: 'MERRY-GO-ROUND' },
-    { id: 'coaster', x: 13.0, z: 3.0, label: 'ジェットコースター', color: '#bd493d', code: 'ROLLER COASTER' },
-    { id: 'kart', x: -10.8, z: 7.4, label: 'ゴーカート', color: '#b17a20', code: 'GO-KART' },
+    { id: 'wheel', x: -9.0, z: -6.5, label: '観覧車', color: '#2877b9', code: 'WHEEL' },
+    { id: 'merry', x: 9.0, z: -4.5, label: 'メリーゴーランド', color: '#a94c83', code: 'MERRY-GO-ROUND' },
+    { id: 'coaster', x: 11.0, z: 4.0, label: 'ジェットコースター', color: '#bd493d', code: 'ROLLER COASTER' },
+    { id: 'kart', x: -8.0, z: 8.4, label: 'ゴーカート', color: '#b17a20', code: 'GO-KART' },
   ];
   for (const r of rideSigns) {
     const marker = new THREE.Mesh(new THREE.CircleGeometry(1.05, 32),
@@ -242,7 +242,7 @@ export function createPark({ scene, game, spend, addCoins, onOpen }) {
     const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.48, 3),
       new THREE.MeshStandardMaterial({ color: 0xffe28a, emissive: 0x8a5a16, emissiveIntensity: 0.3 }));
     arrow.position.set(r.x, Y + 0.18, r.z + 0.7);
-    arrow.rotation.x = Math.PI;
+    arrow.rotation.x = Math.PI / 2;
     stage.add(arrow);
   }
 
