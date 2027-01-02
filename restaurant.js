@@ -43,10 +43,12 @@ export function createRestaurant({ scene, game, farm, shops, pc, city, onOpen, a
     if (city.has(id)) return city.use(id, n);
     if (id === 'fish') return shops.takeFish(n);
     if (!bought(id)) return farm.use(id, n);
+    // レストラン側の在庫を先に使い、不足分だけマートの在庫から使う
     const own = Math.min(n, pantry[id] || 0);
     pantry[id] = (pantry[id] || 0) - own;
-    save(PANTRY, JSON.stringify(pantry));
-    if (n > own) pc.use?.(id, n - own);
+    if (own) save(PANTRY, JSON.stringify(pantry));
+    if (n > own) return pc.use(id, n - own);
+    return true;
   };
 
   // ===== 画面 =====
