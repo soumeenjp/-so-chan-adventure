@@ -80,6 +80,77 @@ export function createTrain({ scene, game, teleport, onOpen }) {
   }
   station(scene, TOWN);
 
+  // ===== 田舎ステージ =====
+  const RURAL = { x: 180, y: 0.3, z: 0, name: '田舎駅' };
+  const ruralGround = box(scene, 118, 0.12, 100, 0x789653, 180, -0.08, 20);
+  box(scene, 118, 0.025, 7, 180, 0.01, 20, 0x9b8c72);
+  station(scene, RURAL);
+  // 田んぼ・畑
+  for (let i = 0; i < 5; i++) {
+    const x = 143 + i * 18;
+    box(scene, 13, 0.035, 17, 0x6f8b43, x, 0.01, 43);
+    box(scene, 12.5, 0.025, 16.5, 0x8bb5a0, x, 0.035, 43);
+    for (let k = 0; k < 7; k++) box(scene, 0.08, 0.025, 15, 0x4d7850, x - 5.2 + k * 1.7, 0.06, 43);
+  }
+  // 農道と小さな集落
+  box(scene, 4.5, 0.04, 62, 180, 0.015, 25, 0x9c927e);
+  for (let i = 0; i < 6; i++) {
+    const x = 145 + (i % 3) * 34, z = 14 + Math.floor(i / 3) * 17;
+    box(scene, 8, 4.2, 7, x, 2.1, z, [0xf0dfbd,0xe5d4ad,0xd9e0c4][i%3]);
+    const roof = mesh(scene, new THREE.ConeGeometry(6.1, 2.3, 4), mat(0x8d5140), x, 5.25, z);
+    roof.rotation.y = Math.PI / 4;
+    box(scene, 1.25, 2.1, 0.12, 0x76513b, x, 1.05, z + 3.56);
+    block(x, z, 8.2, 7.2);
+  }
+  // 山並みと木立
+  for (let i = 0; i < 9; i++) {
+    const x = 126 + i * 13;
+    mesh(scene, new THREE.ConeGeometry(11 + (i%3)*2, 17 + (i%4)*3, 7), mat(i%2?0x557b49:0x688a55), x, 8, -35);
+  }
+  for ((let i = 0; i < 30; i++) {
+    const x = 126 + (i * 17.3) % 108, z = 5 + (i * 11.7) % 75;
+    if (Math.abs(x - 180) < 8 && z < 10) continue;
+    rod(scene, 0.22, 0.32, 2.1, 0x765238, x, 1.05, z);
+    ball(scene, 1.55, 0x477b42, x, 2.8, z);
+    block(x, z, 0.5, 0.5);
+  }
+
+  // ===== 都市ステージ =====
+  const CITY = { x: 320, y: 0.3, z: 0, name: '都市駅' };
+  box(scene, 120, 0.12, 100, 0x777b7d, 320, -0.08, 20);
+  station(scene, CITY);
+  // 駅前ロータリーと道路
+  box(scene, 105, 0.04, 9, 0x3e4248, 320, 0.01, 18);
+  box(scene, 105, 0.025, 0.18, 0xf0d36b, 320, 0.04, 18);
+  for (let i = 0; i < 18; i++) box(scene, 0.5, 0.025, 2.2, 312 + i * 1, 0.05, 12, 0xf4f0e7);
+  // 高層ビル群（建物は外観のみ）
+  const towerColors = [0x8aa7b8,0x9aabb4,0x718b9c,0xb4a99b,0x7f9b9a];
+  for (let i = 0; i < 9; i++) {
+    const x = 274 + i * 11.5, z = 31 + (i%2)*12, w = 7.2 + (i%3)*1.2, h = 17 + (i%4)*7;
+    box(scene, w, h, 7.5, x, h/2, z, towerColors[i%towerColors.length]);
+    box(scene, w+0.25, 0.35, 7.75, x, h+0.15, z, 0x394c5a);
+    for (let y = 2.2; y < h-1; y += 2.2) {
+      box(scene, w-0.8, 0.08, 0.05, x, y, z+3.78, 0xd8edf2);
+      for (let dx = -w/2+1; dx < w/2; dx += 1.6) box(scene, 0.07, 1.1, 0.06, x+dx, y+0.55, z+3.8, 0xd8edf2);
+    }
+    block(x, z, w, 7.6);
+  }
+  // 街路樹と街灯
+  for (let i = 0; i < 12; i++) {
+    const x = 270 + i * 9;
+    rod(scene, 0.09, 0.12, 3.1, 0x44484a, x, 1.55, 10);
+    ball(scene, 0.24, 0xffedb2, x, 3.2, 10);
+    ball(scene, 1.15, 0x43805a, x, 4.2, 7);
+    block(x, 7, 0.35, 0.35);
+  }
+  // 駅前広場
+  box(scene, 28, 0.06, 18, 0xb7b9b5, 320, 0.02, 8);
+  for (let i = 0; i < 4; i++) {
+    rod(scene, 0.12, 0.12, 3.4, 0x4b5054, 309+i*7.3, 1.7, 2);
+    ball(scene, 0.2, 0xffe7a2, 309+i*7.3, 3.5, 2);
+  }
+
+
   // ===== 橋の上の駅舎（線路をまたぐ大きな建物と時計塔） =====
   const Z = TOWN.z;
   const big = (w, h, d, color, x, y, z) => box(scene, w, h, d, color, x, y, z);
@@ -237,9 +308,11 @@ export function createTrain({ scene, game, teleport, onOpen }) {
     return b;
   };
   let near = null, ride = null, timer = 0, moved = false, time = 0;
-  const seaRoute = routeButton('🌊', '海辺へ行く', 'うみべ駅・砂浜と海の景色', 'linear-gradient(110deg,#2586a5,#17627f)', () => board(near === TOWN ? SEA : TOWN));
-  const forestRoute = routeButton('🌲', '森へ行く', '森の自然を探検する', 'linear-gradient(110deg,#4b8a56,#28633d)', () => board(FOREST));
-  const returnRoute = routeButton('🚉', '街へもどる', 'そうちゃん駅へ帰る', 'linear-gradient(110deg,#477b91,#294c68)', () => board(TOWN));
+  const seaRoute = routeButton('🌊', '海辺ステージ', '海辺の町と砂浜を探検', 'linear-gradient(110deg,#2586a5,#17627f)', () => board(near === SEA ? TOWN : SEA));
+  const forestRoute = routeButton('🌲', '森ステージ', '森と川・山小屋を探検', 'linear-gradient(110deg,#4b8a56,#28633d)', () => board(FOREST));
+  const ruralRoute = routeButton('🌾', '田舎ステージ', '田んぼ・畑・小さな集落', 'linear-gradient(110deg,#8b9b4b,#536d37)', () => board(RURAL));
+  const cityRoute = routeButton('🏙️', '都市ステージ', '高層ビルと駅前の街並み', 'linear-gradient(110deg,#617f9b,#344e68)', () => board(CITY));
+  const returnRoute = routeButton('🚉', 'そうちゃん駅', '最初の街へ戻る', 'linear-gradient(110deg,#477b91,#294c68)', () => board(TOWN));
   closeMenu.addEventListener('click', () => { panel.style.display = 'none'; });
 
   const fade = make('div', 'position:absolute;inset:0;z-index:12;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:radial-gradient(ellipse at center,#31556b 0%,#142b3a 72%);color:#fffaf0;text-align:center;padding:24px;');
@@ -257,7 +330,7 @@ export function createTrain({ scene, game, teleport, onOpen }) {
     timer = 0;
     moved = false;
     onOpen();
-    travelTitle.textContent = ride === FOREST ? '森へ向かっています' : ride === SEA ? '海辺へ向かっています' : 'そうちゃん駅へ向かっています';
+    travelTitle.textContent = ride === FOREST ? '森へ向かっています' : ride === SEA ? '海辺へ向かっています' : ride === RURAL ? '田舎へ向かっています' : ride === CITY ? '都市へ向かっています' : 'そうちゃん駅へ向かっています';
     travelSub.textContent = 'ガタンゴトン… まもなく到着します';
     progress.style.width = '0%';
     fade.style.display = 'flex';
@@ -279,7 +352,7 @@ export function createTrain({ scene, game, teleport, onOpen }) {
         moved = true;
         teleport(ride === FOREST
           ? { x: FOREST.x, y: FOREST.y, z: FOREST.z, angle: 0 }
-          : { x: ride.x, y: 0.3, z: ride.z + 2.4, angle: 0 });
+          : { x: ride.x, y: 0.3, z: ride.z + 7.2, angle: 0 });
       }
       if (timer > 2.2) {
         const destination = ride;
@@ -291,21 +364,17 @@ export function createTrain({ scene, game, teleport, onOpen }) {
       }
     }
     near = playing && !ride && height < 0.6
-      ? [TOWN, SEA].find((s) => Math.abs(p.x - s.x) < 10 && p.z > s.z + 0.8 && p.z < s.z + 2.6) || null
+      ? [TOWN, SEA, RURAL, CITY].find((s) => Math.abs(p.x - s.x) < 10 && p.z > s.z + 0.8 && p.z < s.z + 7.5) || null
       : null;
     panel.style.display = near ? 'block' : 'none';
-    if (near === TOWN) {
-      title.textContent = 'そうちゃん駅';
+    if (near) {
+      title.textContent = near.name;
       subtitle.textContent = '行き先を選んで電車に乗ろう。';
-      seaRoute.style.display = 'flex';
-      forestRoute.style.display = 'flex';
-      returnRoute.style.display = 'none';
-    } else if (near === SEA) {
-      title.textContent = 'うみべ駅';
-      subtitle.textContent = '街へ帰ることができます。';
-      seaRoute.style.display = 'none';
-      forestRoute.style.display = 'none';
-      returnRoute.style.display = 'flex';
+      seaRoute.style.display = near === SEA ? 'none' : 'flex';
+      forestRoute.style.display = near === TOWN ? 'flex' : 'none';
+      ruralRoute.style.display = near === RURAL ? 'none' : 'flex';
+      cityRoute.style.display = near === CITY ? 'none' : 'flex';
+      returnRoute.style.display = near === TOWN ? 'none' : 'flex';
     }
   }
   return { update, museum, isActive: () => ride !== null || museum.isDrawing() };
