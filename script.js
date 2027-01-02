@@ -6,7 +6,7 @@ import { createPC } from './pc.js';
 import { createSewer } from './sewer.js';
 import { createSwing } from './swing.js';
 import { createExtras, EXTRA_POSES } from './actions.js';
-import { createFishing, FISH } from './fishing.js';
+import { createFishing, FISH } from './fishing.js?v=20270102-mine1';
 import { createAchievements } from './achievements.js';
 import { createArcade } from './arcade.js';
 import { createCoinPusher } from './coinpusher.js';
@@ -15,10 +15,10 @@ import { createTrain } from './train.js?v=20270102-11';
 import { createSound } from './sound.js';
 import { createShops } from './shops.js';
 import { createCabinets } from './cabinets.js';
-import { createIsland } from './island.js';
+import { createIsland } from './island.js?v=20270102-mine1';
 import { createMulti } from './multi.js';
 import { createWorldMap } from './worldmap.js';
-import { createFarm } from './farm.js?v=20270102-4';
+import { createFarm } from './farm.js?v=20270102-mine1';
 import { createNPC } from './npc.js';
 import { createRestaurant } from './restaurant.js';
 import { createForest } from './forest.js';
@@ -219,6 +219,7 @@ const island = createIsland({
   addCoins: (n) => pc.addCoins(n),
   achieve: (id) => achievements.unlock(id),
   fishingHooks,
+  unlockNecklace: () => pc.unlockAccessory('gemcollar'),
 });
 const worldMap = createWorldMap({
   game, camera,
