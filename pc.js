@@ -56,6 +56,8 @@ export function createPC(game, onOpen, achieve = () => {}) {
   } catch {
     /* 保存なし */
   }
+  // そうちゃんマートのキッチン用品・食材（旧セーブにも対応）
+  save.kitchen ||= {};
 
   // 画面の上に、コインと硬貨をいつも表示
   const hud = document.createElement('div');
@@ -1047,6 +1049,16 @@ export function createPC(game, onOpen, achieve = () => {}) {
 
   const addKoka = (n) => { save.koka += n; store(); };
 
+  // そうちゃんマートで購入したキッチン用品・食材の在庫API
+  const count = (id) => save.kitchen?.[id] || 0;
+  const use = (id, n = 1) => {
+    const have = count(id);
+    if (have < n) return false;
+    save.kitchen[id] = have - n;
+    store();
+    return true;
+  };
+
   const addCoins = (n) => { save.coins += n; store(); };
 
   const takeFood = () => {                     // 高いごはんから使う
@@ -1066,5 +1078,5 @@ export function createPC(game, onOpen, achieve = () => {}) {
     refresh();
   };
 
-  return { items: ALL, outfit, setOn, dressUp, update, addKoka, addCoins, spend, takeFood, setHudVisible, setWardrobe: (f) => { wardrobe = f; }, isOpen: () => open };
+  return { items: ALL, outfit, setOn, dressUp, update, addKoka, addCoins, spend, takeFood, count, use, setHudVisible, setWardrobe: (f) => { wardrobe = f; }, isOpen: () => open };
 }
