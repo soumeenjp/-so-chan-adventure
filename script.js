@@ -415,17 +415,24 @@ function moveStick(event) {
 }
 
 function releaseStick() {
+  const activePointer = stickPointer;
+  // 先に入力値をゼロにしてからキャプチャを解放（lostpointercaptureの二重処理を防止）
   stickPointer = null;
   stickInput.x = 0;
   stickInput.y = 0;
   knob.style.transform = 'translate(0px, 0px)';
+  if (activePointer !== null) {
+    try {
+      if (stick.hasPointerCapture(activePointer)) stick.releasePointerCapture(activePointer);
+    } catch { /* 既にOS側で解放されている場合は何もしない */ }
+  }
 }
 
 stick.addEventListener('pointerdown', (event) => {
   if (stickPointer !== null) return;
   event.preventDefault();
   stickPointer = event.pointerId;
-  stick.setPointerCapture(event.pointerId);
+  try { stick.setPointerCapture(event.pointerId); } catch { /* window側の終了イベントでも解除する */ }
   moveStick(event);
 });
 stick.addEventListener('pointermove', (event) => {
@@ -436,6 +443,17 @@ for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
     if (event.pointerId === stickPointer) releaseStick();
   });
 }
+// キャプチャが外れた場合や、画面外・別アプリへ移動した場合も確実に停止
+for (const type of ['pointerup', 'pointercancel']) {
+  window.addEventListener(type, (event) => {
+    if (event.pointerId === stickPointer) releaseStick();
+  }, true);
+}
+window.addEventListener('blur', releaseStick);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) releaseStick();
+});
+window.addEventListener('pagehide', releaseStick);
 
 // ===== キーボード（矢印キー / WASD） =====
 const keys = {};
