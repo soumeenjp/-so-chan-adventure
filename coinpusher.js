@@ -42,9 +42,13 @@ export function createCoinPusher({ scene, game, pc, onOpen }) {
   for (const x of [-1.18, 1.18]) box(field, .075, .76, 1.55, mats.gold, x, .38, 0);
   box(field, 2.4, .72, .075, mats.gold, 0, .36, -.76);
   box(field, 2.4, .12, .12, mats.gold, 0, .08, .77);
-  const frontGlass = box(field, 2.34, .72, 1.49, mats.glass, 0, .37, 0);
+  // 前面は板状の透明パネルに変更。箱状ガラスで盤面全体を塞がず、落下するコインを見えるようにする。
+  const frontGlass = new THREE.Mesh(new THREE.PlaneGeometry(2.34, .72), mats.glass);
+  frontGlass.position.set(0, .37, .785); field.add(frontGlass);
   // 前面の落下経路を見せる透明な払い出しシュート
   box(root, 1.05, .08, .42, mats.navy, 0, .16, 1.08);
+  box(root, .94, .025, .36, mats.gold, 0, .215, 1.08);
+  box(root, .86, .018, .28, mats.dark, 0, .235, 1.08);
   for (const x of [-.53, .53]) box(root, .035, .42, .42, mats.cyan, x, .37, 1.08);
   const chuteFront = new THREE.Mesh(new THREE.PlaneGeometry(1.02, .36), mats.chuteGlass);
   chuteFront.position.set(0, .37, 1.295); root.add(chuteFront);
@@ -233,19 +237,20 @@ export function createCoinPusher({ scene, game, pc, onOpen }) {
       for (const c of coins) {
         c.age += h;
         if (c.chute) {
-          c.vy -= 2.8 * h; c.y += c.vy * h;
-          c.z += c.vz * h; c.spin += h * 4;
-          c.mesh.rotation.z = c.spin;
+          // 払い出し口の透明シュート内を落ち、受け皿まで見えるように移動
+          c.vy -= 3.8 * h; c.y += c.vy * h; c.z += c.vz * h;
+          c.spin += h * 8; c.mesh.rotation.z = c.spin;
           c.mesh.position.set(c.x, c.y, c.z);
-          if (c.y < -.05) { payOut(c); c.remove = true; }
+          if (c.y < -.34) { payOut(c); c.remove = true; }
           continue;
         }
         if (c.falling) {
+          // 前端から落ちるコインを盤面の下まで連続して描画する
           c.vy -= 5.8 * h; c.y += c.vy * h; c.z += c.vz * h;
-          c.spin += h * 7; c.mesh.rotation.z = c.spin;
+          c.spin += h * 9; c.mesh.rotation.z = c.spin;
           c.mesh.position.set(c.x, c.y, c.z);
-          if (c.y < -.02 && c.z > .69) { c.chute = true; c.y = .12; c.vy = -.15; c.z = .94; c.vz = .5; }
-          else if (c.y < -.25) { payOut(c); c.remove = true; }
+          if (c.y < -.24 && c.z > .72) { c.chute = true; c.y = -.24; c.vy = -.12; c.z = .94; c.vz = .22; }
+          else if (c.y < -.48) { payOut(c); c.remove = true; }
           continue;
         }
         c.vy -= 4.5 * h; c.y += c.vy * h;
@@ -261,8 +266,8 @@ export function createCoinPusher({ scene, game, pc, onOpen }) {
           if (pushVelocity > 0) c.vz += pushVelocity * .035;
         }
         // 前端の落下口。端から出たコインは透明シュートへ落ちる
-        if (c.z > .66 && Math.abs(c.x) < .56) {
-          c.falling = true; c.vy = -.12; c.vz = .32;
+        if (c.z > .61 && Math.abs(c.x) < .56) {
+          c.falling = true; c.vy = -.28; c.vz = .48;
         } else if (c.z > .69 && Math.abs(c.x) >= .56) {
           c.z = .68; c.vz = -Math.abs(c.vz) * .3;
         }
