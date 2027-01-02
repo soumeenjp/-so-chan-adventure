@@ -208,30 +208,60 @@ export function createTrain({ scene, game, teleport, onOpen }) {
 
   const museum = createMuseum({ scene, beach, game, teleport, onOpen });
 
-  // ===== 乗る =====
-  const make = (tag, style) => {
+  // ===== 乗車メニュー =====
+  const make = (tag, style, parent = game) => {
     const e = document.createElement(tag);
     e.style.cssText = style;
-    game.appendChild(e);
+    parent.appendChild(e);
     return e;
   };
-  const button = make('button', 'position:absolute;left:50%;bottom:170px;transform:translateX(-50%);z-index:7;display:none;padding:12px 18px;border-radius:12px;font-size:15px;white-space:nowrap;');
-  const forestButton = make('button', 'position:absolute;left:50%;bottom:280px;transform:translateX(-50%);z-index:7;display:none;padding:12px 18px;border-radius:12px;font-size:15px;white-space:nowrap;');
-  const fade = make('div', 'position:absolute;inset:0;z-index:12;display:none;align-items:center;justify-content:center;background:#14231f;color:#fff;font-size:20px;');
+  const panel = make('div', 'position:absolute;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;display:none;width:min(92vw,440px);padding:16px;border:2px solid #d8bd79;border-radius:20px;background:linear-gradient(145deg,rgba(31,55,76,.97),rgba(15,31,47,.97));box-shadow:0 12px 35px rgba(0,0,0,.42);color:#fffaf0;text-align:left;');
+  const heading = make('div', 'display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px;', panel);
+  make('div', 'font-size:11px;letter-spacing:2px;color:#e4c987;font-weight:800;', heading).textContent = '🚉  STATION GUIDE';
+  const closeMenu = make('button', 'padding:5px 10px;border-radius:9px;font-size:12px;', heading);
+  closeMenu.textContent = '閉じる';
+  const title = make('div', 'font-size:21px;font-weight:900;letter-spacing:1px;margin:3px 0 4px;', panel);
+  title.textContent = 'どこへ行きますか？';
+  const subtitle = make('div', 'font-size:12px;color:#c6d5df;margin-bottom:13px;', panel);
+  subtitle.textContent = '行き先を選んで電車に乗ろう。';
+  const routes = make('div', 'display:grid;grid-template-columns:1fr;gap:9px;', panel);
+  const routeButton = (emoji, name, detail, color, action) => {
+    const b = make('button', 'display:flex;align-items:center;gap:12px;width:100%;padding:12px;border:1px solid rgba(255,255,255,.24);border-radius:13px;text-align:left;background:'+color+';color:#fff!important;', routes);
+    const icon = make('div', 'flex:0 0 42px;width:42px;height:42px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:rgba(255,255,255,.17);font-size:25px;', b);
+    icon.textContent = emoji;
+    const textBox = make('div', 'flex:1;min-width:0;', b);
+    make('div', 'font-size:16px;font-weight:900;', textBox).textContent = name;
+    make('div', 'font-size:11px;opacity:.82;margin-top:2px;', textBox).textContent = detail;
+    make('div', 'font-size:20px;font-weight:900;', b).textContent = '›';
+    b.addEventListener('click', action);
+    return b;
+  };
   let near = null, ride = null, timer = 0, moved = false, time = 0;
+  const seaRoute = routeButton('🌊', '海辺へ行く', 'うみべ駅・砂浜と海の景色', 'linear-gradient(110deg,#2586a5,#17627f)', () => board(near === TOWN ? SEA : TOWN));
+  const forestRoute = routeButton('🌲', '森へ行く', '森の自然を探検する', 'linear-gradient(110deg,#4b8a56,#28633d)', () => board(FOREST));
+  const returnRoute = routeButton('🚉', '街へもどる', 'そうちゃん駅へ帰る', 'linear-gradient(110deg,#477b91,#294c68)', () => board(TOWN));
+  closeMenu.addEventListener('click', () => { panel.style.display = 'none'; });
+
+  const fade = make('div', 'position:absolute;inset:0;z-index:12;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:radial-gradient(ellipse at center,#31556b 0%,#142b3a 72%);color:#fffaf0;text-align:center;padding:24px;');
+  const travelIcon = make('div', 'font-size:clamp(48px,13vw,76px);filter:drop-shadow(0 5px 10px rgba(0,0,0,.35));', fade);
+  travelIcon.textContent = '🚃';
+  const travelTitle = make('div', 'font-size:clamp(21px,5vw,30px);font-weight:900;letter-spacing:2px;', fade);
+  const travelSub = make('div', 'font-size:13px;color:#e4c987;letter-spacing:1px;', fade);
+  const progressTrack = make('div', 'width:min(70vw,240px);height:6px;border-radius:99px;background:rgba(255,255,255,.2);overflow:hidden;margin-top:8px;', fade);
+  const progress = make('div', 'width:0;height:100%;border-radius:99px;background:linear-gradient(90deg,#e4c987,#fff2c4);transition:width .15s linear;', progressTrack);
 
   function board(destination) {
     if (!near || ride) return;
     ride = destination || (near === TOWN ? SEA : TOWN);
+    panel.style.display = 'none';
     timer = 0;
     moved = false;
     onOpen();
-    fade.textContent = `🚃 ガタンゴトン… ${ride.name}へ`;
+    travelTitle.textContent = ride === FOREST ? '森へ向かっています' : ride === SEA ? '海辺へ向かっています' : 'そうちゃん駅へ向かっています';
+    travelSub.textContent = 'ガタンゴトン… まもなく到着します';
+    progress.style.width = '0%';
     fade.style.display = 'flex';
   }
-  button.addEventListener('click', () => board());
-  forestButton.addEventListener('click', () => board(FOREST));
-  window.addEventListener('keydown', (e) => { if (e.code === 'KeyG' && !e.repeat) board(); });
 
   function update(delta, p, height, playing) {
     time += delta;
@@ -243,6 +273,8 @@ export function createTrain({ scene, game, teleport, onOpen }) {
     }
     if (ride) {
       timer += delta;
+      progress.style.width = Math.min(100, timer / 2.2 * 100) + '%';
+      travelIcon.style.transform = 'translateX(' + Math.sin(time * 18) * 5 + 'px)';
       if (timer > 1 && !moved) {
         moved = true;
         teleport(ride === FOREST
@@ -261,12 +293,19 @@ export function createTrain({ scene, game, teleport, onOpen }) {
     near = playing && !ride && height < 0.6
       ? [TOWN, SEA].find((s) => Math.abs(p.x - s.x) < 10 && p.z > s.z + 0.8 && p.z < s.z + 2.6) || null
       : null;
-    button.style.display = near ? 'block' : 'none';
-    forestButton.style.display = near === TOWN ? 'block' : 'none';
-    if (near) button.textContent = `🚃 電車に乗って${near.next}`;
+    panel.style.display = near ? 'block' : 'none';
     if (near === TOWN) {
-      button.textContent = '🌊 電車で海辺へ行く';
-      forestButton.textContent = '🌲 電車で森へ行く';
+      title.textContent = 'そうちゃん駅';
+      subtitle.textContent = '行き先を選んで電車に乗ろう。';
+      seaRoute.style.display = 'flex';
+      forestRoute.style.display = 'flex';
+      returnRoute.style.display = 'none';
+    } else if (near === SEA) {
+      title.textContent = 'うみべ駅';
+      subtitle.textContent = '街へ帰ることができます。';
+      seaRoute.style.display = 'none';
+      forestRoute.style.display = 'none';
+      returnRoute.style.display = 'flex';
     }
   }
   return { update, museum, isActive: () => ride !== null || museum.isDrawing() };
