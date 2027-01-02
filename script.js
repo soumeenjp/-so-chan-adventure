@@ -11,7 +11,7 @@ import { createAchievements } from './achievements.js';
 import { createArcade } from './arcade.js';
 import { createCoinPusher } from './coinpusher.js';
 import { createHome } from './home.js';
-import { createTrain } from './train.js?v=20270102-7';
+import { createTrain } from './train.js?v=20270102-8';
 import { createSound } from './sound.js';
 import { createShops } from './shops.js';
 import { createCabinets } from './cabinets.js';
@@ -27,6 +27,7 @@ import { createParty } from './party.js';
 import { createTower } from './tower.js';
 import { createDresser } from './dresser.js';
 import { createTenants } from './tenants.js';
+import { createPark } from './park.js?v=20270102-park1';
 
 // ===== 調整用 =====
 const CAT_SCALE = 0.22;                                  // そうちゃんの大きさ（現実の猫くらい）
@@ -282,7 +283,13 @@ const tenants = createTenants({
   addCoins: (n) => pc.addCoins(n),
   onOpen: () => { releaseStick(); for (const code in keys) keys[code] = false; },
 });
-const busy = () => tower.isActive() || dresser.isActive() || pc.isOpen() || swing.isActive() || fishing.isActive() || achievements.isOpen() || arcade.isOpen() || coinPusher.isOpen() || train.isActive() || shops.isOpen() || cabinets.isOpen()|| island.isActive() || worldMap.isOpen()|| farm.isActive()|| npc.isOpen() || forest.isMenuOpen() || restaurant.isOpen() || city.isActive() || party.isOpen() || tenants.isOpen();
+const park = createPark({
+  scene, game,
+  spend: (n) => pc.spend(n),
+  addCoins: (n) => pc.addCoins(n),
+  onOpen: () => { releaseStick(); for (const code in keys) keys[code] = false; },
+});
+const busy = () => tower.isActive() || dresser.isActive() || pc.isOpen() || swing.isActive() || fishing.isActive() || achievements.isOpen() || arcade.isOpen() || coinPusher.isOpen() || train.isActive() || shops.isOpen() || cabinets.isOpen()|| island.isActive() || worldMap.isOpen()|| farm.isActive()|| npc.isOpen() || forest.isMenuOpen() || restaurant.isOpen() || city.isActive() || party.isOpen() || tenants.isOpen() || park.isActive();
 const inputBlocked = () => forest.isSurviving()
   ? forest.isActive() || worldMap.isOpen()
   : busy();
@@ -895,6 +902,7 @@ function updateCamera(delta) {
     camera.lookAt(14.6, 123.07, 108);
     return;
   }
+  if (park.view(camera)) return;
   camera.up.set(0, 1, 0);
   const ease = 1 - Math.exp(-5 * delta);
   focusGoal.set(soChan.position.x, grounded ? height : focus.y, soChan.position.z);
@@ -951,6 +959,7 @@ function animate() {
     city.update(delta, soChan.position, height, playing && !forest.isSurviving() && (!busy() || city.isActive()));
     tower.update(delta, soChan.position, height, playing && (!busy() || tower.isActive()));
     tenants.update(delta, soChan.position, height, playing && !busy());
+    park.update(delta, soChan, height, playing && (!busy() || park.isActive()));
     dresser.update(soChan.position, height, playing && (!busy() || dresser.isActive()));
     restaurant.update(soChan.position, height, playing && !busy());
     cabinets.update(delta, soChan.position, height, playing && !busy());
