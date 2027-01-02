@@ -182,6 +182,7 @@ export function createPark({ scene, game, spend, addCoins, onOpen }) {
   }
   // ゴーカートコースの舗装と縁石
   const trackBase = add(new THREE.RingGeometry(0.72, 1, 64), 0x45494d, -8, 0.22, 3);
+  trackBase.geometry.rotateX(-Math.PI / 2);
   trackBase.scale.set(5.7, 3.5, 1);
   for (let i = 0; i < 40; i++) {
     const a = i * Math.PI / 20;
