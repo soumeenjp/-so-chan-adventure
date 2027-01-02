@@ -17,7 +17,7 @@ import { createShops } from './shops.js';
 import { createCabinets } from './cabinets.js';
 import { createIsland } from './island.js?v=20270102-mine1';
 import { createMulti } from './multi.js';
-import { createWorldMap } from './worldmap.js?v=20270102-fasttravel1';
+import { createWorldMap } from './worldmap.js?v=20270102-fasttravel2';
 import { createFarm } from './farm.js?v=20270102-mine1';
 import { createNPC } from './npc.js';
 import { createRestaurant } from './restaurant.js';
@@ -27,7 +27,7 @@ import { createParty } from './party.js';
 import { createTower } from './tower.js';
 import { createDresser } from './dresser.js';
 import { createTenants } from './tenants.js';
-import { createPark } from './park.js?v=20270102-park11';
+import { createPark } from './park.js?v=20270102-park12';
 
 // ===== 調整用 =====
 const CAT_SCALE = 0.22;                                  // そうちゃんの大きさ（現実の猫くらい）
