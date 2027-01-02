@@ -119,8 +119,8 @@ export function createIsland({ scene, game, teleport, onOpen, addCoins, achieve,
     mesh(island, new THREE.DodecahedronGeometry(r), 0x8d8a82, x, y, z);
   }
   block(-35.8, 118.8, 3.6, 4.4);
-  // 宝箱（岩山の手前）
-  const CHEST = { x: -33, z: 118 };
+  // 宝箱（岩山から少し離した、東側から近づける位置）
+  const CHEST = { x: -31.8, z: 117.5 };
   box(island, 0.7, 0.35, 0.45, 0x7a4a28, CHEST.x, 0.18, CHEST.z);
   const lid = box(island, 0.72, 0.16, 0.47, 0x9a6232, CHEST.x, 0.43, CHEST.z);
   for (const dx of [-0.27, 0.27]) box(island, 0.07, 0.4, 0.48, 0xf2c230, CHEST.x + dx, 0.2, CHEST.z);
@@ -153,6 +153,9 @@ export function createIsland({ scene, game, teleport, onOpen, addCoins, achieve,
   const note = make('div', 'position:absolute;left:50%;top:230px;transform:translateX(-50%);z-index:5;display:none;width:min(80%,300px);padding:10px;background:rgba(0,0,0,.7);color:#fff;text-align:center;border-radius:14px;');
   let opened = !!read('sochan-treasure');
   let near = null, ride = null, timer = 0, moved = false, time = 0, noteTime = 0, check = 0;
+
+  // 以前のセーブで宝箱だけ開封済みの場合も、実績を補完する
+  if (opened) achieve('treasure');
 
   function use() {
     if (!near || ride) return;
@@ -216,7 +219,7 @@ export function createIsland({ scene, game, teleport, onOpen, addCoins, achieve,
     if (playing && !ride && height < 0.6) {
       if (p.x > 19.8 && p.x < 22.2 && p.z > 125.2 && p.z < 127.6) near = 'toIsland';
       else if (island.visible && p.x > -13 && Math.abs(p.z - C.z) < 1) near = 'toPort';
-      else if (island.visible && !opened && Math.hypot(p.x - CHEST.x, p.z - CHEST.z) < 0.9) near = 'chest';
+      else if (island.visible && !opened && Math.hypot(p.x - CHEST.x, p.z - CHEST.z) < 1.5) near = 'chest';
     }
     button.style.display = near ? 'block' : 'none';
     if (near) button.textContent = { toIsland: '⛵ 船で島へ行く', toPort: '⛵ 船で港へもどる', chest: '🎁 宝箱を開ける' }[near];
