@@ -286,6 +286,8 @@ export function createTrain({ scene, game, teleport, onOpen }) {
   const ruralRoute = routeButton('🌾', '田舎ステージ', '田んぼ・畑・小さな集落', 'linear-gradient(110deg,#8b9b4b,#536d37)', () => board(RURAL));
   const cityRoute = routeButton('🏙️', '都市ステージ', 'チャレンジタワー・ショッピングモールのある街', 'linear-gradient(110deg,#617f9b,#344e68)', () => board(CITY));
   const returnRoute = routeButton('🚉', 'そうちゃん駅', '最初の街へ戻る', 'linear-gradient(110deg,#477b91,#294c68)', () => board(TOWN));
+  const PARK = { x: 0, y: 170, z: 8, name: '遊園地駅' };
+  const parkRoute = routeButton('🎡', '遊園地ステージ', '観覧車やコースターで遊ぶ', 'linear-gradient(110deg,#b85c8a,#7b3f73)', () => board(PARK));
   function closeMenuPanel() { panel.style.display = 'none'; menuBackdrop.style.display = 'none'; }
   function openMenuPanel(force = false) {
     if ((!near && !force) || ride) return;
@@ -300,7 +302,7 @@ export function createTrain({ scene, game, teleport, onOpen }) {
   window.addEventListener('sochan-open-train-menu', (event) => {
     if (ride) return;
     const requested = event.detail?.station;
-    near = requested === 'sea' ? SEA : requested === 'rural' ? RURAL : requested === 'city' ? CITY : TOWN;
+    near = requested === 'park' ? PARK : requested === 'sea' ? SEA : requested === 'rural' ? RURAL : requested === 'city' ? CITY : TOWN;
     title.textContent = near.name;
     subtitle.textContent = '行き先を選んで電車に乗ろう。';
     seaRoute.style.display = near === SEA ? 'none' : 'flex';
@@ -308,6 +310,7 @@ export function createTrain({ scene, game, teleport, onOpen }) {
     ruralRoute.style.display = near === RURAL ? 'none' : 'flex';
     cityRoute.style.display = near === CITY ? 'none' : 'flex';
     returnRoute.style.display = near === TOWN ? 'none' : 'flex';
+    parkRoute.style.display = near === PARK ? 'none' : 'flex';
     openMenuPanel(true);
   });
 
@@ -327,7 +330,7 @@ export function createTrain({ scene, game, teleport, onOpen }) {
     timer = 0;
     moved = false;
     onOpen();
-    travelTitle.textContent = ride === FOREST ? '森へ向かっています' : ride === SEA ? '海辺へ向かっています' : ride === RURAL ? '田舎へ向かっています' : ride === CITY ? 'チャレンジタワー・ショッピングモールのある街へ向かっています' : 'そうちゃん駅へ向かっています';
+    travelTitle.textContent = ride === FOREST ? '森へ向かっています' : ride === SEA ? '海辺へ向かっています' : ride === RURAL ? '田舎へ向かっています' : ride === PARK ? '遊園地へ向かっています' : ride === CITY ? 'チャレンジタワー・ショッピングモールのある街へ向かっています' : 'そうちゃん駅へ向かっています';
     travelSub.textContent = 'ガタンゴトン… まもなく到着します';
     progress.style.width = '0%';
     fade.style.display = 'flex';
@@ -361,9 +364,9 @@ export function createTrain({ scene, game, teleport, onOpen }) {
       }
     }
     near = playing && !ride
-      ? [TOWN, SEA, RURAL, CITY].find((s) => {
+      ? [TOWN, SEA, RURAL, CITY, PARK].find((s) => {
           const atCity = s === CITY;
-          const correctFloor = atCity ? height > 95 && height < 115 : height < 0.6;
+          const correctFloor = s === PARK ? Math.abs(height - s.y) < 1 : atCity ? height > 95 && height < 115 : height < 0.6;
           return correctFloor && Math.abs(p.x - s.x) < 10 && p.z > s.z + 0.8 && p.z < s.z + 7.5;
         }) || null
       : null;
@@ -371,6 +374,7 @@ export function createTrain({ scene, game, teleport, onOpen }) {
     if (!near) closeMenuPanel();
     if (near) {
       title.textContent = near.name;
+      parkRoute.style.display = near === PARK ? 'none' : 'flex';
       subtitle.textContent = '行き先を選んで電車に乗ろう。';
       seaRoute.style.display = near === SEA ? 'none' : 'flex';
       forestRoute.style.display = near === TOWN ? 'flex' : 'none';
