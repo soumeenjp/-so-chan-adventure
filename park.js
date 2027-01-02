@@ -57,24 +57,17 @@ export function createPark({ scene, game, spend, addCoins, onOpen }) {
   for (let x = -9.5; x <= 9.5; x += 0.55) {
     box(0.22, 0.025, 0.12, 0xffe28a, x, 0.375, 10.65);
   }
-  // ホームから改札へ続く明るい出口通路
-  box(5.2, 0.07, 11.5, 0xd8c7a8, 0, 0.045, 16.1);
-  for (let z = 11.2; z <= 21.1; z += 1.25) {
+  // 降車口をホームの反対側（北側）へ変更。中央通路を広く確保
+  box(5.2, 0.07, 11.5, 0xd8c7a8, 0, 0.045, 0.0);
+  for (let z = 2.6; z >= -5.1; z -= 1.25) {
     box(4.7, 0.025, 0.08, 0xb7a487, 0, 0.09, z);
   }
-  // 降車口の矢印サイン（両側）
   const exitMat = new THREE.MeshStandardMaterial({ color: 0x1f8d75, emissive: 0x0c3d32, emissiveIntensity: 0.35 });
   for (const x of [-2.0, 2.0]) {
     const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.85, 3), exitMat);
-    arrow.position.set(x, Y + 0.16, 13.1);
-    arrow.rotation.x = Math.PI / 2;
+    arrow.position.set(x, Y + 0.16, 2.0);
+    arrow.rotation.x = -Math.PI / 2;
     stage.add(arrow);
-  }
-  // 改札ゲートと案内看板
-  for (const x of [-3.0, 3.0]) {
-    box(0.28, 1.35, 0.28, 0x496477, x, 0.68, 19.8);
-    box(0.42, 0.12, 0.42, 0xf2d58d, x, 1.4, 19.8);
-    box(1.35, 0.08, 0.16, 0xd8bd79, x / 2, 1.1, 19.8);
   }
   const stationCanvas = document.createElement('canvas');
   stationCanvas.width = 512; stationCanvas.height = 128;
@@ -90,10 +83,10 @@ export function createPark({ scene, game, spend, addCoins, onOpen }) {
   stage.add(stationSign);
 
   // チケット売り場
-  const BOOTH = [4, 5];
-  box(1.6, 1.2, 0.9, 0xe0433a, 4, 0.6, 5);
-  add(new THREE.ConeGeometry(1.3, 0.7, 4).rotateY(Math.PI / 4), 0xf2c230, 4, 1.85, 5);
-  block(4, 5, 1.6, 0.9, false, Y - 1, Y + 3);
+  const BOOTH = [18, 17];
+  box(1.6, 1.2, 0.9, 0xe0433a, 18, 0.6, 17);
+  add(new THREE.ConeGeometry(1.3, 0.7, 4).rotateY(Math.PI / 4), 0xf2c230, 18, 1.85, 17);
+  block(18, 17, 1.6, 0.9, false, Y - 1, Y + 3);
 
   // 観覧車
   for (const s of [-1, 1]) box(0.25, 6, 0.25, 0xfbf8f1, -9 + s * 1.5, 2.8, -9.7).rotation.z = s * 0.26;
@@ -139,21 +132,11 @@ export function createPark({ scene, game, spend, addCoins, onOpen }) {
   }
   const kart = box(0.6, 0.25, 0.6, 0xf2c230, -3, 0.2, 3);
   // ===== テーマパークの景観・施設ディテール =====
-  // 入園ゲートとメインストリート
-  box(1.1, 4.2, 1.1, 0xd8b77a, -7.5, 2.1, 15);
-  box(1.1, 4.2, 1.1, 0xd8b77a, 7.5, 2.1, 15);
-  box(17, 0.65, 1.1, 0x9b3f35, 0, 4.35, 15);
-  box(15.8, 0.18, 0.22, 0xf4d58a, 0, 4.05, 14.4);
-  // ゲート上の飾り
-  for (let i = -3; i <= 3; i++) {
-    const star = add(new THREE.OctahedronGeometry(0.28), 0xffdf79, i * 1.7, 4.9, 14.35);
-    star.rotation.y = Math.PI / 4;
-  }
-  // ゲート前から中央へ続く石畳
-  box(5.2, 0.08, 13, 0xd8c7a8, 0, 0.015, 7.5);
-  for (let z = 2; z < 14; z += 1.15) {
+  // 中央通路：駅から北側へまっすぐ抜けられるよう、ゲートや石畳の重複を整理
+  box(5.2, 0.045, 7.5, 0xd8c7a8, 0, 0.012, -7.0);
+  for (let z = -10.2; z <= -3.8; z += 1.2) {
     for (let x = -1.8; x <= 1.8; x += 1.2) {
-      box(1.05, 0.025, 1.0, (Math.round(z + x) % 2) ? 0xe9dcc5 : 0xcbb99a, x, 0.07, z);
+      box(1.05, 0.018, 1.0, (Math.round(z + x) % 2) ? 0xe9dcc5 : 0xcbb99a, x, 0.045, z);
     }
   }
   // 園内の案内柱
@@ -162,8 +145,8 @@ export function createPark({ scene, game, spend, addCoins, onOpen }) {
     box(1.25, 0.65, 0.12, color, x, 1.65, z);
     box(1.05, 0.07, 0.035, 0xf5df9b, x, 1.65, z - 0.08);
   };
-  sign(-3.8, 1.5);
-  sign(3.8, 1.5, 0x8b4d68);
+  sign(-4.8, -13.5);
+  sign(4.8, -13.5, 0x8b4d68);
   // 花壇・低木
   const shrub = (x, z, scale = 1) => {
     box(1.8 * scale, 0.35, 1.1 * scale, 0x8b6245, x, 0.18, z);
@@ -190,8 +173,8 @@ export function createPark({ scene, game, spend, addCoins, onOpen }) {
     box(1.7, 0.65, 0.13, 0x9a6744, 0, 0.9, -0.18, g);
     for (const dx of [-0.65, 0.65]) rod(0.06, 0.55, 0x55585a, dx, 0.28, 0, g);
   };
-  bench(-4.8, 5.5, Math.PI / 2);
-  bench(4.8, 5.5, -Math.PI / 2);
+  bench(-5.2, -16.5, Math.PI / 2);
+  bench(5.2, -16.5, -Math.PI / 2);
   // レトロな園内街灯（発光するランタン付き）
   const lamp = (x, z) => {
     rod(0.07, 2.7, 0x454b50, x, 1.35, z);
@@ -200,11 +183,11 @@ export function createPark({ scene, game, spend, addCoins, onOpen }) {
     const light = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), glow);
     light.position.set(x, Y + 2.48, z); stage.add(light);
   };
-  for (const p of [[-6, 12], [6, 12], [-5, 0], [5, 0], [-15, 0], [15, 0], [0, -15]]) lamp(p[0], p[1]);
+  for (const p of [[-6, 12], [6, 12], [-15, 0], [15, 0], [-18, -15], [18, -15]]) lamp(p[0], p[1]);
   // チケット売り場の屋根・窓口・ひさし
-  box(2.05, 0.16, 1.25, 0x8f302b, 4, 1.35, 5);
-  box(0.9, 0.55, 0.08, 0x9bd3dc, 4, 0.8, 4.52);
-  box(1.2, 0.12, 0.35, 0xf4d58a, 4, 1.05, 4.35);
+  box(2.05, 0.16, 1.25, 0x8f302b, 18, 1.35, 17);
+  box(0.9, 0.55, 0.08, 0x9bd3dc, 18, 0.8, 16.52);
+  box(1.2, 0.12, 0.35, 0xf4d58a, 18, 1.05, 16.35);
   // 各アトラクションの入口を色分けし、看板と床の誘導マークで明示
   const rideSigns = [
     { id: 'wheel', x: -9.0, z: -6.5, label: '観覧車', color: '#2877b9', code: 'WHEEL' },
