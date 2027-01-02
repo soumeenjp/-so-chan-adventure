@@ -318,10 +318,6 @@ export function createShopUI({
 
             achieve('shop');
 
-            if (item.id === 'crown') {
-              achieve('crown');
-            }
-
             wear(item);
           } else if (on) {
             save.on = save.on.filter(
