@@ -1,303 +1,221 @@
-// 遊園地（高さ170）: 観覧車・メリーゴーランド・ジェットコースター・ゴーカート
+// 遊園地（高さ170・88×88）: 乗り込み演出つきの4アトラクションとスタンプ帳
 import * as THREE from 'three';
 import { block, surface } from './map.js';
 
-const Y = 170, KEY = 'sochan-ticket', PRICE = 100, TIME = 30;
+const Y = 170, PRICE = 100, TAU = Math.PI * 2;
 const V = (x, y, z) => new THREE.Vector3(x, Y + y, z);
+const ease = (u) => u * u * (3 - 2 * u);
 const RIDES = {
-  wheel: { name: '🎡 観覧車', at: [-9, -7.5], help: '風船をタップして集めよう', keys: [] },
-  merry: { name: '🎠 メリーゴーランド', at: [9, -5.5], help: '🔔が★の間に来たら「つかむ」', keys: [['tap', 'つかむ']] },
-  coaster: { name: '🎢 ジェットコースター', at: [17, 0], help: '出た矢印と同じボタンを押そう', keys: [['L', '⬅'], ['R', '➡']] },
-  kart: { name: '🏎 ゴーカート', at: [-18, 0], help: 'コインを取って、コーンをよけよう', keys: [['L', '⬅ 内側'], ['R', '外側 ➡']] },
+  wheel: { name: '🎡 観覧車', at: [-22, -17], help: '風船をタップして集めよう', time: 40 },
+  merry: { name: '🎠 メリーゴーランド', at: [20, -14], help: '🔔が★の間で「つかむ」', time: 35, keys: [['tap', 'つかむ']] },
+  coaster: { name: '🎢 コースター', at: [24.5, 18], help: '出た矢印と同じボタンを押そう', keys: [['L', '⬅'], ['R', '➡']] },
+  kart: { name: '🏎 ゴーカート', at: [-12.5, 18], help: 'コインを取ってコーンをよけよう', time: 30, keys: [['L', '⬅ 内側'], ['R', '外側 ➡']] },
 };
 
 export function createPark({ scene, game, spend, addCoins, onOpen }) {
   const stage = new THREE.Group();
   stage.visible = false;
   scene.add(stage);
-  const materials = {};
-  const mat = (c) => materials[c] ||= new THREE.MeshStandardMaterial({ color: c, roughness: 0.7 });
-  const add = (g, c, x, y, z, parent = stage) => {
-    const m = new THREE.Mesh(g, mat(c));
-    m.position.set(x, parent === stage ? Y + y : y, z);
+  const mats = {};
+  const mat = (c) => mats[c] ||= new THREE.MeshStandardMaterial({ color: c, roughness: 0.6 });
+  const glow = new THREE.MeshStandardMaterial({ color: 0xfff0b0, emissive: 0xffc34d, emissiveIntensity: 1.2 });
+  const add = (g, c, x, y, z, p = stage) => {
+    const m = new THREE.Mesh(g, c.isMaterial ? c : mat(c));
+    m.position.set(x, p === stage ? Y + y : y, z);
     m.receiveShadow = true;
-    parent.add(m);
+    p.add(m);
     return m;
   };
   const box = (w, h, d, c, x, y, z, p) => add(new THREE.BoxGeometry(w, h, d), c, x, y, z, p);
   const rod = (r, h, c, x, y, z, p) => add(new THREE.CylinderGeometry(r, r, h, 12), c, x, y, z, p);
+  const ball = (r, c, x, y, z, p) => add(new THREE.SphereGeometry(r, 12, 9), c, x, y, z, p);
+  const group = (x, y, z, p = stage) => {
+    const g = new THREE.Group();
+    g.position.set(x, p === stage ? Y + y : y, z);
+    p.add(g);
+    return g;
+  };
+  const beam = (a, b, r, c) => {
+    const d = b.clone().sub(a), m = rod(r, d.length(), c, 0, 0, 0);
+    m.position.copy(a).addScaledVector(d, 0.5);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+  };
+  const solid = (x, z, w, d) => block(x, z, w, d, false, Y - 1, Y + 6);
+  const sign = (text, x, y, z, bg) => {
+    const cv = Object.assign(document.createElement('canvas'), { width: 512, height: 112 });
+    const t = cv.getContext('2d');
+    t.fillStyle = bg; t.fillRect(0, 0, 512, 112);
+    t.strokeStyle = '#fff2c7'; t.lineWidth = 10; t.strokeRect(5, 5, 502, 102);
+    t.fillStyle = '#fff'; t.font = 'bold 52px sans-serif'; t.textAlign = 'center'; t.textBaseline = 'middle';
+    t.fillText(text, 256, 58, 470);
+    add(new THREE.PlaneGeometry(5, 1.1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), side: THREE.DoubleSide }), x, y, z);
+    for (const s of [-2.3, 2.3]) rod(0.09, y, 0x6e4a2c, x + s, y / 2, z - 0.06);
+  };
   const COLORS = [0xe0433a, 0xf2c230, 0x3f78b5, 0x4f9a63, 0xf29ac0, 0x7b5aa6];
 
-  // 園内を従来より広い54×54に拡張
-  box(54, 0.1, 54, 0x8fb56a, 0, -0.05, 0);
-  surface(0, 0, 54, 54, Y, Y, false, Y - 0.2);
-  for (const [x, z, w, d] of [[-26.5, 0, 0.3, 53], [26.5, 0, 0.3, 53], [0, -26.5, 53, 0.3], [0, 26.5, 53, 0.3]]) {
-    box(w, 0.7, d, 0xfbf8f1, x, 0.35, z);
-    block(x, z, w, d, false, Y - 1, Y + 6);
+  // ===== 地面・外周・通路 =====
+  box(90, 0.1, 90, 0x86b565, 0, -0.06, 0);
+  surface(0, 0, 88, 88, Y, Y, false, Y - 0.2);
+  for (const [x, z, w, d] of [[-44, 0, 0.4, 88], [44, 0, 0.4, 88], [0, -44, 88, 0.4], [0, 44, 88, 0.4]]) {
+    box(w, 0.8, d, 0xfbf8f1, x, 0.4, z);
+    solid(x, z, w, d);
   }
-  // 駅（南側）
-  box(22, 0.03, 1.8, 0x6b4a32, 0, 0.02, 8);
+  // 通路は高さを少しずつ変えてちらつきを防ぐ
+  box(7, 0.02, 40, 0xdccaa6, 0, 0.012, -14);
+  box(40, 0.02, 4, 0xdccaa6, 0, 0.018, -12);
+  box(38, 0.02, 4, 0xdccaa6, 3, 0.024, 18);
+
+  // ===== 駅 =====
+  box(22, 0.03, 1.8, 0x6b4a32, 0, 0.03, 8);
   for (let i = -2; i <= 2; i++) {
     box(3.7, 1.4, 1.4, 0xf4efe2, i * 3.9, 0.9, 8);
     box(3.72, 0.22, 1.42, 0x2f9e8f, i * 3.9, 0.7, 8);
   }
-  block(0, 8, 19.5, 1.5, false, Y - 1, Y + 6);
+  solid(0, 8, 19.5, 1.5);
+  sign('遊園地駅', 0, 3.4, 10, '#203d59');
+  box(21, 0.02, 0.3, 0xf3c84d, 0, 0.045, 6.7);
 
-  // 遊園地駅：ホーム屋根・柱・駅名標・降車口
-  box(24, 0.28, 5.8, 0x344f64, 0, 4.0, 8.8);
-  box(24.3, 0.16, 6.1, 0xd9c79c, 0, 4.18, 8.8);
-  for (const x of [-11, -7, 7, 11]) {
-    for (const z of [6.3, 11.3]) {
-      box(0.22, 3.7, 0.22, 0x526879, x, 2.0, z);
-      box(0.42, 0.12, 0.42, 0xe7c77f, x, 3.88, z);
-    }
-  }
-  // ホームの黄色い点字ブロックと乗降位置表示
-  box(21, 0.045, 0.34, 0xf3c84d, 0, 0.34, 10.65);
-  for (let x = -9.5; x <= 9.5; x += 0.55) {
-    box(0.22, 0.025, 0.12, 0xffe28a, x, 0.375, 10.65);
-  }
-  // 降車口をホームの反対側（北側）へ変更。中央通路を広く確保
-  box(5.2, 0.07, 11.5, 0xd8c7a8, 0, 0.045, 0.0);
-  for (let z = 2.6; z >= -5.1; z -= 1.25) {
-    box(4.7, 0.025, 0.08, 0xb7a487, 0, 0.09, z);
-  }
-  const exitMat = new THREE.MeshStandardMaterial({ color: 0x1f8d75, emissive: 0x0c3d32, emissiveIntensity: 0.35 });
-  for (const x of [-2.0, 2.0]) {
-    const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.85, 3), exitMat);
-    arrow.position.set(x, Y + 0.16, 2.0);
-    arrow.rotation.x = -Math.PI / 2;
-    stage.add(arrow);
-  }
-  const stationCanvas = document.createElement('canvas');
-  stationCanvas.width = 512; stationCanvas.height = 128;
-  const stationCtx = stationCanvas.getContext('2d');
-  stationCtx.fillStyle = '#203d59'; stationCtx.fillRect(0, 0, 512, 128);
-  stationCtx.strokeStyle = '#e4c987'; stationCtx.lineWidth = 8; stationCtx.strokeRect(8, 8, 496, 112);
-  stationCtx.fillStyle = '#fffaf0'; stationCtx.font = 'bold 64px sans-serif';
-  stationCtx.textAlign = 'center'; stationCtx.textBaseline = 'middle';
-  stationCtx.fillText('遊 園 地 駅', 256, 64);
-  const stationSign = new THREE.Mesh(new THREE.PlaneGeometry(5.8, 1.45),
-    new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(stationCanvas), side: THREE.DoubleSide }));
-  stationSign.position.set(0, Y + 3.25, 5.75);
-  stage.add(stationSign);
+  // ===== チケット売り場 =====
+  const BOOTH = [7, -6];
+  box(2.4, 1.3, 1.4, 0xe0433a, 7, 0.65, -6);
+  box(1.4, 0.6, 0.06, 0x9bd3dc, 7, 0.9, -5.28);
+  add(new THREE.ConeGeometry(2, 1, 4).rotateY(Math.PI / 4), 0xf2c230, 7, 1.8, -6);
+  solid(7, -6, 2.4, 1.4);
 
-  // チケット売り場
-  const BOOTH = [18, 17];
-  box(1.6, 1.2, 0.9, 0xe0433a, 18, 0.6, 17);
-  add(new THREE.ConeGeometry(1.3, 0.7, 4).rotateY(Math.PI / 4), 0xf2c230, 18, 1.85, 17);
-  block(18, 17, 1.6, 0.9, false, Y - 1, Y + 3);
-
-  // 観覧車
-  for (const s of [-1, 1]) box(0.25, 6, 0.25, 0xfbf8f1, -9 + s * 1.5, 2.8, -9.7).rotation.z = s * 0.26;
-  const ring = add(new THREE.TorusGeometry(4.5, 0.08, 8, 64), 0xfbf8f1, -9, 5.5, -9);
-  for (let i = 0; i < 4; i++) box(9, 0.07, 0.07, 0xfbf8f1, 0, 0, 0, ring).rotation.z = i * Math.PI / 4;
-  const wheelAt = (a) => V(-9 + Math.cos(a) * 4.5, 5.5 + Math.sin(a) * 4.5, -9);
-  const cars = [...Array(8).keys()].map((i) => box(0.9, 0.7, 0.9, COLORS[i % 6], 0, 0, 0));
-
-  // メリーゴーランド
-  const merry = new THREE.Group();
-  merry.position.set(9, Y, -9);
-  stage.add(merry);
-  rod(3, 0.2, 0xf4e3c1, 0, 0.1, 0, merry);
-  rod(0.25, 3, 0xf2c230, 0, 1.6, 0, merry);
-  add(new THREE.ConeGeometry(3.3, 1.2, 16), 0xe0433a, 0, 3.7, 0, merry);
-  const horses = [...Array(6).keys()].map((i) => {
-    const a = i * Math.PI / 3, g = new THREE.Group();
-    g.position.set(Math.cos(a) * 2.3, 0.8, Math.sin(a) * 2.3);
-    g.rotation.y = -a;
-    merry.add(g);
-    rod(0.03, 2.6, 0xfbf8f1, 0, 0.9, 0, g);
-    box(0.3, 0.3, 0.7, COLORS[i], 0, 0, 0, g);
-    box(0.22, 0.4, 0.22, COLORS[i], 0, 0.28, 0.38, g);
+  // ===== 観覧車 =====
+  const WX = -22, WZ = -22, R = 9, HUB = 10.5, N = 8;
+  const wheel = group(WX, HUB, WZ);
+  for (const z of [-0.9, 0.9]) {
+    add(new THREE.TorusGeometry(R, 0.1, 8, 80), 0xfbf8f1, 0, 0, z, wheel);
+    for (let i = 0; i < N; i++) box(R * 2, 0.08, 0.08, 0xd8dde2, 0, 0, z, wheel).rotation.z = i * Math.PI / N;
+    for (let i = 0; i < 32; i++) ball(0.14, glow, Math.cos(i * TAU / 32) * R, Math.sin(i * TAU / 32) * R, z, wheel);
+  }
+  for (const z of [-1.5, 1.5]) for (const s of [-5, 5]) beam(V(WX + s, 0, WZ + z), V(WX, HUB, WZ + z), 0.22, 0x3f78b5);
+  rod(0.35, 3.4, 0xf2c230, WX, HUB, WZ).rotation.x = Math.PI / 2;
+  const gondolas = [...Array(N).keys()].map((i) => {
+    const g = group(0, 0, 0), c = COLORS[i % 6];
+    box(1.5, 0.12, 1.3, c, 0, -1.1, 0, g);
+    for (const z of [-0.62, 0.62]) box(1.5, 0.4, 0.07, c, 0, -0.85, z, g);
+    box(0.07, 0.4, 1.3, c, -0.72, -0.85, 0, g);
+    for (const x of [-0.7, 0.7]) for (const z of [-0.6, 0.6]) rod(0.025, 1, 0xfbf8f1, x, -0.55, z, g);
+    add(new THREE.ConeGeometry(1.1, 0.35, 4).rotateY(Math.PI / 4), c, 0, 0, 0, g);
+    box(0.4, 0.12, 0.8, 0xfff0dd, -0.45, -0.98, 0, g);
     return g;
   });
-  block(9, -9, 5.4, 5.4, false, Y - 1, Y + 5);
+  solid(WX, WZ, 11, 3.4);
+  sign('観覧車', WX - 9, 2.4, -17, '#2877b9');
 
-  // ジェットコースター
-  // 園内の外周に沿う周回コース。中央の遊具や駅・ゴーカートと交差しない。
+  // ===== メリーゴーランド =====
+  const MX = 20, MZ = -22;
+  rod(5.4, 0.25, 0xb9473f, MX, 0.13, MZ);
+  const merry = group(MX, 0.25, MZ);
+  rod(5, 0.15, 0xf4e3c1, 0, 0.08, 0, merry);
+  rod(0.6, 4, 0xf2c230, 0, 2, 0, merry);
+  add(new THREE.ConeGeometry(5.6, 1.8, 16), 0xe0433a, 0, 5, 0, merry);
+  rod(5.5, 0.35, 0xfbf8f1, 0, 4, 0, merry);
+  for (let i = 0; i < 32; i++) ball(0.11, glow, Math.cos(i * TAU / 32) * 5.55, 4, Math.sin(i * TAU / 32) * 5.55, merry);
+  const horses = [...Array(8).keys()].map((i) => {
+    const a = i * TAU / 8, r = 3.7, g = group(Math.cos(a) * r, 0.9, Math.sin(a) * r, merry);
+    g.rotation.y = -a;
+    const c = i % 2 ? 0xfbf8f1 : 0xd9a86c, mane = COLORS[i % 6];
+    rod(0.04, 3.8, 0xf2c230, 0, 1.2, 0, g);
+    ball(0.3, c, 0, 0, 0, g).scale.set(0.8, 0.85, 1.7);
+    box(0.2, 0.55, 0.24, c, 0, 0.3, 0.42, g).rotation.x = 0.35;
+    box(0.24, 0.24, 0.48, c, 0, 0.55, 0.62, g);
+    box(0.07, 0.5, 0.16, mane, 0, 0.42, 0.32, g).rotation.x = 0.35;
+    box(0.14, 0.45, 0.14, mane, 0, 0, -0.55, g).rotation.x = 0.5;
+    for (const x of [-0.15, 0.15]) for (const z of [-0.3, 0.3]) box(0.09, 0.45, 0.09, c, x, -0.35, z, g).rotation.x = z;
+    box(0.4, 0.08, 0.4, mane, 0, 0.27, -0.05, g);
+    return g;
+  });
+  solid(MX, MZ, 11, 11);
+  sign('メリーゴーランド', MX + 8.5, 2.4, -16, '#a94c83');
+
+  // ===== ジェットコースター（園の外周。ほかの遊具と重ならない） =====
   const curve = new THREE.CatmullRomCurve3([
-    V(17, 0.8, 0), V(22, 2.5, -7), V(23, 5.5, -18),
-    V(13, 3.5, -23), V(-13, 4.5, -23), V(-23, 7, -16),
-    V(-23, 5.5, 15), V(-13, 4, 23), V(13, 5, 23),
-    V(23, 3, 16), V(23, 2, 7), V(17, 0.8, 0)
-  ], true);
-  add(new THREE.TubeGeometry(curve, 200, 0.1, 6, true), 0x3f78b5, 0, -Y, 0);
-  for (let i = 1; i < 30; i++) {
-    const p = curve.getPointAt(i / 30), h = p.y - Y;
-    if (h > 1.5) rod(0.06, h, 0x9aa3a6, p.x, h / 2, p.z);
+    [28, 0.9, 18], [28, 0.9, 11], [32, 3, -2], [38, 8, -20], [36, 14, -37], [20, 5, -40], [0, 13, -40], [-20, 5, -40],
+    [-39, 11, -34], [-40, 5, -10], [-40, 9, 20], [-34, 5, 38], [-10, 13, 40], [12, 4, 40], [28, 2, 34], [28, 0.9, 25],
+  ].map(([x, y, z]) => V(x, y, z)), true, 'centripetal');
+  const LEN = curve.getLength();
+  for (const s of [-0.35, 0.35]) {
+    const points = [...Array(240).keys()].map((i) => {
+      const p = curve.getPointAt(i / 240), d = curve.getTangentAt(i / 240);
+      return p.add(new THREE.Vector3(d.z, 0, -d.x).normalize().multiplyScalar(s));
+    });
+    add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points, true), 480, 0.09, 6, true), 0xe0433a, 0, -Y, 0);
   }
-  const cart = box(0.7, 0.35, 0.9, 0xe0433a, 0, 0, 0);
+  for (let i = 0; i < 90; i++) {
+    const p = curve.getPointAt(i / 90), d = curve.getTangentAt(i / 90), h = p.y - Y - 0.2;
+    box(0.9, 0.08, 0.18, 0x7a5232, p.x, p.y - Y - 0.12, p.z).rotation.y = Math.atan2(d.x, d.z);
+    if (i % 3 === 0 && h > 0.8) rod(0.14, h, 0xfbf8f1, p.x, h / 2, p.z);
+  }
+  // 座席つきの3両編成
+  const cars = [0, 1, 2].map((n) => {
+    const g = group(0, 0, 0), c = n ? 0x3f78b5 : 0xe0433a;
+    box(0.95, 0.1, 1.35, c, 0, 0.1, 0, g);
+    for (const x of [-0.45, 0.45]) box(0.08, 0.32, 1.35, c, x, 0.3, 0, g);
+    box(0.95, 0.36, 0.22, c, 0, 0.32, 0.6, g);
+    box(0.7, 0.1, 0.45, 0x2c3034, 0, 0.22, -0.2, g);
+    box(0.7, 0.65, 0.12, 0x2c3034, 0, 0.55, -0.48, g);
+    box(0.4, 0.16, 0.14, 0xfff0dd, 0, 0.94, -0.48, g);
+    for (const x of [-0.42, 0.42]) for (const z of [-0.45, 0.45]) rod(0.12, 0.1, 0x222222, x, 0.02, z, g).rotation.z = Math.PI / 2;
+    g.userData.bar = group(0, 0.48, 0.25, g);
+    rod(0.035, 0.85, 0xf2c230, 0, 0, 0, g.userData.bar).rotation.z = Math.PI / 2;
+    return g;
+  });
+  function placeTrain(s) {
+    cars.forEach((g, n) => {
+      const u = (((s - n * 1.6) / LEN) % 1 + 1) % 1;
+      g.position.copy(curve.getPointAt(u));
+      g.lookAt(g.position.clone().add(curve.getTangentAt(u)));
+    });
+  }
+  solid(28, 18, 1.8, 15);
+  sign('コースター', 22, 2.6, 24, '#bd493d');
 
-  // ゴーカート
-  // ゴーカートは駅の線路から離れた西側専用エリアへ移設
-  const track = (a, lane = 0) => V(-18 + Math.cos(a) * (4.2 + lane), 0.2, Math.sin(a) * (3.2 + lane));
-  for (let i = 0; i < 40; i++) for (const l of [-1, 1]) {
-    const p = track(i * Math.PI / 20, l);
-    box(0.25, 0.15, 0.25, i % 2 ? 0xe0433a : 0xfbf8f1, p.x, 0.08, p.z);
+  // ===== ゴーカート =====
+  const KX = -24, KZ = 18, RX = 8, RZ = 5;
+  const track = (a, lane = 0) => V(KX + Math.cos(a) * (RX + lane), 0.25, KZ + Math.sin(a) * (RZ + lane));
+  const road = new THREE.Shape().absellipse(0, 0, RX + 1.8, RZ + 1.8, 0, TAU);
+  road.holes.push(new THREE.Path().absellipse(0, 0, RX - 1.8, RZ - 1.8, 0, TAU, true));
+  add(new THREE.ShapeGeometry(road, 64).rotateX(-Math.PI / 2), 0x45494d, KX, 0.04, KZ);
+  for (let i = 0; i < 56; i++) for (const l of [-1.9, 1.9]) {
+    const p = track(i * TAU / 56, l);
+    box(0.4, 0.2, 0.4, i % 2 ? 0xe0433a : 0xfbf8f1, p.x, 0.12, p.z);
   }
-  const kart = box(0.6, 0.25, 0.6, 0xf2c230, -13.8, 0.2, 0);
-  // ===== テーマパークの景観・施設ディテール =====
-  // 中央通路：駅から北側へまっすぐ抜けられるよう、ゲートや石畳の重複を整理
-  box(5.2, 0.045, 7.5, 0xd8c7a8, 0, 0.012, -7.0);
-  for (let z = -10.2; z <= -3.8; z += 1.2) {
-    for (let x = -1.8; x <= 1.8; x += 1.2) {
-      box(1.05, 0.018, 1.0, (Math.round(z + x) % 2) ? 0xe9dcc5 : 0xcbb99a, x, 0.045, z);
-    }
-  }
-  // 園内の案内柱
-  const sign = (x, z, color = 0x315f78) => {
-    rod(0.09, 1.7, 0x66513b, x, 0.85, z);
-    box(1.25, 0.65, 0.12, color, x, 1.65, z);
-    box(1.05, 0.07, 0.035, 0xf5df9b, x, 1.65, z - 0.08);
-  };
-  sign(-4.8, -13.5);
-  sign(4.8, -13.5, 0x8b4d68);
-  // 花壇・低木
-  const shrub = (x, z, scale = 1) => {
-    box(1.8 * scale, 0.35, 1.1 * scale, 0x8b6245, x, 0.18, z);
-    const bush = add(new THREE.SphereGeometry(0.48 * scale, 12, 10), 0x4e8b50, x, 0.62 * scale, z);
-    bush.scale.set(1.5, 0.8, 1);
-    for (let i = 0; i < 5; i++) {
-      const flower = add(new THREE.SphereGeometry(0.11 * scale, 8, 6),
-        COLORS[i], x + (Math.random() - 0.5) * 1.1 * scale,
-        0.9 * scale, z + (Math.random() - 0.5) * 0.6 * scale);
-    }
-  };
-  for (const p of [[-15, -13], [-15, 13], [15, -13], [15, 13], [-2.8, -2], [2.8, -2]]) shrub(p[0], p[1], 0.85);
-  // 木とベンチ
-  const tree = (x, z) => {
-    rod(0.22, 2.2, 0x795137, x, 1.1, z);
-    const crown = add(new THREE.SphereGeometry(1.15, 12, 10), 0x39784b, x, 2.65, z);
-    crown.scale.set(1, 1.15, 0.9);
-  };
-  for (const p of [[-15, -5], [15, 5], [-15, 5], [15, -5]]) tree(p[0], p[1]);
-  const bench = (x, z, angle = 0) => {
-    const g = new THREE.Group();
-    g.position.set(x, Y, z); g.rotation.y = angle; stage.add(g);
-    box(1.7, 0.13, 0.48, 0x9a6744, 0, 0.55, 0, g);
-    box(1.7, 0.65, 0.13, 0x9a6744, 0, 0.9, -0.18, g);
-    for (const dx of [-0.65, 0.65]) rod(0.06, 0.55, 0x55585a, dx, 0.28, 0, g);
-  };
-  bench(-5.2, -16.5, Math.PI / 2);
-  bench(5.2, -16.5, -Math.PI / 2);
-  // レトロな園内街灯（発光するランタン付き）
-  const lamp = (x, z) => {
-    rod(0.07, 2.7, 0x454b50, x, 1.35, z);
-    box(0.58, 0.12, 0.58, 0x454b50, x, 2.75, z);
-    const glow = new THREE.MeshStandardMaterial({ color: 0xffe6a0, emissive: 0xffb83d, emissiveIntensity: 1.3 });
-    const light = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), glow);
-    light.position.set(x, Y + 2.48, z); stage.add(light);
-  };
-  for (const p of [[-6, 12], [6, 12], [-15, 0], [15, 0], [-18, -15], [18, -15]]) lamp(p[0], p[1]);
-  // チケット売り場の屋根・窓口・ひさし
-  box(2.05, 0.16, 1.25, 0x8f302b, 18, 1.35, 17);
-  box(0.9, 0.55, 0.08, 0x9bd3dc, 18, 0.8, 16.52);
-  box(1.2, 0.12, 0.35, 0xf4d58a, 18, 1.05, 16.35);
-  // 各アトラクションの入口を色分けし、看板と床の誘導マークで明示
-  const rideSigns = [
-    { id: 'wheel', x: -9.0, z: -6.5, label: '観覧車', color: '#2877b9', code: 'WHEEL' },
-    { id: 'merry', x: 13.2, z: -9.0, label: 'メリーゴーランド', color: '#a94c83', code: 'MERRY-GO-ROUND' },
-    { id: 'coaster', x: 17.0, z: 2.0, label: 'ジェットコースター', color: '#bd493d', code: 'ROLLER COASTER' },
-    { id: 'kart', x: -18.0, z: 5.2, label: 'ゴーカート', color: '#b17a20', code: 'GO-KART' },
-  ];
-  for (const r of rideSigns) {
-    const marker = new THREE.Mesh(new THREE.CircleGeometry(1.05, 32),
-      new THREE.MeshStandardMaterial({ color: r.color, roughness: 0.55, emissive: new THREE.Color(r.color), emissiveIntensity: 0.12 }));
-    marker.rotation.x = -Math.PI / 2;
-    marker.position.set(r.x, Y + 0.075, r.z);
-    stage.add(marker);
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(1.08, 0.07, 8, 40),
-      new THREE.MeshStandardMaterial({ color: 0xffe49a, emissive: 0x8a5a16, emissiveIntensity: 0.25 }));
-    rim.rotation.x = -Math.PI / 2;
-    rim.position.set(r.x, Y + 0.09, r.z);
-    stage.add(rim);
-    const canvas = document.createElement('canvas');
-    canvas.width = 512; canvas.height = 128;
-    const ctx = canvas.getContext('2d');
-    ctx.fillStyle = r.color; ctx.fillRect(0, 0, 512, 128);
-    ctx.strokeStyle = '#fff2c7'; ctx.lineWidth = 8; ctx.strokeRect(6, 6, 500, 116);
-    ctx.fillStyle = '#fff'; ctx.font = 'bold 44px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(r.label, 256, 64, 470);
-    const isMerry = r.id === 'merry';
-    const board = new THREE.Mesh(new THREE.PlaneGeometry(isMerry ? 2.5 : 3.0, isMerry ? 0.62 : 0.75),
-      new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(canvas), side: THREE.DoubleSide }));
-    // メリーゴーランドの看板だけ右側へ逃がし、遊具本体を隠さない。
-    board.position.set(r.x, Y + (isMerry ? 2.7 : 2.25), isMerry ? r.z : r.z + 1.35);
-    stage.add(board);
-    // 入場ゲートの左右のポール。中央は通り抜けられる。
-    const gateZ = isMerry ? r.z + 2.0 : r.z + 1.1;
-    for (const side of [-1, 1]) {
-      rod(0.07, 1.05, 0xf1d18a, r.x + side * 1.05, 0.52, gateZ);
-      rod(0.16, 0.1, 0x9c4b3d, r.x + side * 1.05, 1.08, gateZ);
-    }
-    const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.48, 3),
-      new THREE.MeshStandardMaterial({ color: 0xffe28a, emissive: 0x8a5a16, emissiveIntensity: 0.3 }));
-    arrow.position.set(r.x, Y + 0.18, isMerry ? r.z + 1.55 : r.z + 0.7);
-    arrow.rotation.x = Math.PI / 2;
-    stage.add(arrow);
-  }
-
-  // 拡張エリア：広場・植栽・休憩スペース
-  box(14, 0.06, 5, 0xd8c7a8, 0, 23, 0);
-  for (const x of [-21, 21]) {
-    box(5, 0.08, 18, 0xd8c7a8, x, 0.02, 0);
-    for (const z of [-8, 0, 8]) {
-      box(2.2, 0.35, 1.6, 0x8b6245, x, 0.18, z);
-      const bush = add(new THREE.SphereGeometry(0.85, 12, 10), 0x4e8b50, x, 0.8, z);
-      bush.scale.set(1.2, 0.8, 1);
-    }
-  }
-  // 北側のフォトスポットと花壇
-  box(10, 0.08, 4, 0xd8c7a8, 0, 0.02, -23);
-  for (const x of [-4, 4]) {
-    rod(0.12, 2.4, 0x795137, x, 1.2, -23);
-    const flower = add(new THREE.SphereGeometry(0.75, 12, 10), x < 0 ? 0xe57b9d : 0xf0c64e, x, 2.55, -23);
-  }
-
-  // アトラクション待機列のポールとロープ
-  const queue = (points) => {
-    for (let i = 0; i < points.length; i++) {
-      const [x, z] = points[i];
-      rod(0.055, 0.8, 0xc6a45e, x, 0.4, z);
-      rod(0.13, 0.08, 0xf2d58d, x, 0.82, z);
-      if (i > 0) {
-        const [px, pz] = points[i - 1];
-        const rope = add(new THREE.CylinderGeometry(0.025, 0.025, Math.hypot(x-px,z-pz), 6), 0x9d3434,
-          (x+px)/2, 0.67, (z+pz)/2);
-        rope.rotation.z = Math.atan2(x-px, Math.abs(z-pz));
-      }
-    }
-  };
-  queue([[-13, -6], [-13, -4], [-11, -4], [-11, -6]]);
-  queue([[7, -2], [7, 0], [9, 0], [9, -2]]);
-  queue([[19, 2], [20.5, 2], [20.5, 4], [19, 4]]);
-  // ゴーカート待機列を西側専用エリアへ移設
-  queue([[-22, 5], [-22, 7], [-20, 7], [-20, 5]]);
-  // コースターを複線レールにして支柱を補強
-  for (const offset of [-0.22, 0.22]) {
-    const railPoints = curve.getPoints(100).map(p => new THREE.Vector3(p.x + offset, p.y, p.z));
-    const railCurve = new THREE.CatmullRomCurve3(railPoints, true);
-    add(new THREE.TubeGeometry(railCurve, 200, 0.075, 6, true), 0x9ba7ae, 0, -Y, 0);
-  }
-  // ゴーカートコースの舗装と縁石
-  const trackBase = add(new THREE.RingGeometry(0.72, 1, 64), 0x45494d, -18, 0.22, 0);
-  trackBase.geometry.rotateX(-Math.PI / 2);
-  trackBase.scale.set(4.9, 3.9, 1);
-  for (let i = 0; i < 40; i++) {
-    const a = i * Math.PI / 20;
-    const p = track(a, 1.2);
-    box(0.34, 0.22, 0.34, i % 2 ? 0xf5f1e8 : 0xd94339, p.x, 0.12, p.z);
-  }
-
-  const items = [...Array(12).keys()].map((i) => {
-    const cone = i % 3 === 2, lane = i % 2 ? 0.45 : -0.45, a = (i + 1) * Math.PI / 6;
-    const p = track(a, lane);
-    const m = cone ? add(new THREE.ConeGeometry(0.2, 0.5, 10), 0xf08a3c, p.x, 0.25, p.z)
-      : add(new THREE.CylinderGeometry(0.22, 0.22, 0.06, 16).rotateX(Math.PI / 2), 0xf5c518, p.x, 0.35, p.z);
+  const kart = group(0, 0, 0);
+  box(0.8, 0.18, 1.2, 0xf2c230, 0, 0, 0, kart);
+  box(0.55, 0.45, 0.1, 0x2c3034, 0, 0.3, -0.4, kart);
+  box(0.6, 0.15, 0.3, 0xe0433a, 0, 0.12, 0.55, kart);
+  for (const x of [-0.45, 0.45]) for (const z of [-0.4, 0.4]) rod(0.17, 0.14, 0x222222, x, -0.04, z, kart).rotation.z = Math.PI / 2;
+  const items = [...Array(15).keys()].map((i) => {
+    const cone = i % 3 === 2, lane = (i * 7) % 5 < 2 ? 0.8 : -0.8, a = (i + 0.5) * TAU / 15, p = track(a, lane);
+    const m = cone ? add(new THREE.ConeGeometry(0.25, 0.6, 10), 0xf08a3c, p.x, 0.35, p.z)
+      : add(new THREE.CylinderGeometry(0.28, 0.28, 0.07, 16).rotateX(Math.PI / 2), 0xf5c518, p.x, 0.5, p.z);
     return { a, lane, cone, m, lap: -1 };
   });
+  kart.position.copy(track(0, 0.8));
+  solid(KX, KZ, 21, 15);
+  sign('ゴーカート', KX, 2.4, 28, '#b17a20');
 
+  // ===== 景観（決まった場所に置いて重ならないように） =====
+  rod(3, 0.5, 0xfbf8f1, 0, 0.25, -26);
+  rod(2.6, 0.05, 0x57b5d6, 0, 0.52, -26);
+  rod(0.25, 2, 0xfbf8f1, 0, 1.2, -26);
+  const drops = [...Array(30)].map(() => ball(0.08, 0xbfefff, 0, 0, 0));
+  solid(0, -26, 6, 6);
+  for (const [x, z] of [[-8, -33], [8, -33], [-9, -4], [-8, 26], [8, 26], [-8, 34], [8, 34], [18, 2], [18, 30], [36, 30], [-30, 2], [-14, 2], [36, 6]]) {
+    rod(0.22, 2, 0x795137, x, 1, z);
+    ball(1.2, 0x39784b, x, 2.8, z);
+    solid(x, z, 0.6, 0.6);
+  }
+  for (const x of [-4.5, 4.5]) for (const z of [-34, -20, -7, 2, 24, 32]) {
+    rod(0.07, 2.6, 0x454b50, x, 1.3, z);
+    ball(0.22, glow, x, 2.7, z);
+    solid(x, z, 0.2, 0.2);
+  }
+
+  // ===== 画面と記録 =====
   const make = (tag, parent, style, text = '') => {
     const e = document.createElement(tag);
     e.style.cssText = style;
@@ -306,53 +224,67 @@ export function createPark({ scene, game, spend, addCoins, onOpen }) {
     return e;
   };
   const BUTTON = 'border:none;border-radius:12px;padding:13px 18px;margin:4px;font-size:16px;';
-  const FLOAT = BUTTON + 'position:absolute;left:50%;transform:translateX(-50%);z-index:9;display:none;white-space:nowrap;';
-  const action = make('button', game, FLOAT + 'bottom:170px;');
-  const hud = make('div', game, 'position:absolute;left:10%;right:10%;top:70px;z-index:9;display:none;padding:8px;border-radius:14px;background:rgba(0,0,0,.7);color:#fff;text-align:center;white-space:pre-line;pointer-events:none;');
+  const action = make('button', game, BUTTON + 'position:absolute;left:50%;bottom:170px;transform:translateX(-50%);z-index:9;display:none;white-space:nowrap;');
+  const hud = make('div', game, 'position:absolute;left:14%;right:14%;top:70px;z-index:13;display:none;padding:8px;border-radius:14px;background:rgba(0,0,0,.7);color:#fff;text-align:center;font-size:14px;pointer-events:none;');
+  const info = make('div', hud, 'white-space:pre-line;');
+  const track_ = make('div', hud, 'height:8px;margin-top:6px;border-radius:4px;background:#556;overflow:hidden;');
+  const fill = make('div', track_, 'height:100%;background:#f2c230;');
   const pad = make('div', game, 'position:absolute;inset:0;z-index:12;display:none;touch-action:none;user-select:none;');
   const bar = make('div', pad, 'position:absolute;left:0;right:0;bottom:30px;display:flex;justify-content:center;flex-wrap:wrap;');
   const balloon = make('button', pad, 'position:absolute;width:70px;height:70px;border-radius:50%;font-size:36px;', '🎈');
 
-  let tickets = 0;
-  try { tickets = Number(localStorage.getItem(KEY)) || 0; } catch { /* 保存なし */ }
-  const store = () => { try { localStorage.setItem(KEY, tickets); } catch { /* 保存できない */ } };
-  let near = null, ride = null, player = null, home = null, clock = 0, noteTime = 0, message = '';
-  let t = 0, score = 0, lane = 0.45, arrow = 'L', wait = 0, ringPos = 0;
-  const say = (text) => { message = text; noteTime = 3; };
+  const load = (key, init) => { try { return JSON.parse(localStorage.getItem(key)) ?? init; } catch { return init; } };
+  const save = (key, v) => { try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* 保存できない */ } };
+  let tickets = load('sochan-ticket', 0);
+  const record = load('sochan-park', { best: {}, bonus: false });
+  const progress = () => `スタンプ ${Object.keys(RIDES).map((id) => (id in record.best ? '★' : '☆')).join('')}`;
 
-  function moveBalloon() {
-    balloon.style.left = `${10 + Math.random() * 65}%`;
-    balloon.style.top = `${25 + Math.random() * 40}%`;
-  }
+  let near = null, ride = null, cat = null, clock = 0, noteTime = 0, message = '';
+  let phase = '', t = 0, score = 0, lane = 0.8, arrow = '', wait = 0, ring = 0, dist = 0, angle = 0, target = 0, seatNo = 0, spin = 0, snap = true;
+  const from = new THREE.Vector3(), home = new THREE.Vector3(), seat = new THREE.Vector3(), eye = new THREE.Vector3();
+  const say = (text) => { message = text; noteTime = 4; };
+  const moveBalloon = () => { balloon.style.left = `${10 + Math.random() * 65}%`; balloon.style.top = `${28 + Math.random() * 35}%`; };
+
   function input(k) {
-    if (!ride) return;
-    if (ride === 'kart') lane = k === 'L' ? -0.45 : 0.45;
-    if (ride === 'merry' && wait <= 0) { if (Math.abs(ringPos) < 0.3) score += 2; wait = 0.6; }
-    if (ride === 'coaster' && wait <= 0) { score = Math.max(0, score + (k === arrow ? 1 : -1)); arrow = ''; wait = 0.5; }
+    if (!ride || phase !== 'run') return;
+    if (ride === 'kart') lane = k === 'L' ? -0.8 : 0.8;
+    if (ride === 'merry' && k === 'tap' && wait <= 0) { if (Math.abs(ring) < 0.3) score += 2; wait = 0.6; }
+    if (ride === 'coaster' && arrow && k !== 'tap') { score = Math.max(0, score + (k === arrow ? 2 : -1)); arrow = ''; wait = 0.8; }
   }
-  balloon.addEventListener('pointerdown', (e) => { e.preventDefault(); score++; moveBalloon(); });
+  balloon.addEventListener('pointerdown', (e) => { e.preventDefault(); if (phase === 'run') { score++; moveBalloon(); } });
 
   function start(id) {
-    if (tickets < 1) { say('チケットがないよ。売り場で買ってね（1枚100コイン）'); return; }
-    tickets--; store(); onOpen();
-    ride = id; t = 0; score = 0; wait = 0; lane = 0.45; arrow = 'L';
-    home = player.position.clone();
-    items.forEach((i) => { i.lap = -1; });
-    bar.replaceChildren();
-    for (const [k, label] of RIDES[id].keys) {
-      make('button', bar, BUTTON + 'min-width:130px;font-size:24px;', label)
-        .addEventListener('pointerdown', (e) => { e.preventDefault(); input(k); });
+    if (tickets < 1) return say('チケットがないよ。売り場で買ってね');
+    tickets--; save('sochan-ticket', tickets); onOpen();
+    ride = id; phase = 'board'; t = score = wait = dist = 0; lane = 0.8; arrow = ''; snap = true;
+    home.copy(cat.position); from.copy(cat.position);
+    items.forEach((i) => { i.lap = -1; i.m.visible = true; });
+    if (id === 'wheel') {                       // いちばん下に来るゴンドラを待つ
+      seatNo = ((Math.round((-Math.PI / 2 - angle) / (TAU / N)) - 1) % N + N) % N;
+      target = -Math.PI / 2 - seatNo * TAU / N;
+      while (target < angle) target += TAU;
     }
+    bar.replaceChildren();
+    for (const [k, label] of RIDES[id].keys || []) {
+      make('button', bar, BUTTON + 'min-width:120px;font-size:22px;', label).addEventListener('pointerdown', (e) => { e.preventDefault(); input(k); });
+    }
+    make('button', bar, BUTTON, 'おりる').addEventListener('click', () => end(false));
     balloon.style.display = id === 'wheel' ? 'block' : 'none';
     moveBalloon();
     pad.style.display = 'block';
   }
-  function finish() {
-    const coins = Math.min(90, score * 3);
-    addCoins(coins);
-    player.position.copy(home);
-    player.visible = true;
-    say(`楽しかった！ ${score}点で ${coins}コインもらった`);
+  function end(done) {
+    if (done) {
+      let coins = Math.min(90, score * 3);
+      record.best[ride] = Math.max(score, record.best[ride] || 0);
+      const all = !record.bonus && Object.keys(RIDES).every((id) => id in record.best);
+      if (all) { record.bonus = true; coins += 200; }
+      save('sochan-park', record);
+      addCoins(coins);
+      say(`${score}点（最高${record.best[ride]}）${coins}コイン！${all ? '\n🏆 全制覇ボーナス200コインこみ' : ''}`);
+    }
+    cat.position.copy(home);
+    cat.rotation.set(0, cat.rotation.y, 0, 'XYZ');
     ride = null;
     pad.style.display = 'none';
   }
@@ -360,7 +292,7 @@ export function createPark({ scene, game, spend, addCoins, onOpen }) {
     if (!near || ride) return;
     if (near !== 'booth') return start(near);
     if (!spend(PRICE)) return say('コインが足りないよ');
-    tickets++; store(); say('チケットを1枚買った！');
+    tickets++; save('sochan-ticket', tickets); say('チケットを1枚買った！');
   }
   action.addEventListener('click', use);
   window.addEventListener('keydown', (e) => {
@@ -371,75 +303,108 @@ export function createPark({ scene, game, spend, addCoins, onOpen }) {
     if (e.code === 'Space') input('tap');
   });
 
-  function update(delta, cat, height, playing) {
-    player = cat;
+  function update(delta, model, height, playing) {
+    cat = model;
     const here = height > 160 && height < 180;
     stage.visible = here;
-    if (ride && !here) { ride = null; cat.visible = true; pad.style.display = 'none'; }
+    if (ride && !here) { ride = null; pad.style.display = 'none'; }
     clock += delta; noteTime -= delta; wait -= delta;
-    ring.rotation.z = clock * 0.2;
-    cars.forEach((c, i) => c.position.copy(wheelAt(clock * 0.2 + i * Math.PI / 4)).y -= 0.4);
-    merry.rotation.y = clock * 0.6;
-    horses.forEach((h, i) => { h.position.y = 0.8 + Math.sin(clock * 3 + i) * 0.25; });
+    if (ride) t += delta;
+    const running = phase === 'run', info_ = RIDES[ride];
+    let done = 0;
+
+    // 遊具の動き
+    if (ride === 'wheel') {
+      angle = running ? target + ease(Math.min(1, t / info_.time)) * TAU : angle + (target - angle) * Math.min(1, delta * 3);
+      done = t / info_.time;
+    } else angle += delta * 0.12;
+    wheel.rotation.z = angle;
+    gondolas.forEach((g, i) => g.position.set(WX + Math.cos(angle + i * TAU / N) * R, Y + HUB + Math.sin(angle + i * TAU / N) * R, WZ));
+    const speed = ride === 'merry' ? (running ? 0.9 * Math.min(1, t / 4, Math.max(0.1, (info_.time - t) / 4)) : 0) : 0.35;
+    spin += delta * speed;
+    merry.rotation.y = spin;
+    horses.forEach((h, i) => { h.position.y = 0.9 + Math.sin(spin * 5 + i * 2) * 0.28; });
+    drops.forEach((d, i) => {
+      const u = (clock * 0.7 + i / 30) % 1, a = i * 2.4;
+      d.position.set(Math.cos(a) * u * 2.2, Y + 2.2 + u * 2.4 - u * u * 4, -26 + Math.sin(a) * u * 2.2);
+    });
+
+    if (ride === 'coaster') {
+      if (running) {                            // 低い所ほど速い
+        const y = curve.getPointAt((dist % LEN) / LEN).y - Y;
+        const v = Math.sqrt(Math.max(9, (16 - y) * 13)) * Math.min(1, t / 3, Math.max(0.2, (LEN - dist) / 20));
+        dist = Math.min(LEN, dist + v * delta);
+        done = dist / LEN;
+        if (!arrow && wait <= 0) { arrow = Math.random() < 0.5 ? 'L' : 'R'; }
+      }
+      placeTrain(dist);
+    } else placeTrain(0);
+    cars.forEach((c) => { c.userData.bar.position.y = ride === 'coaster' ? 0.48 : 0.9; });
 
     if (ride) {
-      t += delta;
-      const u = t / TIME;
-      if (ride === 'wheel') cat.position.copy(wheelAt(-Math.PI / 2 + u * Math.PI * 2)).z += 0.6;
-      if (ride === 'merry') {
-        horses[0].getWorldPosition(cat.position).y += 0.2;
-        cat.rotation.y = -merry.rotation.y;
-        ringPos = Math.sin(t * 3);
-      }
+      // 座る場所
+      let face = cat.rotation.y, tilt = 0;
+      if (ride === 'wheel') { seat.copy(gondolas[seatNo].position); seat.y -= 0.9; face = 0; }
+      if (ride === 'merry') { horses[0].getWorldPosition(seat).y += 0.33; face = -spin; ring = Math.sin(t * 2.6); done = t / info_.time; }
       if (ride === 'coaster') {
-        const s = (u * 2) % 1;
-        cart.position.copy(curve.getPointAt(s)).y += 0.25;
-        cat.position.copy(cart.position).y += 0.15;
-        const d = curve.getTangentAt(s);
-        cart.rotation.y = cat.rotation.y = Math.atan2(d.x, d.z);
-        if (!arrow && wait <= 0) arrow = Math.random() < 0.5 ? 'L' : 'R';
+        const d = curve.getTangentAt((dist % LEN) / LEN);
+        cars[0].updateMatrixWorld();
+        seat.set(0, 0.3, -0.18).applyMatrix4(cars[0].matrixWorld);
+        face = Math.atan2(d.x, d.z); tilt = -Math.asin(d.y);
       }
       if (ride === 'kart') {
-        const a = u * Math.PI * 8, lap = Math.floor(a / (Math.PI * 2));
+        const a = running ? t / info_.time * TAU * 3 : 0;
         kart.position.copy(track(a, lane));
-        cat.position.copy(kart.position).y += 0.12;
-        cart.rotation.y = 0;
-        cat.rotation.y = Math.atan2(-Math.sin(a) * 5, Math.cos(a) * 2.8);
-        kart.rotation.y = cat.rotation.y;
+        face = Math.atan2(-Math.sin(a) * RX, Math.cos(a) * RZ);
+        kart.rotation.y = face;
+        seat.copy(kart.position).y += 0.1;
+        done = t / info_.time;
         for (const i of items) {
-          const gap = Math.abs((a % (Math.PI * 2)) - (i.a % (Math.PI * 2)));
-          if (gap < 0.1 && i.lane === lane && i.lap !== lap) { i.lap = lap; score = Math.max(0, score + (i.cone ? -2 : 1)); }
+          const lap = Math.floor(a / TAU), gap = Math.abs((a % TAU) - i.a);
+          if (running && gap < 0.09 && i.lane === lane && i.lap !== lap) { i.lap = lap; score = Math.max(0, score + (i.cone ? -2 : 1)); }
           i.m.visible = i.cone || i.lap !== lap;
         }
       }
+      if (phase === 'board') {                  // ぴょんと乗りこむ
+        const u = Math.min(1, t / 2.2);
+        cat.position.lerpVectors(from, seat, ease(u)).y += Math.sin(u * Math.PI) * 1.5;
+        if (t >= 2.5) { phase = 'run'; t = 0; }
+      } else cat.position.copy(seat);
+      cat.rotation.set(tilt, face, 0, 'YXZ');
+    }
+
+    // 表示
+    if (ride) {
       const marks = [...'－－－－－－－'];
       marks[2] = marks[4] = '★';
-      marks[Math.round((ringPos + 1) * 3)] = '🔔';
-      const extra = ride === 'merry' ? marks.join('') : ride === 'coaster' ? ({ L: '⬅⬅⬅', R: '➡➡➡' }[arrow] || '…') : '';
-      hud.textContent = `${RIDES[ride].help}\n点 ${score}　のこり${Math.max(0, Math.ceil(TIME - t))}秒\n${extra}`;
-      if (t >= TIME) finish();
+      marks[Math.round((ring + 1) * 3)] = '🔔';
+      const extra = !running ? 'のりこみ中…' : ride === 'merry' ? marks.join('') : ride === 'coaster' ? ({ L: '⬅⬅⬅', R: '➡➡➡' }[arrow] || '…') : '';
+      info.textContent = `${RIDES[ride].help}\n点 ${score}\n${extra}`;
+      fill.style.width = `${Math.min(100, done * 100)}%`;
+      if (running && done >= 1) end(true);
     }
-
     near = null;
     if (playing && here && !ride) {
-      const p = cat.position, close = ([x, z]) => Math.hypot(p.x - x, p.z - z) < 1.6;
+      const close = ([x, z]) => Math.hypot(cat.position.x - x, cat.position.z - z) < 2;
       near = close(BOOTH) ? 'booth' : Object.keys(RIDES).find((id) => close(RIDES[id].at)) || null;
-      hud.textContent = `🎟 チケット ${tickets}枚${noteTime > 0 ? `\n${message}` : ''}`;
+      info.textContent = `🎟 ${tickets}枚　${progress()}${noteTime > 0 ? `\n${message}` : ''}`;
     }
-    action.style.display = near ? 'block' : 'none';
-    if (near) action.textContent = near === 'booth' ? '🎟 チケットを買う（100コイン）' : `${RIDES[near].name}に乗る（🎟1枚）`;
+    track_.style.display = ride ? 'block' : 'none';
     hud.style.display = here && (ride || playing) ? 'block' : 'none';
+    action.style.display = near ? 'block' : 'none';
+    if (near) action.textContent = near === 'booth' ? `🎟 チケットを買う（${PRICE}コイン）` : `${RIDES[near].name}に乗る（🎟1枚）`;
   }
 
-  // 乗っている間のカメラ
+  // 乗っている間のカメラ（なめらかに追う）
   function view(camera) {
     if (!ride) return false;
-    const p = player.position, a = player.rotation.y;
+    const p = cat.position, a = cat.rotation.y;
+    if (ride === 'wheel') eye.set(p.x + 3, p.y + 2, p.z + 8);
+    else if (ride === 'merry') eye.set(MX, Y + 5, MZ + 13);
+    else eye.set(p.x - Math.sin(a) * 4, p.y + 2.2, p.z - Math.cos(a) * 4);
+    if (snap) { camera.position.copy(eye); snap = false; } else camera.position.lerp(eye, 0.15);
     camera.up.set(0, 1, 0);
-    if (ride === 'wheel') camera.position.set(p.x, p.y + 1, p.z + 5);
-    else if (ride === 'merry') camera.position.set(9, p.y + 1.5, -2);
-    else camera.position.set(p.x - Math.sin(a) * 2.4, p.y + 1.4, p.z - Math.cos(a) * 2.4);
-    camera.lookAt(p.x, p.y + 0.2, p.z);
+    camera.lookAt(p.x, p.y + 0.3, p.z);
     return true;
   }
   return { update, view, isActive: () => ride !== null };
