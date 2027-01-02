@@ -191,7 +191,7 @@ const arcade = createArcade({
   onOpen: () => { releaseStick(); for (const code in keys) keys[code] = false; },
 });
 const coinPusher = createCoinPusher({
-  scene, game, pc,
+  scene, game, pc, camera,
   onOpen: () => { releaseStick(); for (const code in keys) keys[code] = false; },
 });
 const train = createTrain({
@@ -889,6 +889,13 @@ const toCamera = new THREE.Vector3();
 
 function updateCamera(delta) {
   if (!soChan) return;
+  if (coinPusher.isOpen()) {
+    camera.up.set(0, 0, -1);
+    camera.position.set(14.6, 127.4, 108);
+    camera.lookAt(14.6, 123.07, 108);
+    return;
+  }
+  camera.up.set(0, 1, 0);
   const ease = 1 - Math.exp(-5 * delta);
   focusGoal.set(soChan.position.x, grounded ? height : focus.y, soChan.position.z);
   focus.lerp(focusGoal, ease);
