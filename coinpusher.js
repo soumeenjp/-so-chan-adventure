@@ -8,9 +8,11 @@ const FIELD_W = 2.28, FIELD_D = 1.38;
 const COIN_R = 0.105, COIN_H = 0.025;
 const clamp = THREE.MathUtils.clamp;
 
-export function createCoinPusher({ scene, game, pc, onOpen }) {
+export function createCoinPusher({ scene, game, pc, camera, onOpen }) {
   const root = new THREE.Group();
   root.position.copy(MACHINE);
+  // 既存機の位置・向きを維持しつつ、筐体全体を約72%に縮小
+  root.scale.setScalar(0.72);
   // 2階テナントの既存機と同じ向きで、店内側を向く
   root.rotation.y = -Math.PI / 2;
   scene.add(root);
@@ -128,6 +130,7 @@ export function createCoinPusher({ scene, game, pc, onOpen }) {
   makeEl('p', panel, 'font-size:9px;color:#b9c8df;margin:3px 0 0;', '🔴 赤いボールでJP！');
 
   let open = false, near = false, elapsed = 0, inserted = 0, won = 0, laneX = 0, laneZ = -.57;
+  let savedCamera = null;
   const laneValue = () => Number(range.value) / 100 * .92;
   function updateMarker() {
     marker.position.set(laneX, .19, laneZ);
@@ -143,7 +146,7 @@ export function createCoinPusher({ scene, game, pc, onOpen }) {
   // 盤面を直接タップした位置へ投入ポイントを移動し、そのままコインを落とす。
   const dropRaycaster = new THREE.Raycaster();
   const dropNdc = new THREE.Vector2();
-  const dropPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -(MACHINE.y + .47));
+  const dropPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -(MACHINE.y + .47 * root.scale.y));
   const dropPoint = new THREE.Vector3();
   function tapField(e) {
     if (!open || !camera || overlay.contains(e.target)) return;
@@ -205,14 +208,26 @@ export function createCoinPusher({ scene, game, pc, onOpen }) {
     meter.textContent = '投入 ' + inserted + '枚　獲得 ' + won + '枚';
   }
   drop.addEventListener('click', launch);
-  close.addEventListener('click', () => { open = false; overlay.style.display = 'none'; if (camera) camera.up.set(0, 1, 0); });
+  close.addEventListener('click', () => {
+    open = false; overlay.style.display = 'none';
+    if (camera && savedCamera) {
+      camera.position.copy(savedCamera.position);
+      camera.quaternion.copy(savedCamera.quaternion);
+      camera.up.copy(savedCamera.up);
+      camera.updateProjectionMatrix();
+      savedCamera = null;
+    }
+  });
   function begin() {
     if (!near || open) return;
     open = true; onOpen?.(); overlay.style.display = 'block';
     if (camera) {
-      camera.up.set(0, 0, -1);
-      camera.position.set(MACHINE.x, MACHINE.y + 4.8, MACHINE.z);
-      camera.lookAt(MACHINE.x, MACHINE.y + .47, MACHINE.z);
+      savedCamera = { position: camera.position.clone(), quaternion: camera.quaternion.clone(), up: camera.up.clone() };
+      // 筐体の正面（ローカル+Z側＝ワールド-X側）から、少しだけ上を向いた視点に固定
+      camera.up.set(0, 1, 0);
+      camera.position.set(MACHINE.x - 3.35, MACHINE.y + 1.45, MACHINE.z);
+      camera.lookAt(MACHINE.x, MACHINE.y + .48, MACHINE.z);
+      camera.updateProjectionMatrix();
     }
     meter.textContent = '投入 ' + inserted + '枚　獲得 ' + won + '枚';
   }
