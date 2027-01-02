@@ -105,6 +105,9 @@ export function createCoinPusher({ scene, game, pc, onOpen }) {
   makeEl('h2', panel, 'margin:6px 0;font-size:25px;color:#ffe6a0;text-shadow:0 0 16px #f4bd55;', '3D COIN PUSHER');
   const status = makeEl('p', panel, 'margin:4px 0 10px;color:#dce8ff;line-height:1.55;font-size:14px;', '投入位置を選んで、コインの動きを見てみよう！');
   const meter = makeEl('div', panel, 'font-size:13px;margin:8px;color:#9eeeff;', '');
+  const rouletteCanvas = makeEl('canvas', panel, 'display:none;width:min(100%,320px);height:auto;margin:8px auto;border-radius:50%;', '');
+  rouletteCanvas.width = 320; rouletteCanvas.height = 220;
+  const rouletteCtx = rouletteCanvas.getContext('2d');
   const selectLabel = makeEl('label', panel, 'display:block;margin:12px 0 5px;font-weight:800;color:#fff0bf;', 'コインを落とす位置');
   const range = makeEl('input', panel, 'width:min(100%,390px);accent-color:#5ce8ff;touch-action:pan-y;', '');
   range.type = 'range'; range.min = '-100'; range.max = '100'; range.step = '10'; range.value = '0';
@@ -138,6 +141,25 @@ export function createCoinPusher({ scene, game, pc, onOpen }) {
     meter.textContent = '投入 ' + inserted + '枚　獲得 ' + won + '枚';
   }
   let roulette = null;
+  function drawRoulette() {
+    const ctx = rouletteCtx, cx = 160, cy = 108, radius = 88;
+    ctx.clearRect(0, 0, 320, 220);
+    if (!roulette) { rouletteCanvas.style.display = 'none'; return; }
+    rouletteCanvas.style.display = 'block';
+    const t = Math.min(1, roulette.time / 3);
+    const ease = 1 - Math.pow(1 - t, 3);
+    const step = Math.PI * 2 / 10;
+    const rotation = ease * (Math.PI * 12 - roulette.result * step);
+    for (let i = 0; i < 10; i++) {
+      const a = rotation + i * step - Math.PI / 2;
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, radius, a, a + step); ctx.closePath();
+      ctx.fillStyle = i === 0 ? '#ffd84f' : i % 2 ? '#3f78b5' : '#d9468a'; ctx.fill();
+      ctx.strokeStyle = '#fff0bd'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = '#17233a'; ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(i === 0 ? 'JP' : '×', cx + Math.cos(a + step / 2) * 61, cy + Math.sin(a + step / 2) * 61);
+    }
+    ctx.fillStyle = '#fff2b0'; ctx.font = 'bold 25px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('▼', cx, 12);
+  }
   function payOut(c) {
     if (c.paid) return;
     c.paid = true;
@@ -262,6 +284,7 @@ export function createCoinPusher({ scene, game, pc, onOpen }) {
       }
       if (roulette.time > 5) roulette = null;
     }
+    drawRoulette();
     meter.textContent = '投入 ' + inserted + '枚　獲得 ' + won + '枚　盤面 ' + coins.length + '枚';
   }
 
