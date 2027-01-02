@@ -116,40 +116,9 @@ export function createTrain({ scene, game, teleport, onOpen }) {
   }
 
   // ===== 都市ステージ =====
-  const CITY = { x: 320, y: 0.3, z: 0, name: '都市駅' };
-  box(scene, 120, 0.12, 100, 0x777b7d, 320, -0.08, 20);
-  station(scene, CITY);
-  // 駅前ロータリーと道路
-  box(scene, 105, 0.04, 9, 0x3e4248, 320, 0.01, 18);
-  box(scene, 105, 0.025, 0.18, 0xf0d36b, 320, 0.04, 18);
-  for (let i = 0; i < 18; i++) box(scene, 0.5, 0.025, 2.2, 312 + i * 1, 0.05, 12, 0xf4f0e7);
-  // 高層ビル群（建物は外観のみ）
-  const towerColors = [0x8aa7b8,0x9aabb4,0x718b9c,0xb4a99b,0x7f9b9a];
-  for (let i = 0; i < 9; i++) {
-    const x = 274 + i * 11.5, z = 31 + (i%2)*12, w = 7.2 + (i%3)*1.2, h = 17 + (i%4)*7;
-    box(scene, w, h, 7.5, x, h/2, z, towerColors[i%towerColors.length]);
-    box(scene, w+0.25, 0.35, 7.75, x, h+0.15, z, 0x394c5a);
-    for (let y = 2.2; y < h-1; y += 2.2) {
-      box(scene, w-0.8, 0.08, 0.05, x, y, z+3.78, 0xd8edf2);
-      for (let dx = -w/2+1; dx < w/2; dx += 1.6) box(scene, 0.07, 1.1, 0.06, x+dx, y+0.55, z+3.8, 0xd8edf2);
-    }
-    block(x, z, w, 7.6);
-  }
-  // 街路樹と街灯
-  for (let i = 0; i < 12; i++) {
-    const x = 270 + i * 9;
-    rod(scene, 0.09, 0.12, 3.1, 0x44484a, x, 1.55, 10);
-    ball(scene, 0.24, 0xffedb2, x, 3.2, 10);
-    ball(scene, 1.15, 0x43805a, x, 4.2, 7);
-    block(x, 7, 0.35, 0.35);
-  }
-  // 駅前広場
-  box(scene, 28, 0.06, 18, 0xb7b9b5, 320, 0.02, 8);
-  for (let i = 0; i < 4; i++) {
-    rod(scene, 0.12, 0.12, 3.4, 0x4b5054, 309+i*7.3, 1.7, 2);
-    ball(scene, 0.2, 0xffe7a2, 309+i*7.3, 3.5, 2);
-  }
-
+  // 都市ステージは別の土地に新設せず、チャレンジタワーと
+  // ショッピングモールがある既存のメインタウンを目的地にする。
+  const CITY = { x: TOWN.x, y: 0.3, z: TOWN.z, name: '都市駅' };
 
   // ===== 橋の上の駅舎（線路をまたぐ大きな建物と時計塔） =====
   const Z = TOWN.z;
@@ -315,7 +284,7 @@ export function createTrain({ scene, game, teleport, onOpen }) {
   const seaRoute = routeButton('🌊', '海辺ステージ', '海辺の町と砂浜を探検', 'linear-gradient(110deg,#2586a5,#17627f)', () => board(near === SEA ? TOWN : SEA));
   const forestRoute = routeButton('🌲', '森ステージ', '森と川・山小屋を探検', 'linear-gradient(110deg,#4b8a56,#28633d)', () => board(FOREST));
   const ruralRoute = routeButton('🌾', '田舎ステージ', '田んぼ・畑・小さな集落', 'linear-gradient(110deg,#8b9b4b,#536d37)', () => board(RURAL));
-  const cityRoute = routeButton('🏙️', '都市ステージ', '高層ビルと駅前の街並み', 'linear-gradient(110deg,#617f9b,#344e68)', () => board(CITY));
+  const cityRoute = routeButton('🏙️', '都市ステージ', 'チャレンジタワー・ショッピングモールのある街', 'linear-gradient(110deg,#617f9b,#344e68)', () => board(CITY));
   const returnRoute = routeButton('🚉', 'そうちゃん駅', '最初の街へ戻る', 'linear-gradient(110deg,#477b91,#294c68)', () => board(TOWN));
   function closeMenuPanel() { panel.style.display = 'none'; menuBackdrop.style.display = 'none'; }
   function openMenuPanel(force = false) {
@@ -358,7 +327,7 @@ export function createTrain({ scene, game, teleport, onOpen }) {
     timer = 0;
     moved = false;
     onOpen();
-    travelTitle.textContent = ride === FOREST ? '森へ向かっています' : ride === SEA ? '海辺へ向かっています' : ride === RURAL ? '田舎へ向かっています' : ride === CITY ? '都市へ向かっています' : 'そうちゃん駅へ向かっています';
+    travelTitle.textContent = ride === FOREST ? '森へ向かっています' : ride === SEA ? '海辺へ向かっています' : ride === RURAL ? '田舎へ向かっています' : ride === CITY ? 'チャレンジタワー・ショッピングモールのある街へ向かっています' : 'そうちゃん駅へ向かっています';
     travelSub.textContent = 'ガタンゴトン… まもなく到着します';
     progress.style.width = '0%';
     fade.style.display = 'flex';
