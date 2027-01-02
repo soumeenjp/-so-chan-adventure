@@ -7,8 +7,8 @@ const V = (x, y, z) => new THREE.Vector3(x, Y + y, z);
 const RIDES = {
   wheel: { name: '🎡 観覧車', at: [-9, -7.5], help: '風船をタップして集めよう', keys: [] },
   merry: { name: '🎠 メリーゴーランド', at: [9, -5.5], help: '🔔が★の間に来たら「つかむ」', keys: [['tap', 'つかむ']] },
-  coaster: { name: '🎢 ジェットコースター', at: [11, 3], help: '出た矢印と同じボタンを押そう', keys: [['L', '⬅'], ['R', '➡']] },
-  kart: { name: '🏎 ゴーカート', at: [-8, 7.4], help: 'コインを取って、コーンをよけよう', keys: [['L', '⬅ 内側'], ['R', '外側 ➡']] },
+  coaster: { name: '🎢 ジェットコースター', at: [17, 0], help: '出た矢印と同じボタンを押そう', keys: [['L', '⬅'], ['R', '➡']] },
+  kart: { name: '🏎 ゴーカート', at: [-18, 0], help: 'コインを取って、コーンをよけよう', keys: [['L', '⬅ 内側'], ['R', '外側 ➡']] },
 };
 
 export function createPark({ scene, game, spend, addCoins, onOpen }) {
@@ -115,8 +115,13 @@ export function createPark({ scene, game, spend, addCoins, onOpen }) {
   block(9, -9, 5.4, 5.4, false, Y - 1, Y + 5);
 
   // ジェットコースター
-  const curve = new THREE.CatmullRomCurve3([V(11, 0.5, 2), V(14, 2, -6), V(5, 6, -14), V(-1, 2, -5),
-    V(-14, 7, -3), V(-14, 2, 4), V(-2, 4, 1), V(5, 1, 3)], true);
+  // 園内の外周に沿う周回コース。中央の遊具や駅・ゴーカートと交差しない。
+  const curve = new THREE.CatmullRomCurve3([
+    V(17, 0.8, 0), V(22, 2.5, -7), V(23, 5.5, -18),
+    V(13, 3.5, -23), V(-13, 4.5, -23), V(-23, 7, -16),
+    V(-23, 5.5, 15), V(-13, 4, 23), V(13, 5, 23),
+    V(23, 3, 16), V(23, 2, 7), V(17, 0.8, 0)
+  ], true);
   add(new THREE.TubeGeometry(curve, 200, 0.1, 6, true), 0x3f78b5, 0, -Y, 0);
   for (let i = 1; i < 30; i++) {
     const p = curve.getPointAt(i / 30), h = p.y - Y;
@@ -125,12 +130,13 @@ export function createPark({ scene, game, spend, addCoins, onOpen }) {
   const cart = box(0.7, 0.35, 0.9, 0xe0433a, 0, 0, 0);
 
   // ゴーカート
-  const track = (a, lane = 0) => V(-8 + Math.cos(a) * (5 + lane), 0.2, 3 + Math.sin(a) * (2.8 + lane));
+  // ゴーカートは駅の線路から離れた西側専用エリアへ移設
+  const track = (a, lane = 0) => V(-18 + Math.cos(a) * (4.2 + lane), 0.2, Math.sin(a) * (3.2 + lane));
   for (let i = 0; i < 40; i++) for (const l of [-1, 1]) {
     const p = track(i * Math.PI / 20, l);
     box(0.25, 0.15, 0.25, i % 2 ? 0xe0433a : 0xfbf8f1, p.x, 0.08, p.z);
   }
-  const kart = box(0.6, 0.25, 0.6, 0xf2c230, -3, 0.2, 3);
+  const kart = box(0.6, 0.25, 0.6, 0xf2c230, -13.8, 0.2, 0);
   // ===== テーマパークの景観・施設ディテール =====
   // 中央通路：駅から北側へまっすぐ抜けられるよう、ゲートや石畳の重複を整理
   box(5.2, 0.045, 7.5, 0xd8c7a8, 0, 0.012, -7.0);
@@ -191,9 +197,9 @@ export function createPark({ scene, game, spend, addCoins, onOpen }) {
   // 各アトラクションの入口を色分けし、看板と床の誘導マークで明示
   const rideSigns = [
     { id: 'wheel', x: -9.0, z: -6.5, label: '観覧車', color: '#2877b9', code: 'WHEEL' },
-    { id: 'merry', x: 9.0, z: -4.5, label: 'メリーゴーランド', color: '#a94c83', code: 'MERRY-GO-ROUND' },
-    { id: 'coaster', x: 11.0, z: 4.0, label: 'ジェットコースター', color: '#bd493d', code: 'ROLLER COASTER' },
-    { id: 'kart', x: -8.0, z: 8.4, label: 'ゴーカート', color: '#b17a20', code: 'GO-KART' },
+    { id: 'merry', x: 13.2, z: -9.0, label: 'メリーゴーランド', color: '#a94c83', code: 'MERRY-GO-ROUND' },
+    { id: 'coaster', x: 17.0, z: 2.0, label: 'ジェットコースター', color: '#bd493d', code: 'ROLLER COASTER' },
+    { id: 'kart', x: -18.0, z: 5.2, label: 'ゴーカート', color: '#b17a20', code: 'GO-KART' },
   ];
   for (const r of rideSigns) {
     const marker = new THREE.Mesh(new THREE.CircleGeometry(1.05, 32),
@@ -213,18 +219,21 @@ export function createPark({ scene, game, spend, addCoins, onOpen }) {
     ctx.strokeStyle = '#fff2c7'; ctx.lineWidth = 8; ctx.strokeRect(6, 6, 500, 116);
     ctx.fillStyle = '#fff'; ctx.font = 'bold 44px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(r.label, 256, 64, 470);
-    const board = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 0.75),
+    const isMerry = r.id === 'merry';
+    const board = new THREE.Mesh(new THREE.PlaneGeometry(isMerry ? 2.5 : 3.0, isMerry ? 0.62 : 0.75),
       new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(canvas), side: THREE.DoubleSide }));
-    board.position.set(r.x, Y + 2.25, r.z + 1.35);
+    // メリーゴーランドの看板だけ右側へ逃がし、遊具本体を隠さない。
+    board.position.set(r.x, Y + (isMerry ? 2.7 : 2.25), isMerry ? r.z : r.z + 1.35);
     stage.add(board);
     // 入場ゲートの左右のポール。中央は通り抜けられる。
+    const gateZ = isMerry ? r.z + 2.0 : r.z + 1.1;
     for (const side of [-1, 1]) {
-      rod(0.07, 1.05, 0xf1d18a, r.x + side * 1.05, 0.52, r.z + 1.1);
-      rod(0.16, 0.1, 0x9c4b3d, r.x + side * 1.05, 1.08, r.z + 1.1);
+      rod(0.07, 1.05, 0xf1d18a, r.x + side * 1.05, 0.52, gateZ);
+      rod(0.16, 0.1, 0x9c4b3d, r.x + side * 1.05, 1.08, gateZ);
     }
     const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.48, 3),
       new THREE.MeshStandardMaterial({ color: 0xffe28a, emissive: 0x8a5a16, emissiveIntensity: 0.3 }));
-    arrow.position.set(r.x, Y + 0.18, r.z + 0.7);
+    arrow.position.set(r.x, Y + 0.18, isMerry ? r.z + 1.55 : r.z + 0.7);
     arrow.rotation.x = Math.PI / 2;
     stage.add(arrow);
   }
@@ -262,9 +271,9 @@ export function createPark({ scene, game, spend, addCoins, onOpen }) {
   };
   queue([[-13, -6], [-13, -4], [-11, -4], [-11, -6]]);
   queue([[7, -2], [7, 0], [9, 0], [9, -2]]);
-  queue([[12, 7], [14, 7], [14, 9], [12, 9]]);
-  // ゴーカート乗り場の待機列も追加
-  queue([[-11, 9], [-11, 11], [-9, 11], [-9, 9]]);
+  queue([[19, 2], [20.5, 2], [20.5, 4], [19, 4]]);
+  // ゴーカート待機列を西側専用エリアへ移設
+  queue([[-22, 5], [-22, 7], [-20, 7], [-20, 5]]);
   // コースターを複線レールにして支柱を補強
   for (const offset of [-0.22, 0.22]) {
     const railPoints = curve.getPoints(100).map(p => new THREE.Vector3(p.x + offset, p.y, p.z));
@@ -272,9 +281,9 @@ export function createPark({ scene, game, spend, addCoins, onOpen }) {
     add(new THREE.TubeGeometry(railCurve, 200, 0.075, 6, true), 0x9ba7ae, 0, -Y, 0);
   }
   // ゴーカートコースの舗装と縁石
-  const trackBase = add(new THREE.RingGeometry(0.72, 1, 64), 0x45494d, -8, 0.22, 3);
+  const trackBase = add(new THREE.RingGeometry(0.72, 1, 64), 0x45494d, -18, 0.22, 0);
   trackBase.geometry.rotateX(-Math.PI / 2);
-  trackBase.scale.set(5.7, 3.5, 1);
+  trackBase.scale.set(4.9, 3.9, 1);
   for (let i = 0; i < 40; i++) {
     const a = i * Math.PI / 20;
     const p = track(a, 1.2);
