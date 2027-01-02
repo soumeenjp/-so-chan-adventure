@@ -97,8 +97,10 @@ export function createFarm({ scene, game, teleport, onOpen, spend, addCoins, ach
     const plot = plots[i];
     const data = save.plots[i];
 
+    let sprinkler = false;
+    try { sprinkler = !!JSON.parse(localStorage.getItem('sochan-mine-effects'))?.sprinkler; } catch { /* 効果なし */ }
     const rate = data
-      ? Math.min(1, (Date.now() - data.at) / (CROPS[data.id].sec * 1000))
+      ? Math.min(1, (Date.now() - data.at) / (CROPS[data.id].sec * 1000) * (sprinkler ? 2 : 1))
       : 0;
 
     const state = data ? `${data.id}${Math.floor(rate * 3)}` : '';
