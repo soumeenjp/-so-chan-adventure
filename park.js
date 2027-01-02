@@ -130,7 +130,7 @@ export function createPark({ scene, game, spend, addCoins, onOpen }) {
   gateCtx.fillText('そうちゃんワールド', 512, 112);
   gateCtx.font = 'bold 34px sans-serif'; gateCtx.fillStyle = '#ffdc82';
   gateCtx.fillText('AMUSEMENT PARK', 512, 196);
-  const gateSign = add(new THREE.PlaneGeometry(10.8, 2.7), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(gateCanvas), side: THREE.DoubleSide }), 0, 5.55, gateZ + 0.61);
+  const gateSign = add(new THREE.PlaneGeometry(10.8, 2.7), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(gateCanvas), side: THREE.DoubleSide, depthWrite: true, depthTest: true }), 0, 5.55, gateZ + 0.92);
   // アーチ下の左右に小さな旗と光る飾り
   for (const x of [-4.7, -3.3, 3.3, 4.7]) {
     rod(0.045, 0.95, gold, x, 4.65, gateZ);
