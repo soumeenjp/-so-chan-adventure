@@ -3,7 +3,7 @@ import * as THREE from 'three';
 
 const COST = 1;
 // 既存のコインプッシャーがあった位置を維持
-const MACHINE = new THREE.Vector3(7.2, 120, 108.2);
+const MACHINE = new THREE.Vector3(14.6, 122.6, 108);
 const FIELD_W = 2.28, FIELD_D = 1.38;
 const COIN_R = 0.105, COIN_H = 0.025;
 const clamp = THREE.MathUtils.clamp;
@@ -11,6 +11,8 @@ const clamp = THREE.MathUtils.clamp;
 export function createCoinPusher({ scene, game, pc, onOpen }) {
   const root = new THREE.Group();
   root.position.copy(MACHINE);
+  // 2階テナントの既存機と同じ向きで、店内側を向く
+  root.rotation.y = -Math.PI / 2;
   scene.add(root);
 
   const mat = (color, roughness = .4, metalness = 0) =>
@@ -73,11 +75,13 @@ export function createCoinPusher({ scene, game, pc, onOpen }) {
 
   // コインの個別剛体データ
   const coinGeo = new THREE.CylinderGeometry(COIN_R, COIN_R, COIN_H, 32);
+  const ballGeo = new THREE.SphereGeometry(COIN_R * .92, 20, 16);
   const coins = [];
   const makeCoin = (x, z, y = .19, options = {}) => {
-    const mesh = new THREE.Mesh(coinGeo, options.payout ? mats.coin : mats.coin);
+    const isBall = !!options.ball;
+    const mesh = new THREE.Mesh(isBall ? ballGeo : coinGeo, isBall ? mats.red : mats.coin);
     mesh.position.set(x, y, z); mesh.castShadow = true; field.add(mesh);
-    const c = { mesh, x, y, z, vx: options.vx || 0, vy: options.vy || 0, vz: options.vz || 0,
+    const c = { mesh, x, y, z, ball: isBall, vx: options.vx || 0, vy: options.vy || 0, vz: options.vz || 0,
       falling: false, chute: false, paid: false, age: 0, spin: 0 };
     coins.push(c); return c;
   };
@@ -85,6 +89,8 @@ export function createCoinPusher({ scene, game, pc, onOpen }) {
   for (let row = 0; row < 3; row++) for (let col = 0; col < 9; col++) {
     if ((row + col) % 5 !== 0) makeCoin(-.88 + col * .22, -.08 + row * .19, .2 + (row === 2 && col % 3 === 0 ? .035 : 0));
   }
+  // 既存システムと同じ赤いJPボール
+  makeCoin(.12, .28, .22, { ball: true });
 
   const glow = new THREE.PointLight(0x54dfff, 2.1, 4);
   glow.position.set(0, 1.48, .2); root.add(glow);
@@ -112,7 +118,7 @@ export function createCoinPusher({ scene, game, pc, onOpen }) {
   const controls = makeEl('div', panel, 'display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:13px;', '');
   const drop = makeEl('button', controls, 'border:0;border-radius:14px;padding:14px 22px;background:linear-gradient(135deg,#ffe58a,#d99b2e);color:#38250a;font-weight:900;font-size:17px;box-shadow:0 5px 0 #8b5a1a;touch-action:manipulation;', '🪙 コインを投入（1枚）');
   const close = makeEl('button', controls, 'border:1px solid #8da6c9;border-radius:14px;padding:13px 20px;background:#263b5d;color:white;font-weight:700;font-size:16px;', 'ゲームを終了');
-  makeEl('p', panel, 'font-size:12px;color:#b9c8df;margin:12px 0 0;', '透明ケース越しに落下・積み重なり・払い出しを観察できます。');
+  makeEl('p', panel, 'font-size:12px;color:#b9c8df;margin:12px 0 0;', '赤いボールが落ちるとJPルーレット！ 10分の1で100コイン獲得。');
 
   let open = false, near = false, elapsed = 0, inserted = 0, won = 0, laneX = 0;
   const laneValue = () => Number(range.value) / 100 * .92;
@@ -131,9 +137,16 @@ export function createCoinPusher({ scene, game, pc, onOpen }) {
     status.textContent = '投入！ 選んだ位置からコインが落ちていくよ。';
     meter.textContent = '投入 ' + inserted + '枚　獲得 ' + won + '枚';
   }
+  let roulette = null;
   function payOut(c) {
     if (c.paid) return;
-    c.paid = true; won++; pc.addCoins(1);
+    c.paid = true;
+    if (c.ball) {
+      if (!roulette) roulette = { time: 0, result: Math.floor(Math.random() * 10), paid: false };
+      status.textContent = '🔴 赤いボールが落下！ JPルーレット開始！';
+      return;
+    }
+    won++; pc.addCoins(1);
     status.textContent = '🎉 コインが手前に落ちて、1枚払い出されたよ！';
     meter.textContent = '投入 ' + inserted + '枚　獲得 ' + won + '枚';
   }
@@ -175,7 +188,7 @@ export function createCoinPusher({ scene, game, pc, onOpen }) {
 
   function update(delta, player, height, enabled) {
     const d = Math.hypot(player.x - MACHINE.x, player.z - MACHINE.z);
-    near = enabled && height >= 119.7 && height < 121 && d < 2.4;
+    near = enabled && height >= 122.1 && height < 123.1 && d < 2.8;
     if (!open) play.style.display = near ? 'block' : 'none';
     if (!open) return;
     const dt = Math.min(delta, .025);
@@ -237,6 +250,17 @@ export function createCoinPusher({ scene, game, pc, onOpen }) {
     }
     for (let i = coins.length - 1; i >= 0; i--) {
       if (coins[i].remove) { field.remove(coins[i].mesh); coins.splice(i, 1); }
+    }
+    if (roulette) {
+      roulette.time += dt;
+      if (roulette.time >= 3 && !roulette.paid) {
+        roulette.paid = true;
+        if (roulette.result === 0) {
+          won += 100; pc.addCoins(100);
+          status.textContent = '🎊 JACKPOT！ 100コイン獲得！';
+        } else status.textContent = 'ルーレット終了…今回ははずれ！';
+      }
+      if (roulette.time > 5) roulette = null;
     }
     meter.textContent = '投入 ' + inserted + '枚　獲得 ' + won + '枚　盤面 ' + coins.length + '枚';
   }
