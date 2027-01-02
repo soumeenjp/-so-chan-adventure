@@ -1050,9 +1050,9 @@ export function createPC(game, onOpen, achieve = () => {}) {
   const addKoka = (n) => { save.koka += n; store(); };
 
   // そうちゃんマートで購入したキッチン用品・食材の在庫API
-  const count = (id) => save.kitchen?.[id] || 0;
-  const use = (id, n = 1) => {
-    const have = count(id);
+  const kitchenCount = (id) => save.kitchen?.[id] || 0;
+  const kitchenUse = (id, n = 1) => {
+    const have = kitchenCount(id);
     if (have < n) return false;
     save.kitchen[id] = have - n;
     store();
@@ -1078,5 +1078,5 @@ export function createPC(game, onOpen, achieve = () => {}) {
     refresh();
   };
 
-  return { items: ALL, outfit, setOn, dressUp, update, addKoka, addCoins, spend, takeFood, count, use, setHudVisible, setWardrobe: (f) => { wardrobe = f; }, isOpen: () => open };
+  return { items: ALL, outfit, setOn, dressUp, update, addKoka, addCoins, spend, takeFood, kitchenCount, kitchenUse, setHudVisible, setWardrobe: (f) => { wardrobe = f; }, isOpen: () => open };
 }
