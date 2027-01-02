@@ -1,107 +1,140 @@
-// ショッピングモール専用・3Dコインプッシャー
+// 3D物理演算コインプッシャー
 import * as THREE from 'three';
 
 const COST = 1;
+// 既存のコインプッシャーがあった位置を維持
 const MACHINE = new THREE.Vector3(7.2, 120, 108.2);
+const FIELD_W = 2.28, FIELD_D = 1.38;
+const COIN_R = 0.105, COIN_H = 0.025;
+const clamp = THREE.MathUtils.clamp;
 
 export function createCoinPusher({ scene, game, pc, onOpen }) {
   const root = new THREE.Group();
   root.position.copy(MACHINE);
   scene.add(root);
 
-  const material = (color, roughness = 0.45, metalness = 0) =>
+  const mat = (color, roughness = .4, metalness = 0) =>
     new THREE.MeshStandardMaterial({ color, roughness, metalness });
   const mats = {
-    navy: material(0x17243b, 0.3, 0.45), blue: material(0x1769aa, 0.28, 0.35),
-    gold: material(0xe8b84d, 0.25, 0.7), glass: new THREE.MeshPhysicalMaterial({ color: 0xb9e7ff, roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.13, depthWrite: false }),
-    dark: material(0x101722, 0.3), white: material(0xf4f7fb, 0.3),
-    coin: material(0xf2bd42, 0.24, 0.8), coinSide: material(0x9e6b19, 0.3, 0.8),
-    red: material(0xf04e69, 0.3), cyan: new THREE.MeshStandardMaterial({ color: 0x5ce8ff, emissive: 0x28bce8, emissiveIntensity: 1.8 })
+    navy: mat(0x101e35, .28, .55), blue: mat(0x1769aa, .25, .4),
+    gold: mat(0xe8b84d, .22, .75), dark: mat(0x101722, .3),
+    white: mat(0xf4f7fb, .28), coin: mat(0xf5c34e, .22, .8),
+    side: mat(0x9e6b19, .28, .8), red: mat(0xf04e69, .3),
+    cyan: new THREE.MeshStandardMaterial({ color: 0x5ce8ff, emissive: 0x28bce8, emissiveIntensity: 1.7 }),
+    glass: new THREE.MeshPhysicalMaterial({ color: 0xb9e7ff, roughness: .06, metalness: .08, transparent: true, opacity: .09, depthWrite: false, side: THREE.DoubleSide }),
+    chuteGlass: new THREE.MeshPhysicalMaterial({ color: 0x8bdcff, roughness: .1, transparent: true, opacity: .2, depthWrite: false, side: THREE.DoubleSide })
   };
-  const addBox = (parent, w, h, d, mat, x, y, z) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-    m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m;
+  const box = (parent, w, h, d, material, x, y, z) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+    mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true;
+    parent.add(mesh); return mesh;
   };
-  // 台座とクロームの縁取り
-  addBox(root, 2.65, 0.24, 1.9, mats.navy, 0, 0.12, 0);
-  addBox(root, 2.58, 0.07, 1.84, mats.gold, 0, 0.27, 0);
-  addBox(root, 2.48, 0.12, 1.72, mats.dark, 0, 0.36, 0);
-  // 透明なプレイフィールドの床と側壁
-  const field = new THREE.Group(); field.position.set(0, 0.48, 0); root.add(field);
-  addBox(field, 2.28, 0.08, 1.38, mats.blue, 0, 0, 0);
-  for (const x of [-1.16, 1.16]) addBox(field, 0.08, 0.72, 1.48, mats.gold, x, 0.34, 0);
-  addBox(field, 2.35, 0.7, 0.08, mats.gold, 0, 0.34, -0.73);
-  addBox(field, 2.35, 0.13, 0.12, mats.gold, 0, 0.07, 0.76);
-  const glass = addBox(field, 2.34, 0.72, 1.48, mats.glass, 0, 0.35, 0);
-  // 上部ヘッダー・LED
-  addBox(root, 2.55, 0.58, 0.2, mats.navy, 0, 1.18, -0.79);
-  addBox(root, 2.42, 0.06, 0.12, mats.cyan, 0, 1.49, -0.79);
-  addBox(root, 2.28, 0.34, 0.035, mats.dark, 0, 1.19, -0.675);
-  const titleCanvas = document.createElement('canvas'); titleCanvas.width = 768; titleCanvas.height = 160;
-  const ctx = titleCanvas.getContext('2d');
-  const grad = ctx.createLinearGradient(0, 0, 768, 160); grad.addColorStop(0, '#143c76'); grad.addColorStop(.5, '#25245c'); grad.addColorStop(1, '#6c285e');
+
+  // 重厚な筐体と金色の縁
+  box(root, 2.72, .25, 2.02, mats.navy, 0, .125, 0);
+  box(root, 2.66, .055, 1.96, mats.gold, 0, .28, 0);
+  box(root, 2.55, .11, 1.84, mats.dark, 0, .36, 0);
+  const field = new THREE.Group(); field.position.set(0, .47, 0); root.add(field);
+  box(field, 2.32, .09, 1.48, mats.blue, 0, 0, 0);
+  // コインが見える透明ケース
+  for (const x of [-1.18, 1.18]) box(field, .075, .76, 1.55, mats.gold, x, .38, 0);
+  box(field, 2.4, .72, .075, mats.gold, 0, .36, -.76);
+  box(field, 2.4, .12, .12, mats.gold, 0, .08, .77);
+  const frontGlass = box(field, 2.34, .72, 1.49, mats.glass, 0, .37, 0);
+  // 前面の落下経路を見せる透明な払い出しシュート
+  box(root, 1.05, .08, .42, mats.navy, 0, .16, 1.08);
+  for (const x of [-.53, .53]) box(root, .035, .42, .42, mats.cyan, x, .37, 1.08);
+  const chuteFront = new THREE.Mesh(new THREE.PlaneGeometry(1.02, .36), mats.chuteGlass);
+  chuteFront.position.set(0, .37, 1.295); root.add(chuteFront);
+  box(root, .94, .035, .035, mats.gold, 0, .17, 1.28);
+
+  // 上部ネオンヘッダー
+  box(root, 2.62, .58, .2, mats.navy, 0, 1.2, -.8);
+  box(root, 2.48, .045, .12, mats.cyan, 0, 1.5, -.8);
+  const canvas = document.createElement('canvas'); canvas.width = 768; canvas.height = 160;
+  const ctx = canvas.getContext('2d');
+  const grad = ctx.createLinearGradient(0, 0, 768, 160);
+  grad.addColorStop(0, '#123d78'); grad.addColorStop(.5, '#28245d'); grad.addColorStop(1, '#712b60');
   ctx.fillStyle = grad; ctx.fillRect(0, 0, 768, 160);
   ctx.strokeStyle = '#f6cf68'; ctx.lineWidth = 7; ctx.strokeRect(10, 10, 748, 140);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.shadowColor = '#5ce8ff'; ctx.shadowBlur = 18;
   ctx.fillStyle = '#fff4bd'; ctx.font = '900 66px sans-serif'; ctx.fillText('COIN PUSHER', 384, 80);
-  const titleTex = new THREE.CanvasTexture(titleCanvas); titleTex.colorSpace = THREE.SRGBColorSpace;
-  const title = new THREE.Mesh(new THREE.PlaneGeometry(2.15, 0.45), new THREE.MeshBasicMaterial({ map: titleTex }));
-  title.position.set(0, 1.19, -0.65); root.add(title);
-  // 可動プッシャー板と投入レーン
-  const pusher = addBox(field, 2.12, 0.16, 0.18, mats.white, 0, 0.16, -0.23);
-  addBox(field, 0.42, 0.04, 0.5, mats.gold, 0, 0.14, -0.57);
-  // コインは円盤。個別に位置・速度を管理して物理風に動かす
-  const coinGeo = new THREE.CylinderGeometry(0.105, 0.105, 0.025, 32);
-  const coins = [];
-  const makeCoin = (x, z, y = 0.19) => {
-    const mesh = new THREE.Mesh(coinGeo, mats.coin);
-    mesh.position.set(x, y, z);
-    mesh.castShadow = true; field.add(mesh);
-    coins.push({ mesh, x, y, z, vx: 0, vz: 0, vy: 0, age: 0, falling: false });
-    return mesh;
-  };
-  // 初期コインの山
-  for (let row = 0; row < 3; row++) for (let col = 0; col < 9; col++) {
-    if ((row + col) % 5 !== 0) makeCoin(-0.88 + col * 0.22, -0.04 + row * 0.2, 0.2 + (row === 2 && col % 3 === 0 ? 0.08 : 0));
-  }
-  const trim = new THREE.PointLight(0x54dfff, 2.2, 4); trim.position.set(0, 1.5, 0.2); root.add(trim);
-  // 店頭の足元サイン
-  addBox(root, 1.8, 0.035, 0.42, mats.navy, 0, 0.02, 1.12);
-  const nearCanvas = document.createElement('canvas'); nearCanvas.width = 512; nearCanvas.height = 96;
-  const nc = nearCanvas.getContext('2d'); nc.fillStyle = '#13264a'; nc.fillRect(0, 0, 512, 96);
-  nc.strokeStyle = '#f4cc68'; nc.lineWidth = 5; nc.strokeRect(5, 5, 502, 86);
-  nc.fillStyle = '#fff'; nc.font = 'bold 43px sans-serif'; nc.textAlign = 'center'; nc.textBaseline = 'middle'; nc.fillText('MEDAL GAME', 256, 49);
-  const signTex = new THREE.CanvasTexture(nearCanvas); signTex.colorSpace = THREE.SRGBColorSpace;
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.32), new THREE.MeshBasicMaterial({ map: signTex }));
-  sign.rotation.x = -Math.PI / 2; sign.position.set(0, 0.045, 1.12); root.add(sign);
+  const title = new THREE.Mesh(new THREE.PlaneGeometry(2.2, .46), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(canvas) }));
+  title.position.set(0, 1.2, -.69); root.add(title);
 
-  const make = (tag, parent, css, label = '') => {
-    const e = document.createElement(tag); e.textContent = label; e.style.cssText = css; parent.appendChild(e); return e;
+  // プッシャー板と、選択位置を示す光るガイド
+  const pusher = box(field, 2.12, .15, .18, mats.white, 0, .17, -.2);
+  box(field, .48, .035, .5, mats.gold, 0, .13, -.57);
+  const marker = new THREE.Mesh(new THREE.BoxGeometry(.045, .025, .42),
+    new THREE.MeshBasicMaterial({ color: 0x5ce8ff, transparent: true, opacity: .95 }));
+  marker.position.set(0, .19, -.57); field.add(marker);
+  const markerLight = new THREE.PointLight(0x45dcff, 1.2, 1.2);
+  markerLight.position.set(0, .48, -.55); field.add(markerLight);
+
+  // コインの個別剛体データ
+  const coinGeo = new THREE.CylinderGeometry(COIN_R, COIN_R, COIN_H, 32);
+  const coins = [];
+  const makeCoin = (x, z, y = .19, options = {}) => {
+    const mesh = new THREE.Mesh(coinGeo, options.payout ? mats.coin : mats.coin);
+    mesh.position.set(x, y, z); mesh.castShadow = true; field.add(mesh);
+    const c = { mesh, x, y, z, vx: options.vx || 0, vy: options.vy || 0, vz: options.vz || 0,
+      falling: false, chute: false, paid: false, age: 0, spin: 0 };
+    coins.push(c); return c;
   };
-  const overlay = make('div', game, 'position:absolute;inset:0;z-index:12;display:none;overflow:auto;background:radial-gradient(ellipse at top,#263c69 0%,#10182c 70%);color:#fff;text-align:center;padding:clamp(18px,5vh,48px) 14px 22px;box-sizing:border-box;font-family:system-ui,sans-serif;');
-  const panel = make('div', overlay, 'max-width:560px;margin:0 auto;padding:18px;border:1px solid rgba(255,220,130,.65);border-radius:22px;background:linear-gradient(145deg,rgba(42,60,100,.96),rgba(18,25,48,.98));box-shadow:0 18px 55px #0009;');
-  make('div', panel, 'font-size:12px;letter-spacing:.25em;color:#75eaff;', 'MALL ARCADE • MEDAL GAME');
-  make('h2', panel, 'margin:7px 0 4px;font-size:27px;color:#ffe6a0;text-shadow:0 0 16px #f4bd55;', '3D COIN PUSHER');
-  const status = make('p', panel, 'margin:4px 0 12px;color:#dce8ff;line-height:1.6;', 'コインを投入して、手前に押し出そう！');
-  const meter = make('div', panel, 'font-size:14px;margin:8px;color:#9eeeff;', '');
-  const controls = make('div', panel, 'display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px;');
-  const drop = make('button', controls, 'border:0;border-radius:14px;padding:14px 22px;background:linear-gradient(135deg,#ffe58a,#d99b2e);color:#38250a;font-weight:900;font-size:17px;box-shadow:0 5px 0 #8b5a1a;touch-action:manipulation;', '🪙 コインを投入（1枚）');
-  const close = make('button', controls, 'border:1px solid #8da6c9;border-radius:14px;padding:13px 20px;background:#263b5d;color:white;font-weight:700;font-size:16px;', 'ゲームを終了');
-  const note = make('p', panel, 'font-size:12px;color:#b9c8df;margin:14px 0 0;', '手前に落ちたコインはゲーム内コインとして払い出されるよ。');
-  let open = false, near = false, phase = 0, elapsed = 0, inserted = 0, won = 0, cycle = 0;
-  const frontQueue = [];
+  // 初期のメダル山
+  for (let row = 0; row < 3; row++) for (let col = 0; col < 9; col++) {
+    if ((row + col) % 5 !== 0) makeCoin(-.88 + col * .22, -.08 + row * .19, .2 + (row === 2 && col % 3 === 0 ? .035 : 0));
+  }
+
+  const glow = new THREE.PointLight(0x54dfff, 2.1, 4);
+  glow.position.set(0, 1.48, .2); root.add(glow);
+
+  // UI
+  const makeEl = (tag, parent, css, text = '') => {
+    const e = document.createElement(tag); e.textContent = text; e.style.cssText = css; parent.appendChild(e); return e;
+  };
+  const overlay = makeEl('div', game, 'position:absolute;inset:0;z-index:20;display:none;overflow:auto;background:radial-gradient(ellipse at top,#263c69 0%,#10182c 72%);color:#fff;text-align:center;padding:clamp(12px,4vh,36px) 12px 20px;box-sizing:border-box;font-family:system-ui,sans-serif;');
+  const panel = makeEl('div', overlay, 'max-width:580px;margin:0 auto;padding:16px;border:1px solid rgba(255,220,130,.7);border-radius:22px;background:linear-gradient(145deg,rgba(42,60,100,.97),rgba(18,25,48,.99));box-shadow:0 18px 55px #0009;');
+  makeEl('div', panel, 'font-size:11px;letter-spacing:.22em;color:#75eaff;', 'MALL ARCADE • PHYSICS MEDAL GAME');
+  makeEl('h2', panel, 'margin:6px 0;font-size:25px;color:#ffe6a0;text-shadow:0 0 16px #f4bd55;', '3D COIN PUSHER');
+  const status = makeEl('p', panel, 'margin:4px 0 10px;color:#dce8ff;line-height:1.55;font-size:14px;', '投入位置を選んで、コインの動きを見てみよう！');
+  const meter = makeEl('div', panel, 'font-size:13px;margin:8px;color:#9eeeff;', '');
+  const selectLabel = makeEl('label', panel, 'display:block;margin:12px 0 5px;font-weight:800;color:#fff0bf;', 'コインを落とす位置');
+  const range = makeEl('input', panel, 'width:min(100%,390px);accent-color:#5ce8ff;touch-action:pan-y;', '');
+  range.type = 'range'; range.min = '-100'; range.max = '100'; range.step = '10'; range.value = '0';
+  range.setAttribute('aria-label', 'コインを落とす位置');
+  const positionText = makeEl('div', panel, 'font-size:12px;color:#b9d9ff;margin:3px 0 8px;', '中央');
+  const laneRow = makeEl('div', panel, 'display:flex;justify-content:center;gap:8px;flex-wrap:wrap;', '');
+  const laneButtons = [-80, -40, 0, 40, 80].map((v) => {
+    const b = makeEl('button', laneRow, 'border:1px solid #6e91b8;border-radius:10px;padding:8px 12px;background:#20395d;color:#fff;font-weight:700;', v === 0 ? '中央' : (v < 0 ? '左' : '右') + Math.abs(v) + '%');
+    b.addEventListener('click', () => { range.value = String(v); updateLane(); }); return b;
+  });
+  const controls = makeEl('div', panel, 'display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:13px;', '');
+  const drop = makeEl('button', controls, 'border:0;border-radius:14px;padding:14px 22px;background:linear-gradient(135deg,#ffe58a,#d99b2e);color:#38250a;font-weight:900;font-size:17px;box-shadow:0 5px 0 #8b5a1a;touch-action:manipulation;', '🪙 コインを投入（1枚）');
+  const close = makeEl('button', controls, 'border:1px solid #8da6c9;border-radius:14px;padding:13px 20px;background:#263b5d;color:white;font-weight:700;font-size:16px;', 'ゲームを終了');
+  makeEl('p', panel, 'font-size:12px;color:#b9c8df;margin:12px 0 0;', '透明ケース越しに落下・積み重なり・払い出しを観察できます。');
+
+  let open = false, near = false, elapsed = 0, inserted = 0, won = 0, laneX = 0;
+  const laneValue = () => Number(range.value) / 100 * .92;
+  function updateLane() {
+    laneX = laneValue(); marker.position.x = laneX;
+    positionText.textContent = laneX < -.25 ? '左側に投入' : laneX > .25 ? '右側に投入' : '中央に投入';
+  }
+  range.addEventListener('input', updateLane);
+  updateLane();
+
   function launch() {
     if (!pc.spend(COST)) { status.textContent = 'コインが足りないよ。1枚必要だよ。'; return; }
     inserted++;
-    const c = makeCoin((Math.random() - 0.5) * 0.48, -0.57, 0.28);
-    c.vz = 0.7 + Math.random() * 0.2; c.vy = 1.1;
-    status.textContent = '投入！ コインが落ちて、プッシャーが動くよ…';
-    cycle = 1;
+    const c = makeCoin(laneX, -.58, .29, { vz: .08, vy: 1.15 });
+    c.vx = (Math.random() - .5) * .08;
+    status.textContent = '投入！ 選んだ位置からコインが落ちていくよ。';
+    meter.textContent = '投入 ' + inserted + '枚　獲得 ' + won + '枚';
   }
-  function payOut(count) {
-    if (!count) return;
-    won += count; pc.addCoins(count);
-    status.textContent = '🎉 ' + count + '枚のコインが払い出されたよ！';
+  function payOut(c) {
+    if (c.paid) return;
+    c.paid = true; won++; pc.addCoins(1);
+    status.textContent = '🎉 コインが手前に落ちて、1枚払い出されたよ！';
     meter.textContent = '投入 ' + inserted + '枚　獲得 ' + won + '枚';
   }
   drop.addEventListener('click', launch);
@@ -111,47 +144,105 @@ export function createCoinPusher({ scene, game, pc, onOpen }) {
     open = true; onOpen?.(); overlay.style.display = 'block';
     meter.textContent = '投入 ' + inserted + '枚　獲得 ' + won + '枚';
   }
-  function update(delta, player, height, enabled) {
-    const d = Math.hypot(player.x - MACHINE.x, player.z - MACHINE.z);
-    near = enabled && height >= 119.7 && height < 121 && d < 2.15;
-    if (!open) play.style.display = near ? 'block' : 'none';
-    if (open) {
-      const dt = Math.min(delta, 0.04);
-      elapsed += dt;
-      // 板は前後に往復。押し戻し時に接触コインへ力を伝える
-      const old = pusher.position.z;
-      pusher.position.z = -0.23 + Math.sin(elapsed * 2.1) * 0.18;
-      const pushing = pusher.position.z > old;
-      if (pushing) for (const c of coins) {
-        if (!c.falling && c.z > pusher.position.z - 0.22 && c.z < pusher.position.z + 0.12 && c.y < 0.38) c.vz += 0.32;
-      }
-      for (let i = coins.length - 1; i >= 0; i--) {
-        const c = coins[i]; c.age += dt;
-        if (c.falling) {
-          c.vy -= 5.5 * dt; c.y += c.vy * dt; c.z += c.vz * dt;
-          if (c.y < -0.22) { field.remove(c.mesh); coins.splice(i, 1); payOut(1); }
-          continue;
+
+  // 円盤同士の衝突。高さが近いコイン同士に反発・摩擦・重なり解消を適用
+  function collideCoins() {
+    for ( (let i = 0; i < coins.length; i++) {
+      const a = coins[i]; if (a.falling || a.chute) continue;
+      for (let j = i + 1; j < coins.length; j++) {
+        const b = coins[j]; if (b.falling || b.chute || Math.abs(a.y - b.y) > .065) continue;
+        let dx = b.x - a.x, dz = b.z - a.z;
+        let d2 = dx * dx + dz * dz;
+        const min = COIN_R * 1.82;
+        if (d2 >= min * min) continue;
+        let d = Math.sqrt(d2);
+        if (d < .0001) { dx = .001; dz = 0; d = .001; }
+        const nx = dx / d, nz = dz / d, overlap = min - d;
+        const invA = 1 / Math.max(.7, a.y), invB = 1 / Math.max(.7, b.y);
+        const sum = invA + invB;
+        a.x -= nx * overlap * .5; a.z -= nz * overlap * .5;
+        b.x += nx * overlap * .5; b.z += nz * overlap * .5;
+        const rel = (b.vx - a.vx) * nx + (b.vz - a.vz) * nz;
+        if (rel < 0) {
+          const impulse = -(1.28 * rel) / 2;
+          a.vx -= impulse * nx; a.vz -= impulse * nz;
+          b.vx += impulse * nx; b.vz += impulse * nz;
         }
-        c.vz *= Math.pow(0.35, dt); c.vx *= Math.pow(0.3, dt);
-        c.x += c.vx * dt; c.z += c.vz * dt; c.y += c.vy * dt; c.vy -= 3.2 * dt;
-        if (c.y < 0.19) { c.y = 0.19; c.vy = 0; }
-        c.x = THREE.MathUtils.clamp(c.x, -1.02, 1.02);
-        if (c.z > 0.64) { c.falling = true; c.vy = -0.2; c.vz = 0.8; }
-        c.mesh.position.set(c.x, c.y, c.z);
+        a.vx *= .995; a.vz *= .995; b.vx *= .995; b.vz *= .995;
       }
-      // 投入サイクルをきっかけに山全体が少しずつ前進
-      if (cycle > 0) {
-        cycle += dt;
-        if (cycle > 0.55) {
-          for (const c of coins) if (!c.falling && c.z > -0.2) c.vz += 0.12;
-          cycle = 0;
-        }
-      }
-      meter.textContent = '投入 ' + inserted + '枚　獲得 ' + won + '枚　所持 ' + pc.getCoins?.();
     }
   }
-  const play = make('button', game, 'position:absolute;left:50%;bottom:170px;transform:translateX(-50%);z-index:8;display:none;border:0;border-radius:14px;padding:13px 18px;background:linear-gradient(135deg,#ffe58a,#d99b2e);color:#38250a;font-weight:900;font-size:16px;white-space:nowrap;box-shadow:0 5px 0 #8b5a1a;', '🪙 コインプッシャーで遊ぶ');
+
+  function update(delta, player, height, enabled) {
+    const d = Math.hypot(player.x - MACHINE.x, player.z - MACHINE.z);
+    near = enabled && height >= 119.7 && height < 121 && d < 2.4;
+    if (!open) play.style.display = near ? 'block' : 'none';
+    if (!open) return;
+    const dt = Math.min(delta, .025);
+    elapsed += dt;
+    // 往復する押し板が接触したコインを押し、山全体へ衝撃を伝える
+    const oldZ = pusher.position.z;
+    pusher.position.z = -.2 + Math.sin(elapsed * 1.9) * .19;
+    const pushVelocity = (pusher.position.z - oldZ) / Math.max(dt, .001);
+    if (pushVelocity > .015) {
+      for (const c of coins) {
+        if (!c.falling && !c.chute && c.z > pusher.position.z - .23 && c.z < pusher.position.z + .13 && c.y < .43) {
+          c.vz += Math.min(.95, pushVelocity * .055);
+        }
+      }
+    }
+
+    // サブステップで衝突抜けを減らす
+    const steps = 2, h = dt / steps;
+    for (let step = 0; step < steps; step++) {
+      for (const c of coins) {
+        c.age += h;
+        if (c.chute) {
+          c.vy -= 2.8 * h; c.y += c.vy * h;
+          c.z += c.vz * h; c.spin += h * 4;
+          c.mesh.rotation.z = c.spin;
+          c.mesh.position.set(c.x, c.y, c.z);
+          if (c.y < -.05) { payOut(c); c.remove = true; }
+          continue;
+        }
+        if (c.falling) {
+          c.vy -= 5.8 * h; c.y += c.vy * h; c.z += c.vz * h;
+          c.spin += h * 7; c.mesh.rotation.z = c.spin;
+          c.mesh.position.set(c.x, c.y, c.z);
+          if (c.y < -.02 && c.z > .69) { c.chute = true; c.y = .12; c.vy = -.15; c.z = .94; c.vz = .5; }
+          else if (c.y < -.25) { payOut(c); c.remove = true; }
+          continue;
+        }
+        c.vy -= 4.5 * h; c.y += c.vy * h;
+        if (c.y < .19) { c.y = .19; c.vy = 0; }
+        c.vx *= Math.pow(.24, h); c.vz *= Math.pow(.34, h);
+        c.x += c.vx * h; c.z += c.vz * h;
+        // 左右の壁・後壁で反射
+        if (c.x < -1.04 + COIN_R) { c.x = -1.04 + COIN_R; c.vx = Math.abs(c.vx) * .48; }
+        if (c.x > 1.04 - COIN_R) { c.x = 1.04 - COIN_R; c.vx = -Math.abs(c.vx) * .48; }
+        if (c.z < -.66 + COIN_R) { c.z = -.66 + COIN_R; c.vz = Math.abs(c.vz) * .35; }
+        // プッシャー板の接触判定
+        if (c.z < pusher.position.z + .15 && c.z > pusher.position.z - .22 && c.y < .31) {
+          if (pushVelocity > 0) c.vz += pushVelocity * .035;
+        }
+        // 前端の落下口。端から出たコインは透明シュートへ落ちる
+        if (c.z > .66 && Math.abs(c.x) < .56) {
+          c.falling = true; c.vy = -.12; c.vz = .32;
+        } else if (c.z > .69 && Math.abs(c.x) >= .56) {
+          c.z = .68; c.vz = -Math.abs(c.vz) * .3;
+        }
+        c.mesh.position.set(c.x, c.y, c.z);
+      }
+      collideCoins();
+    }
+    for (let i = coins.length - 1; i >= 0; i--) {
+      if (coins[i].remove) { field.remove(coins[i].mesh); coins.splice(i, 1); }
+    }
+    meter.textContent = '投入 ' + inserted + '枚　獲得 ' + won + '枚　盤面 ' + coins.length + '枚';
+  }
+
+  const play = makeEl('button', game, 'position:absolute;left:50%;bottom:170px;transform:translateX(-50%);z-index:8;display:none;border:0;border-radius:14px;padding:13px 18px;background:linear-gradient(135deg,#ffe58a,#d99b2e);color:#38250a;font-weight:900;font-size:16px;white-space:nowrap;box-shadow:0 5px 0 #8b5a1a;', '🪙 コインプッシャーで遊ぶ');
   play.addEventListener('click', begin);
-  window.addEventListener('keydown', e => { if (e.code === 'KeyG' && !e.repeat) begin(); });
+  window.addEventListener('keydown', (e) => { if (e.code === 'KeyG' && !e.repeat) begin(); });
   return { update, isOpen: () => open };
 }
