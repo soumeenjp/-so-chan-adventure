@@ -80,40 +80,10 @@ export function createTrain({ scene, game, teleport, onOpen }) {
   }
   station(scene, TOWN);
 
-  // ===== 田舎ステージ =====
-  const RURAL = { x: 180, y: 0.3, z: 0, name: '田舎駅' };
-  const ruralGround = box(scene, 118, 0.12, 100, 0x789653, 180, -0.08, 20);
-  box(scene, 118, 0.025, 7, 180, 0.01, 20, 0x9b8c72);
-  station(scene, RURAL);
-  // 田んぼ・畑
-  for (let i = 0; i < 5; i++) {
-    const x = 143 + i * 18;
-    box(scene, 13, 0.035, 17, 0x6f8b43, x, 0.01, 43);
-    box(scene, 12.5, 0.025, 16.5, 0x8bb5a0, x, 0.035, 43);
-    for (let k = 0; k < 7; k++) box(scene, 0.08, 0.025, 15, 0x4d7850, x - 5.2 + k * 1.7, 0.06, 43);
-  }
-  // 農道と小さな集落
-  box(scene, 4.5, 0.04, 62, 180, 0.015, 25, 0x9c927e);
-  for (let i = 0; i < 6; i++) {
-    const x = 145 + (i % 3) * 34, z = 14 + Math.floor(i / 3) * 17;
-    box(scene, 8, 4.2, 7, x, 2.1, z, [0xf0dfbd,0xe5d4ad,0xd9e0c4][i%3]);
-    const roof = mesh(scene, new THREE.ConeGeometry(6.1, 2.3, 4), mat(0x8d5140), x, 5.25, z);
-    roof.rotation.y = Math.PI / 4;
-    box(scene, 1.25, 2.1, 0.12, 0x76513b, x, 1.05, z + 3.56);
-    block(x, z, 8.2, 7.2);
-  }
-  // 山並みと木立
-  for (let i = 0; i < 9; i++) {
-    const x = 126 + i * 13;
-    mesh(scene, new THREE.ConeGeometry(11 + (i%3)*2, 17 + (i%4)*3, 7), mat(i%2?0x557b49:0x688a55), x, 8, -35);
-  }
-  for (let i = 0; i < 30; i++) {
-    const x = 126 + (i * 17.3) % 108, z = 5 + (i * 11.7) % 75;
-    if (Math.abs(x - 180) < 8 && z < 10) continue;
-    rod(scene, 0.22, 0.32, 2.1, 0x765238, x, 1.05, z);
-    ball(scene, 1.55, 0x477b42, x, 2.8, z);
-    block(x, z, 0.5, 0.5);
-  }
+  // ===== 既存の田舎ステージへ接続 =====
+  // 畑・田んぼ・神社は farm.js / farmscene.js が高さ60に生成する。
+  // ここでは別の田舎マップを作らず、既存の田舎駅の線路位置を参照する。
+  const RURAL = { x: 0, y: 60.3, z: 99.6, name: '田舎駅' };
 
   // ===== 都市ステージ =====
   // 都市ステージは別の土地に新設せず、チャレンジタワーと
@@ -354,7 +324,9 @@ export function createTrain({ scene, game, teleport, onOpen }) {
           ? { x: FOREST.x, y: FOREST.y, z: FOREST.z, angle: 0 }
           : ride === PARK
             ? { x: ride.x, y: ride.y, z: ride.z - 4.5, angle: Math.PI }
-            : { x: ride.x, y: ride.y ?? 0.3, z: ride.z + 4.5, angle: 0 });
+            : ride === RURAL
+              ? { x: RURAL.x, y: RURAL.y, z: RURAL.z + 2.4, angle: 0 }
+              : { x: ride.x, y: ride.y ?? 0.3, z: ride.z + 4.5, angle: 0 });
       }
       if (timer > 2.2) {
         const destination = ride;
