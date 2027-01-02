@@ -223,6 +223,7 @@ const island = createIsland({
 });
 const worldMap = createWorldMap({
   game, camera,
+  teleport: (point) => spawn(point),
   onOpen: () => { releaseStick(); for (const code in keys) keys[code] = false; },
 });
 const farm = createFarm({
@@ -667,7 +668,7 @@ const panel = document.createElement('div');
 panel.style.cssText = `
   position:absolute;
   left:16px;
-  top:84px;
+  top:216px;
   right:auto;
   bottom:auto;
   z-index:10;
@@ -675,7 +676,7 @@ panel.style.cssText = `
   grid-template-columns:repeat(2,72px);
   gap:8px;
   padding:10px;
-  max-height:55%;
+  max-height:45%;
   overflow-y:auto;
   background:rgba(0,0,0,.7);
   border-radius:14px;
