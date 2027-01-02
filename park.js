@@ -90,6 +90,65 @@ export function createPark({ scene, game, spend, addCoins, onOpen }) {
   box(40, 0.02, 4, 0xdccaa6, 0, 0.018, -12);
   box(38, 0.02, 4, 0xdccaa6, 3, 0.024, 18);
 
+  // ===== 豪華なメイン入場ゲート =====
+  // 駅から園内へ続く中央通路（z=-方向）に設置。中央は広く開けて通行可能。
+  const gateZ = -29;
+  const gold = 0xd9ad48, paleGold = 0xffdf86, navy = 0x203d59, ivory = 0xfff4d8;
+  for (const x of [-6.2, 6.2]) {
+    // 大理石風の門柱と金色の台座・柱頭
+    box(1.55, 0.55, 1.35, 0x8b5b45, x, 0.28, gateZ);
+    box(1.35, 0.22, 1.2, gold, x, 0.66, gateZ);
+    box(1.05, 4.1, 0.95, ivory, x, 2.78, gateZ);
+    box(1.16, 0.16, 1.06, paleGold, x, 1.0, gateZ);
+    box(1.28, 0.22, 1.16, gold, x, 4.82, gateZ);
+    box(1.48, 0.24, 1.3, 0x8b5b45, x, 5.05, gateZ);
+    // 柱の縦ラインと装飾プレート
+    for (const dx of [-0.34, 0.34]) box(0.07, 3.35, 0.06, gold, x + dx, 2.8, gateZ + 0.49);
+    box(0.68, 0.9, 0.08, navy, x, 3.35, gateZ + 0.52);
+    ball(0.22, paleGold, x, 5.35, gateZ);
+    // 柱上のランタン
+    rod(0.07, 0.65, gold, x, 5.65, gateZ);
+    ball(0.28, glow, x, 6.05, gateZ);
+    const cap = add(new THREE.ConeGeometry(0.42, 0.42, 4), gold, x, 6.38, gateZ);
+    cap.rotation.y = Math.PI / 4;
+  }
+  // 上部の大きなアーチと二重の金縁
+  box(14.2, 0.48, 1.15, navy, 0, 5.55, gateZ);
+  box(14.45, 0.16, 1.28, gold, 0, 5.88, gateZ);
+  box(13.7, 0.12, 1.12, paleGold, 0, 5.25, gateZ);
+  box(1.2, 0.5, 1.18, gold, 0, 6.12, gateZ);
+  ball(0.42, glow, 0, 6.55, gateZ);
+  // 看板は文字が読みやすい濃紺＋金枠
+  const gateCanvas = Object.assign(document.createElement('canvas'), { width: 1024, height: 256 });
+  const gateCtx = gateCanvas.getContext('2d');
+  const grad = gateCtx.createLinearGradient(0, 0, 1024, 256);
+  grad.addColorStop(0, '#274b68'); grad.addColorStop(0.5, '#172f4a'); grad.addColorStop(1, '#274b68');
+  gateCtx.fillStyle = grad; gateCtx.fillRect(0, 0, 1024, 256);
+  gateCtx.strokeStyle = '#f4d27e'; gateCtx.lineWidth = 18; gateCtx.strokeRect(12, 12, 1000, 232);
+  gateCtx.strokeStyle = '#fff0bd'; gateCtx.lineWidth = 4; gateCtx.strokeRect(30, 30, 964, 196);
+  gateCtx.fillStyle = '#fff4d8'; gateCtx.font = 'bold 94px sans-serif'; gateCtx.textAlign = 'center'; gateCtx.textBaseline = 'middle';
+  gateCtx.fillText('そうちゃんワールド', 512, 112);
+  gateCtx.font = 'bold 34px sans-serif'; gateCtx.fillStyle = '#ffdc82';
+  gateCtx.fillText('AMUSEMENT PARK', 512, 196);
+  const gateSign = add(new THREE.PlaneGeometry(10.8, 2.7), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(gateCanvas), side: THREE.DoubleSide }), 0, 5.55, gateZ + 0.61);
+  // アーチ下の左右に小さな旗と光る飾り
+  for (const x of [-4.7, -3.3, 3.3, 4.7]) {
+    rod(0.045, 0.95, gold, x, 4.65, gateZ);
+    const flag = add(new THREE.PlaneGeometry(0.72, 0.48), new THREE.MeshStandardMaterial({ color: x < 0 ? 0xc94d4d : 0x477fb1, side: THREE.DoubleSide }), x, 4.95, gateZ + 0.06);
+    flag.rotation.z = x < 0 ? 0.08 : -0.08;
+    ball(0.11, paleGold, x, 5.25, gateZ);
+  }
+  // 入場口の床に金色の縁取りとウェルカムマット
+  box(8.8, 0.045, 2.2, navy, 0, 0.045, gateZ + 2.1);
+  box(8.3, 0.035, 1.75, gold, 0, 0.085, gateZ + 2.1);
+  box(7.9, 0.025, 1.42, 0x8b5b45, 0, 0.115, gateZ + 2.1);
+  // 光のラインを両側に配置
+  for (const x of [-4.6, 4.6]) {
+    for (let z = gateZ - 1.2; z <= gateZ + 3.2; z += 0.65) {
+      ball(0.09, glow, x, 0.22, z);
+    }
+  }
+
   // ===== 駅 =====
   box(22, 0.03, 1.8, 0x6b4a32, 0, 0.03, 8);
   for (let i = -2; i <= 2; i++) {
