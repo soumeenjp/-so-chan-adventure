@@ -227,8 +227,12 @@ export function createTenants({ scene, game, city, spend, addCoins, onOpen }) {
         circle(a.x, a.y, a.ball ? 4 : 8, a.ball ? '#fff' : '#ffe27a');
       }
     });
-    circle(aim, 30, CR, '#ffe27a');
-    text('タップした位置に落とす', W / 2, 10, 13);
+    // 上段の投入予定位置を上から見た盤面上に表示
+    circle(aimX, aimY, CR + 5, 'rgba(255,226,122,.28)');
+    circle(aimX, aimY, CR, '#ffe27a');
+    c.strokeStyle = '#fff'; c.lineWidth = 3;
+    c.beginPath(); c.arc(aimX, aimY, CR + 8, 0, Math.PI * 2); c.stroke();
+    text('上段の好きな位置をタップして投入', W / 2, 24, 13);
 
     if (!wheel && spins > 0) {                         // 10分の1でJP
       spins--;
@@ -327,7 +331,14 @@ export function createTenants({ scene, game, city, spend, addCoins, onOpen }) {
     if (mode !== 'pusher') return;
     const r = view.getBoundingClientRect();
     const scale = Math.min(r.width / W, r.height / H);
-    aim = Math.min(W - 20, Math.max(20, (e.clientX - r.left - (r.width - W * scale) / 2) / scale));
+    const offsetX = (r.width - W * scale) / 2;
+    const offsetY = (r.height - H * scale) / 2;
+    const x = (e.clientX - r.left - offsetX) / scale;
+    const y = (e.clientY - r.top - offsetY) / scale;
+    // 下段や盤面外のタップでは投入せず、上段の範囲だけ受け付ける
+    if (x < 0 || x > W || y < TIERS[0].top + CR || y > TIERS[0].edge - CR) return;
+    aimX = Math.min(W - CR, Math.max(CR, x));
+    aimY = Math.min(TIERS[0].edge - CR, Math.max(TIERS[0].top + CR, y));
     drop();
   });
   window.addEventListener('keydown', (e) => { if (e.code === 'KeyG' && !e.repeat) open(); });
@@ -346,7 +357,7 @@ export function createTenants({ scene, game, city, spend, addCoins, onOpen }) {
     if (mode === 'pusher') pusher(delta);
     if (mode === 'smart') smart(delta);
     info.textContent = mode === 'cafe' ? `☕ カフェ\n${message}`
-      : mode === 'pusher' ? `赤いボールを下まで落とすとルーレット！\n${message}`
+      : mode === 'pusher' ? `赤いボールを下まで落とすと5分の1でJP！\n${message}`
         : `ゲージを見てタイミングよく発射！\n${message}`;
   }
 
