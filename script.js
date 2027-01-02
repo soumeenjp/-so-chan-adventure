@@ -9,6 +9,7 @@ import { createExtras, EXTRA_POSES } from './actions.js';
 import { createFishing, FISH } from './fishing.js';
 import { createAchievements } from './achievements.js';
 import { createArcade } from './arcade.js';
+import { createCoinPusher } from './coinpusher.js';
 import { createHome } from './home.js';
 import { createTrain } from './train.js';
 import { createSound } from './sound.js';
@@ -189,6 +190,10 @@ const arcade = createArcade({
   achieve: (id) => achievements.unlock(id),
   onOpen: () => { releaseStick(); for (const code in keys) keys[code] = false; },
 });
+const coinPusher = createCoinPusher({
+  scene, game, pc,
+  onOpen: () => { releaseStick(); for (const code in keys) keys[code] = false; },
+});
 const train = createTrain({
   scene, game,
   teleport: (point) => spawn(point),
@@ -277,7 +282,7 @@ const tenants = createTenants({
   addCoins: (n) => pc.addCoins(n),
   onOpen: () => { releaseStick(); for (const code in keys) keys[code] = false; },
 });
-const busy = () => tower.isActive() || dresser.isActive() || pc.isOpen() || swing.isActive() || fishing.isActive() || achievements.isOpen() || arcade.isOpen() || train.isActive() || shops.isOpen() || cabinets.isOpen()|| island.isActive() || worldMap.isOpen()|| farm.isActive()|| npc.isOpen() || forest.isMenuOpen() || restaurant.isOpen() || city.isActive() || party.isOpen() || tenants.isOpen();
+const busy = () => tower.isActive() || dresser.isActive() || pc.isOpen() || swing.isActive() || fishing.isActive() || achievements.isOpen() || arcade.isOpen() || coinPusher.isOpen() || train.isActive() || shops.isOpen() || cabinets.isOpen()|| island.isActive() || worldMap.isOpen()|| farm.isActive()|| npc.isOpen() || forest.isMenuOpen() || restaurant.isOpen() || city.isActive() || party.isOpen() || tenants.isOpen();
 const inputBlocked = () => forest.isSurviving()
   ? forest.isActive() || worldMap.isOpen()
   : busy();
@@ -935,6 +940,7 @@ function animate() {
     island.update(delta, soChan.position, height, playing && (!busy() || island.isActive()));
     forest.update(delta, soChan.position, height, playing && (!busy() || forest.isActive()));
     arcade.update(delta, soChan.position, height, playing && !busy());
+    coinPusher.update(delta, soChan.position, height, playing && !busy());
     city.update(delta, soChan.position, height, playing && !forest.isSurviving() && (!busy() || city.isActive()));
     tower.update(delta, soChan.position, height, playing && (!busy() || tower.isActive()));
     tenants.update(delta, soChan.position, height, playing && !busy());
