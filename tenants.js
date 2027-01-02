@@ -47,29 +47,29 @@ export function buildFeet(cat, put) {
     const center = footBox.getCenter(new THREE.Vector3());
 
     // 実際の足メッシュに対して少しだけ余裕を持たせる。
-    const halfX = Math.max(size.x * 0.60, 0.065);
-    const halfY = Math.max(size.y * 0.62, 0.055);
-    const halfZ = Math.max(size.z * 0.64, 0.075);
-    const soleY = footBox.min.y - Math.max(size.y * 0.10, 0.012);
+    const halfX = Math.max(size.x * 0.53, 0.055);
+    const halfY = Math.max(size.y * 0.58, 0.05);
+    const halfZ = Math.max(size.z * 0.72, 0.07);
+    const soleY = footBox.min.y - Math.max(size.y * 0.055, 0.007);
     const add = (id, geometry, color, x, y, z) => {
       put(id, paw.name, geometry, color, x, y, z);
     };
 
     // 長靴：足先まで覆う本体。筒は足首から上に伸ばしすぎない。
-    add('boots', ellipsoid(halfX * 1.12, halfY * 1.05, halfZ * 1.18),
+    add('boots', ellipsoid(halfX * 1.04, halfY * 1.00, halfZ * 1.30),
       0xf2c230, center.x, center.y, center.z);
-    add('boots', new THREE.BoxGeometry(halfX * 2.25, Math.max(size.y * 0.16, 0.025), halfZ * 2.35),
+    add('boots', new THREE.BoxGeometry(halfX * 1.95, Math.max(size.y * 0.12, 0.018), halfZ * 2.45),
       0xc58e12, center.x, soleY, center.z);
-    const shaftH = Math.max(size.y * 0.95, 0.09);
-    add('boots', tube(Math.max(halfX * 0.78, halfZ * 0.72), shaftH),
-      0xf2c230, center.x, footBox.max.y + shaftH * 0.40, center.z);
-    add('boots', tube(Math.max(halfX * 0.82, halfZ * 0.76), Math.max(size.y * 0.12, 0.018)),
-      0xffdf69, center.x, footBox.max.y + shaftH * 0.88, center.z);
+    const shaftH = Math.max(size.y * 0.78, 0.075);
+    add('boots', tube(Math.max(halfX * 0.68, halfZ * 0.58), shaftH),
+      0xf2c230, center.x, footBox.max.y + shaftH * 0.34, center.z);
+    add('boots', tube(Math.max(halfX * 0.72, halfZ * 0.62), Math.max(size.y * 0.10, 0.014)),
+      0xffdf69, center.x, footBox.max.y + shaftH * 0.78, center.z);
 
     // スニーカー：足の輪郭に合わせたアッパーと、足裏に沿う白いソール。
-    add('sneakers', ellipsoid(halfX * 1.10, halfY * 0.98, halfZ * 1.14),
+    add('sneakers', ellipsoid(halfX * 1.02, halfY * 0.92, halfZ * 1.24),
       0xd8433a, center.x, center.y, center.z);
-    add('sneakers', new THREE.BoxGeometry(halfX * 2.22, Math.max(size.y * 0.15, 0.022), halfZ * 2.30),
+    add('sneakers', new THREE.BoxGeometry(halfX * 1.90, Math.max(size.y * 0.12, 0.018), halfZ * 2.35),
       0xf8f6ee, center.x, soleY, center.z);
 
     // 靴下：足首上に短く配置し、足先には重ねない。
