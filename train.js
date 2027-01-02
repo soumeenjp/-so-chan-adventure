@@ -340,7 +340,7 @@ export function createTrain({ scene, game, teleport, onOpen }) {
     near = playing && !ride
       ? [TOWN, SEA, RURAL, CITY, PARK].find((s) => {
           const atCity = s === CITY;
-          const correctFloor = s === PARK ? Math.abs(height - s.y) < 1 : atCity ? height > 95 && height < 115 : height < 0.6;
+          const correctFloor = s === PARK ? Math.abs(height - s.y) < 1 : s === RURAL ? height > 50 && height < 70 : atCity ? height > 95 && height < 115 : height < 0.6;
           const onPlatformSide = s === PARK
             ? p.z < s.z - 0.8 && p.z > s.z - 7.5
             : p.z > s.z + 0.8 && p.z < s.z + 7.5;
