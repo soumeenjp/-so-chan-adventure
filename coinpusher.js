@@ -52,11 +52,10 @@ export function createCoinPusher({ scene, game, pc, onOpen }) {
   addBox(field, 0.42, 0.04, 0.5, mats.gold, 0, 0.14, -0.57);
   // コインは円盤。個別に位置・速度を管理して物理風に動かす
   const coinGeo = new THREE.CylinderGeometry(0.105, 0.105, 0.025, 32);
-  coinGeo.rotateX(Math.PI / 2);
   const coins = [];
   const makeCoin = (x, z, y = 0.19) => {
     const mesh = new THREE.Mesh(coinGeo, mats.coin);
-    mesh.position.set(x, y, z); mesh.rotation.x = Math.PI / 2;
+    mesh.position.set(x, y, z);
     mesh.castShadow = true; field.add(mesh);
     coins.push({ mesh, x, y, z, vx: 0, vz: 0, vy: 0, age: 0, falling: false });
     return mesh;
