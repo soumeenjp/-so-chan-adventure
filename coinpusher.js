@@ -147,7 +147,7 @@ export function createCoinPusher({ scene, game, pc, onOpen }) {
 
   // 円盤同士の衝突。高さが近いコイン同士に反発・摩擦・重なり解消を適用
   function collideCoins() {
-    for ( (let i = 0; i < coins.length; i++) {
+    for (let i = 0; i < coins.length; i++) {
       const a = coins[i]; if (a.falling || a.chute) continue;
       for (let j = i + 1; j < coins.length; j++) {
         const b = coins[j]; if (b.falling || b.chute || Math.abs(a.y - b.y) > .065) continue;
