@@ -29,6 +29,9 @@ export const FISH = [
   { id: 'kajiki', name: 'カジキ', color: 0x4a6a9a, size: 1.6, long: 2.6, fat: 0.55, weight: 4, hard: 1.8, island: true },
   { id: 'uzu', name: 'ウツボ', color: 0x6a7a3a, size: 0.9, long: 3.4, fat: 0.5, weight: 6, hard: 1.5, island: true },
   { id: 'jinbe', name: 'ジンベエザメ', color: 0x5a6a7a, size: 2.0, long: 1.6, fat: 1.2, weight: 1, hard: 2.0, island: true },
+  { id: 'pondBoss', name: '池のヌシ', color: 0xd9a52b, size: 2.4, long: 2.2, fat: 1.25, weight: 1, hard: 3.2 },
+  { id: 'seaBoss', name: '海のヌシ', color: 0x315d9b, size: 2.8, long: 2.7, fat: 1.0, weight: 1, hard: 3.5, sea: true },
+  { id: 'islandBoss', name: '島のヌシ', color: 0x287b68, size: 2.6, long: 2.4, fat: 1.3, weight: 1, hard: 3.6, island: true },
 ];
 const KEY = 'sochan-fish';
 const WATER = { x: -15, z: 28, w: 10, d: 8 };
@@ -191,8 +194,14 @@ export function createFishing({ scene, game, sit, stand, onCarry, onBite, onCatc
   }
     function pick() {
     const pool = FISH.filter((f) => (chair.pool ? !!f[chair.pool] : !f.island && !!f.sea === !!chair.sea));
-    let r = Math.random() * pool.reduce((sum, f) => sum + f.weight, 0);
-    return pool.find((f) => (r -= f.weight) < 0) || pool[0];
+    const effects = (() => { try { return JSON.parse(localStorage.getItem('sochan-mine-effects')) || {}; } catch { return {}; } })();
+    if (effects.goldRod && Math.random() < 0.01) {
+      const boss = pool.find((f) => f.id === (chair.pool === 'island' ? 'islandBoss' : chair.sea ? 'seaBoss' : 'pondBoss'));
+      if (boss) return boss;
+    }
+    const normalPool = pool.filter((f) => !['pondBoss','seaBoss','islandBoss'].includes(f.id));
+    let r = Math.random() * normalPool.reduce((sum, f) => sum + f.weight, 0);
+    return normalPool.find((f) => (r -= f.weight) < 0) || normalPool[0];
     }
   function press() {
     if (phase === 'wait') { cast(); info.textContent = 'まくのが早すぎた！'; }
