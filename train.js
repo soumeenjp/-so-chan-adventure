@@ -288,7 +288,7 @@ export function createTrain({ scene, game, teleport, onOpen }) {
   };
   const panel = make('div', 'position:fixed;left:50%;top:50%;bottom:auto;transform:translate(-50%,-50%);z-index:1200;display:none;width:min(92vw,440px);max-height:78dvh;overflow-y:auto;padding:16px;border:2px solid #d8bd79;border-radius:20px;background:linear-gradient(145deg,rgba(31,55,76,.97),rgba(15,31,47,.97));box-shadow:0 12px 35px rgba(0,0,0,.42);color:#fffaf0;text-align:left;');
   const menuBackdrop = make('div', 'position:fixed;inset:0;z-index:1199;display:none;background:rgba(0,0,0,.48);');
-  const openMenuButton = make('button', 'position:absolute;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:8;display:none;padding:12px 20px;border:2px solid #d8bd79;border-radius:14px;background:linear-gradient(110deg,#315c73,#203d59);color:#fffaf0;font-size:15px;font-weight:800;box-shadow:0 5px 18px rgba(0,0,0,.3);white-space:nowrap;');
+  const openMenuButton = make('button', 'position:absolute;left:50%;top:64%;bottom:auto;transform:translate(-50%,-50%);z-index:30;display:none;padding:13px 22px;border:2px solid #d8bd79;border-radius:14px;background:linear-gradient(110deg,#315c73,#203d59);color:#fffaf0;font-size:15px;font-weight:800;box-shadow:0 5px 18px rgba(0,0,0,.3);white-space:nowrap;max-width:calc(100vw - 36px);');
   openMenuButton.textContent = '🚉 ほかの街へ行く';
 
   const heading = make('div', 'display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px;', panel);
