@@ -103,29 +103,29 @@ export function createCoinPusher({ scene, game, pc, onOpen }) {
   const makeEl = (tag, parent, css, text = '') => {
     const e = document.createElement(tag); e.textContent = text; e.style.cssText = css; parent.appendChild(e); return e;
   };
-  const overlay = makeEl('div', game, 'position:absolute;inset:0;z-index:20;display:none;overflow:auto;background:linear-gradient(180deg,rgba(7,13,27,.78) 0%,rgba(7,13,27,.34) 58%,rgba(7,13,27,.08) 100%);color:#fff;text-align:center;padding:clamp(12px,4vh,36px) 12px 20px;box-sizing:border-box;font-family:system-ui,sans-serif;');
-  const panel = makeEl('div', overlay, 'max-width:580px;margin:0 auto;padding:16px;border:1px solid rgba(255,220,130,.7);border-radius:22px;background:linear-gradient(145deg,rgba(42,60,100,.91),rgba(18,25,48,.92));backdrop-filter:blur(5px);box-shadow:0 18px 55px #0009;');
-  makeEl('div', panel, 'font-size:11px;letter-spacing:.22em;color:#75eaff;', 'MALL ARCADE • PHYSICS MEDAL GAME');
-  makeEl('h2', panel, 'margin:6px 0;font-size:25px;color:#ffe6a0;text-shadow:0 0 16px #f4bd55;', '3D COIN PUSHER');
-  const status = makeEl('p', panel, 'margin:4px 0 10px;color:#dce8ff;line-height:1.55;font-size:14px;', '投入位置を選んで、コインの動きを見てみよう！');
-  const meter = makeEl('div', panel, 'font-size:13px;margin:8px;color:#9eeeff;', '');
+  const overlay = makeEl('div', game, 'position:absolute;inset:0;z-index:20;display:none;overflow:visible;background:transparent;color:#fff;text-align:center;padding:8px;box-sizing:border-box;font-family:system-ui,sans-serif;pointer-events:none;');
+  const panel = makeEl('div', overlay, 'width:min(430px,calc(100vw - 24px));max-height:31vh;overflow:auto;margin:0 auto;padding:7px 10px;border:1px solid rgba(255,220,130,.58);border-radius:13px;background:rgba(13,28,39,.68);backdrop-filter:blur(3px);box-shadow:0 4px 16px #0005;box-sizing:border-box;pointer-events:auto;');
+  const eyebrow = makeEl('div', panel, 'font-size:8px;letter-spacing:.16em;color:#75eaff;line-height:1.2;', 'MALL ARCADE • PHYSICS MEDAL GAME');
+  makeEl('h2', panel, 'margin:1px 0 3px;font-size:15px;color:#ffe6a0;text-shadow:0 0 8px #f4bd55;', '3D COIN PUSHER');
+  const status = makeEl('p', panel, 'margin:2px 0;color:#dce8ff;line-height:1.25;font-size:11px;', '投入位置を選んで、コインの動きを見てみよう！');
+  const meter = makeEl('div', panel, 'font-size:10px;margin:2px;color:#9eeeff;', '');
   const rouletteCanvas = makeEl('canvas', panel, 'display:none;width:min(100%,320px);height:auto;margin:8px auto;border-radius:50%;', '');
   rouletteCanvas.width = 320; rouletteCanvas.height = 220;
   const rouletteCtx = rouletteCanvas.getContext('2d');
-  const selectLabel = makeEl('label', panel, 'display:block;margin:12px 0 5px;font-weight:800;color:#fff0bf;', 'コインを落とす位置');
+  const selectLabel = makeEl('label', panel, 'display:block;margin:4px 0 1px;font-size:11px;font-weight:800;color:#fff0bf;', '投入位置');
   const range = makeEl('input', panel, 'width:min(100%,390px);accent-color:#5ce8ff;touch-action:pan-y;', '');
   range.type = 'range'; range.min = '-100'; range.max = '100'; range.step = '10'; range.value = '0';
   range.setAttribute('aria-label', 'コインを落とす位置');
-  const positionText = makeEl('div', panel, 'font-size:12px;color:#b9d9ff;margin:3px 0 8px;', '中央');
-  const laneRow = makeEl('div', panel, 'display:flex;justify-content:center;gap:8px;flex-wrap:wrap;', '');
+  const positionText = makeEl('div', panel, 'font-size:10px;color:#b9d9ff;margin:1px 0 3px;', '中央');
+  const laneRow = makeEl('div', panel, 'display:flex;justify-content:center;gap:4px;flex-wrap:wrap;', '');
   const laneButtons = [-80, -40, 0, 40, 80].map((v) => {
-    const b = makeEl('button', laneRow, 'border:1px solid #6e91b8;border-radius:10px;padding:8px 12px;background:#20395d;color:#fff;font-weight:700;', v === 0 ? '中央' : (v < 0 ? '左' : '右') + Math.abs(v) + '%');
+    const b = makeEl('button', laneRow, 'border:1px solid #6e91b8;border-radius:7px;padding:4px 8px;background:#20395d;color:#fff;font-size:10px;font-weight:700;', v === 0 ? '中央' : (v < 0 ? '左' : '右') + Math.abs(v) + '%');
     b.addEventListener('click', () => { range.value = String(v); updateLane(); }); return b;
   });
-  const controls = makeEl('div', panel, 'display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:13px;', '');
-  const drop = makeEl('button', controls, 'border:0;border-radius:14px;padding:14px 22px;background:linear-gradient(135deg,#ffe58a,#d99b2e);color:#38250a;font-weight:900;font-size:17px;box-shadow:0 5px 0 #8b5a1a;touch-action:manipulation;', '🪙 コインを投入（1枚）');
-  const close = makeEl('button', controls, 'border:1px solid #8da6c9;border-radius:14px;padding:13px 20px;background:#263b5d;color:white;font-weight:700;font-size:16px;', 'ゲームを終了');
-  makeEl('p', panel, 'font-size:12px;color:#b9c8df;margin:12px 0 0;', '赤いボールが落ちるとJPルーレット！ 10分の1で100コイン獲得。');
+  const controls = makeEl('div', panel, 'display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:5px;', '');
+  const drop = makeEl('button', controls, 'border:0;border-radius:9px;padding:7px 12px;background:linear-gradient(135deg,#ffe58a,#d99b2e);color:#38250a;font-weight:900;font-size:12px;box-shadow:0 2px 0 #8b5a1a;touch-action:manipulation;', '🪙 投入（1枚）');
+  const close = makeEl('button', controls, 'border:1px solid #8da6c9;border-radius:9px;padding:6px 10px;background:#263b5d;color:white;font-weight:700;font-size:11px;', '終了');
+  makeEl('p', panel, 'font-size:9px;color:#b9c8df;margin:3px 0 0;', '🔴 赤いボールでJP！');
 
   let open = false, near = false, elapsed = 0, inserted = 0, won = 0, laneX = 0;
   const laneValue = () => Number(range.value) / 100 * .92;
