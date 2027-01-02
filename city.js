@@ -209,8 +209,9 @@ export function createCity({ scene, game, teleport, onOpen, spend, achieve }) {
       else if (mall.visible && height < M + 0.5 && p.x < -7) near = 'wear';
     }
     exit.style.display = playing && mall.visible && !open ? 'block' : 'none';
-    action.style.display = near ? 'block' : 'none';
-    action.style.bottom = near === 'go' ? '335px' : '170px';     // 駅の他のボタンと重ねない
+    // 駅の移動ボタンは train.js の共通メニューに一本化する
+    action.style.display = near && near !== 'go' && near !== 'back' ? 'block' : 'none';
+    action.style.bottom = near === 'enter' ? '170px' : '225px';
     if (near) action.textContent = LABEL[near];
   }
 
