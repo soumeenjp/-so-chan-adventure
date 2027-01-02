@@ -40,12 +40,32 @@ export function createTrain({ scene, game, teleport, onOpen }) {
     // 電車（5両）
     for (const i of [-2, -1, 0, 1, 2]) {
       const cx = x + i * 3.9;
+      // 車体・屋根・帯を重ね、窓とドアに立体感を付ける
       box(parent, 3.7, 1.5, 1.6, 0xf4efe2, cx, 1.15, z);
-      box(parent, 3.72, 0.22, 1.62, 0x2f9e8f, cx, 0.8, z);
-      box(parent, 3.6, 0.18, 1.45, 0x2f6f78, cx, 1.99, z);
-      for (const dx of [-1.3, -0.65, 0.65, 1.3]) box(parent, 0.48, 0.55, 1.63, 0x86b8d6, cx + dx, 1.38, z);
-      box(parent, 0.55, 1.2, 1.64, 0xc9d0d8, cx, 1.05, z);
-      for (const dx of [-1.25, 1.25]) for (const s of [-0.6, 0.6]) rod(parent, 0.25, 0.25, 0.14, 0x222428, cx + dx, 0.34, z + s).rotation.x = Math.PI / 2;
+      box(parent, 3.72, 0.22, 1.64, 0x167d78, cx, 0.8, z);
+      box(parent, 3.82, 0.12, 1.72, 0x263c45, cx, 1.99, z);
+      box(parent, 3.55, 0.08, 1.5, 0xffffff, cx, 1.91, z);
+      for (const dx of [-1.3, -0.65, 0.65, 1.3]) {
+        box(parent, 0.48, 0.57, 0.035, 0x274b5d, cx + dx, 1.42, z + 0.816);
+        box(parent, 0.42, 0.5, 0.025, 0x9ed4e8, cx + dx, 1.45, z + 0.84);
+        box(parent, 0.48, 0.57, 0.035, 0x274b5d, cx + dx, 1.42, z - 0.816);
+        box(parent, 0.42, 0.5, 0.025, 0x9ed4e8, cx + dx, 1.45, z - 0.84);
+      }
+      for (const side of [-1, 1]) {
+        box(parent, 0.55, 1.05, 0.045, 0xd4dce0, cx, 1.25, z + side * 0.83);
+        box(parent, 0.08, 0.9, 0.05, 0x536a70, cx - 0.2, 1.25, z + side * 0.86);
+        box(parent, 0.08, 0.9, 0.05, 0x536a70, cx + 0.2, 1.25, z + side * 0.86);
+      }
+      for (const dx of [-1.25, 1.25]) {
+        box(parent, 1.05, 0.16, 1.35, 0x34383b, cx + dx, 0.42, z);
+        for (const side of [-1, 1]) {
+          const wheel = rod(parent, 0.25, 0.25, 0.16, 0x17191b, cx + dx, 0.34, z + side * 0.83);
+          wheel.rotation.x = Math.PI / 2;
+          rod(parent, 0.1, 0.1, 0.17, 0xaeb8bd, cx + dx, 0.34, z + side * 0.84).rotation.x = Math.PI / 2;
+        }
+      }
+      box(parent, 3.3, 0.06, 0.08, 0xf2c230, cx, 0.92, z + 0.87);
+      box(parent, 3.3, 0.06, 0.08, 0xf2c230, cx, 0.92, z - 0.87);
     }
     for (const s of [-1, 1]) ball(parent, 0.11, 0xfff2b0, x + s * 9.65, 0.8, z + 0.5);
     block(x, z, 19.5, 1.7);
@@ -60,6 +80,16 @@ export function createTrain({ scene, game, teleport, onOpen }) {
         block(x + dx, z + side * 4.2, 0.16, 0.16);
       }
       box(parent, 20, 0.14, 2.4, 0x9c4a3a, x, 2.95, z + side * 3.6);
+      box(parent, 20.4, 0.12, 2.55, 0xd8bd79, x, 3.04, z + side * 3.6);
+      // ホームの点字ブロックと照明
+      for (let dx = -10.5; dx <= 10.5; dx += 0.42) {
+        box(parent, 0.12, 0.025, 0.16, 0xe8bd42, x + dx, 0.33, z + side * 1.38);
+      }
+      for (const dx of [-8, 0, 8]) {
+        rod(parent, 0.055, 0.07, 2.25, 0x354b50, x + dx, 1.1, z + side * 4.0);
+        box(parent, 0.55, 0.12, 0.42, 0x34464a, x + dx, 2.25, z + side * 4.0);
+        ball(parent, 0.18, 0xffe6a0, x + dx, 2.08, z + side * 4.0);
+      }
       for (const dx of [-6.7, -2.2, 2.2, 6.7]) {
         box(parent, 1.6, 0.1, 0.45, 0x8a5c3a, x + dx, 0.6, z + side * 4.3);
         box(parent, 1.6, 0.4, 0.08, 0x8a5c3a, x + dx, 0.9, z + side * 4.55);
@@ -77,6 +107,11 @@ export function createTrain({ scene, game, teleport, onOpen }) {
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 0.7), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), side: THREE.DoubleSide }));
     sign.position.set(x, 2.45, z + 4.8);
     parent.add(sign);
+    // 駅名標の縁取りと案内灯
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(3.02, 0.82, 0.1), mat(0xd8bd79));
+    frame.position.set(x, 2.45, z + 4.78);
+    parent.add(frame);
+    sign.position.z += 0.07;
   }
   station(scene, TOWN);
 
