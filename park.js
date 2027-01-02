@@ -225,7 +225,7 @@ export function createPark({ scene, game, spend, addCoins, onOpen }) {
   };
   const BUTTON = 'border:none;border-radius:12px;padding:13px 18px;margin:4px;font-size:16px;';
   const action = make('button', game, BUTTON + 'position:absolute;left:50%;bottom:170px;transform:translateX(-50%);z-index:9;display:none;white-space:nowrap;');
-  const hud = make('div', game, 'position:absolute;left:14%;right:14%;top:70px;z-index:13;display:none;padding:8px;border-radius:14px;background:rgba(0,0,0,.7);color:#fff;text-align:center;font-size:14px;pointer-events:none;');
+  const hud = make('div', game, 'position:absolute;left:50%;right:auto;top:116px;transform:translateX(-50%);width:min(42vw,260px);z-index:13;display:none;padding:8px;border-radius:14px;background:rgba(0,0,0,.7);color:#fff;text-align:center;font-size:14px;pointer-events:none;');
   const info = make('div', hud, 'white-space:pre-line;');
   const track_ = make('div', hud, 'height:8px;margin-top:6px;border-radius:4px;background:#556;overflow:hidden;');
   const fill = make('div', track_, 'height:100%;background:#f2c230;');
