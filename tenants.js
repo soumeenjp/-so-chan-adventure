@@ -42,7 +42,6 @@ const M = 120, F = M + 2.6;                      // モールの床と2階
 const SPOTS = [
   { id: 'cafe', x: -14.6, z: 108, color: 0x8a5c3a, sign: '☕ カフェ', label: '☕ カフェに寄る' },
   { id: 'shoes', x: -14.6, z: 118, color: 0x2467a8, sign: '👟 靴屋', label: '👟 靴と靴下を見る' },
-  { id: 'pusher', x: 14.6, z: 108, color: 0xd9468a, sign: '🪙 コインプッシャー', label: '🪙 コインプッシャーで遊ぶ' },
   { id: 'smart', x: 14.6, z: 118, color: 0x7b4ab0, sign: '⚪ スマートボール', label: '⚪ スマートボールで遊ぶ' },
 ];
 const W = 360, H = 440, KEY = 'sochan-pusher';
