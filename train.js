@@ -352,7 +352,9 @@ export function createTrain({ scene, game, teleport, onOpen }) {
         moved = true;
         teleport(ride === FOREST
           ? { x: FOREST.x, y: FOREST.y, z: FOREST.z, angle: 0 }
-          : { x: ride.x, y: ride.y ?? 0.3, z: ride.z + 4.5, angle: 0 });
+          : ride === PARK
+            ? { x: ride.x, y: ride.y, z: ride.z - 4.5, angle: Math.PI }
+            : { x: ride.x, y: ride.y ?? 0.3, z: ride.z + 4.5, angle: 0 });
       }
       if (timer > 2.2) {
         const destination = ride;
@@ -367,7 +369,10 @@ export function createTrain({ scene, game, teleport, onOpen }) {
       ? [TOWN, SEA, RURAL, CITY, PARK].find((s) => {
           const atCity = s === CITY;
           const correctFloor = s === PARK ? Math.abs(height - s.y) < 1 : atCity ? height > 95 && height < 115 : height < 0.6;
-          return correctFloor && Math.abs(p.x - s.x) < 10 && p.z > s.z + 0.8 && p.z < s.z + 7.5;
+          const onPlatformSide = s === PARK
+            ? p.z < s.z - 0.8 && p.z > s.z - 7.5
+            : p.z > s.z + 0.8 && p.z < s.z + 7.5;
+          return correctFloor && Math.abs(p.x - s.x) < 10 && onPlatformSide;
         }) || null
       : null;
     openMenuButton.style.display = near && !ride ? 'block' : 'none';
