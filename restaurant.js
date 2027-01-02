@@ -47,7 +47,7 @@ export function createRestaurant({ scene, game, farm, shops, pc, city, onOpen, a
     const own = Math.min(n, pantry[id] || 0);
     pantry[id] = (pantry[id] || 0) - own;
     if (own) save(PANTRY, JSON.stringify(pantry));
-    if (n > own) return pc.use(id, n - own);
+    if (n > own) return pc.kitchenUse(id, n - own);
     return true;
   };
 
