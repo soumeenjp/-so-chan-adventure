@@ -177,13 +177,13 @@ export function createTenants({ scene, game, city, spend, addCoins, onOpen }) {
   try { tiers = JSON.parse(localStorage.getItem(KEY)); } catch { /* 保存なし */ }
   tiers ||= fresh();
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(tiers)); } catch { /* 保存できない */ } };
-  let clock = 0, aim = W / 2, cool = 0, spins = 0, wheel = null, message = '';
+  let clock = 0, aimX = W / 2, aimY = TIERS[0].top + 72, cool = 0, spins = 0, wheel = null, message = '';
 
   function drop() {
     if (cool > 0) return;
     if (!spend(1)) { message = 'コインが足りないよ'; return; }
     cool = 0.35;
-    tiers[0].push({ x: aim, y: TIERS[0].top + 30, ball: false });
+    tiers[0].push({ x: aimX, y: aimY, ball: false });
     message = '';
   }
   function pusher(delta) {
@@ -213,7 +213,7 @@ export function createTenants({ scene, game, city, spend, addCoins, onOpen }) {
         if (n === 0) { tiers[1].push({ x: a.x, y: TIERS[1].top + 55, ball: a.ball }); continue; }
         if (a.ball) {                                  // ボール落下 → ルーレット
           spins++;
-          tiers[0].push({ x: rand(40, W - 40), y: TIERS[0].top + 30, ball: true });
+          tiers[0].push({ x: rand(40, W - 40), y: TIERS[0].top + 72, ball: true });
         } else if (a.x > 28 && a.x < W - 28) {         // 両はしは回収される
           addCoins(1);
           message = '+1コイン';
@@ -236,14 +236,14 @@ export function createTenants({ scene, game, city, spend, addCoins, onOpen }) {
 
     if (!wheel && spins > 0) {                         // 10分の1でJP
       spins--;
-      wheel = { result: Math.floor(Math.random() * 10), time: 0, paid: false };
+      wheel = { result: Math.floor(Math.random() * 5), time: 0, paid: false };
     }
     if (!wheel) return;
     wheel.time += delta;
-    const t = Math.min(1, wheel.time / 3), STEP = Math.PI / 5;
+    const t = Math.min(1, wheel.time / 3), STEP = Math.PI * 2 / 5;
     const angle = (1 - (1 - t) ** 3) * (Math.PI * 10 - wheel.result * STEP);
     c.fillStyle = 'rgba(0,0,0,.7)'; c.fillRect(0, 0, W, H);
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 5; i++) {
       const a = angle + i * STEP - Math.PI / 2;
       c.fillStyle = i === 0 ? '#ffd84f' : i % 2 ? '#3f78b5' : '#d9468a';
       c.beginPath(); c.moveTo(180, 220); c.arc(180, 220, 140, a - STEP / 2, a + STEP / 2); c.fill();
