@@ -11,7 +11,7 @@ import { createAchievements } from './achievements.js';
 import { createArcade } from './arcade.js';
 import { createCoinPusher } from './coinpusher.js';
 import { createHome } from './home.js';
-import { createTrain } from './train.js?v=20270102-6';
+import { createTrain } from './train.js?v=20270102-7';
 import { createSound } from './sound.js';
 import { createShops } from './shops.js';
 import { createCabinets } from './cabinets.js';
